@@ -1,0 +1,88 @@
+﻿using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.IO;
+namespace Structural;
+
+public sealed class BuildingWindow : Window
+{
+    readonly Canvas plot = new() { ClipToBounds = true };
+    readonly Study study;
+    readonly DataGrid modes = new() { AutoGenerateColumns = true, IsReadOnly = true, CanUserSortColumns = false, SelectionMode = DataGridSelectionMode.Single, HeadersVisibility = DataGridHeadersVisibility.Column };
+    readonly TextBlock caption = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new(16) };
+    public BuildingWindow(Study analysis, string name)
+    {
+        study = analysis; SetResourceReference(BackgroundProperty, "ApplicationBackgroundBrush"); SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
+        var r = study.Result;
+        Width = 1160; Height = 710; MinWidth = 850; MinHeight = 520; Title = "mStructural   /   " + name; WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        var root = new DockPanel { Margin = new(18) }; Content = root;
+        void Place(UIElement item, Dock side) { DockPanel.SetDock(item, side); root.Children.Add(item); }
+        Place(new TextBlock { Text = name + "    /    " + (study.StoryPDelta ? "Mass-based P-Delta" : "Linear gravity"), FontSize = 21, FontWeight = FontWeights.SemiBold }, Dock.Top);
+        Place(new TextBlock { Text = $"{study.Model.Nodes.Length} joints     ·     {study.Model.Frames.Length} frames     ·     {study.Model.Panels.Length} membranes     ·     {r.MassKg.Sum():N2} kg     ·     Base FZ   {r.Base[2] / 1000:N3} kN", Margin = new(0, 6, 0, 18) }, Dock.Top);
+        var body = new Grid();
+        body.ColumnDefinitions.Add(new() { Width = new(2, GridUnitType.Star) }); body.ColumnDefinitions.Add(new() { Width = new(3, GridUnitType.Star) });
+        root.Children.Add(body);
+        var diagram = new DockPanel { Margin = new(0, 0, 18, 0) };
+        body.Children.Add(diagram);
+        DockPanel.SetDock(caption, Dock.Top); diagram.Children.Add(caption);
+        var note = new TextBlock { Text = "Solid   Original      /      Dashed   Amplified mode", Margin = new(12) };
+        DockPanel.SetDock(note, Dock.Bottom); diagram.Children.Add(note); diagram.Children.Add(plot);
+        var tables = new Grid(); Grid.SetColumn(tables, 1); body.Children.Add(tables);
+        tables.RowDefinitions.Add(new() { Height = new GridLength(1.22, GridUnitType.Star) }); tables.RowDefinitions.Add(new());
+        void Table(string title, DataGrid grid, int index)
+        {
+            var area = new DockPanel(); Grid.SetRow(area, index); tables.Children.Add(area);
+            var label = new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new(0, 8, 0, 10) }; DockPanel.SetDock(label, Dock.Top); area.Children.Add(label);
+            grid.HorizontalAlignment = HorizontalAlignment.Stretch; grid.ColumnWidth = new DataGridLength(1, DataGridLengthUnitType.Star);
+            grid.AutoGeneratingColumn += (_, e) => e.Column.Header = e.PropertyName.Replace("_pct", " (%)");
+            grid.MinColumnWidth = 92; grid.GridLinesVisibility = DataGridGridLinesVisibility.Horizontal;
+            area.Children.Add(grid);
+        }
+        Table($"Participating mass    /    UX {r.Modes.Sum(m => m.Participation[0]):F2}%      UY {r.Modes.Sum(m => m.Participation[1]):F2}%      RZ {r.Modes.Sum(m => m.Participation[2]):F2}%", modes, 0);
+        modes.ItemsSource = r.Modes.Select((m, i) => new { Mode = i + 1, Seconds = m.Period.ToString("F7"), Hz = (1 / m.Period).ToString("F3"), UX_pct = m.Participation[0].ToString("F4"), UY_pct = m.Participation[1].ToString("F4"), RZ_pct = m.Participation[2].ToString("F4") }).ToList();
+        var reactions = new DataGrid { IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column };
+        Table("Support reactions   /   kN and kN·m", reactions, 1);
+        string Format(double x) => (x / 1000).ToString("F6");
+        reactions.ItemsSource = study.Model.Nodes.Select((node, i) => (node, i)).Where(t => t.node.Restraints != 0).Select(t => new { Joint = t.node.Point + " / " + t.node.Story, FX = Format(r.Reactions[t.i * 6]), FY = Format(r.Reactions[t.i * 6 + 1]), FZ = Format(r.Reactions[t.i * 6 + 2]), MX = Format(r.Reactions[t.i * 6 + 3]), MY = Format(r.Reactions[t.i * 6 + 4]), MZ = Format(r.Reactions[t.i * 6 + 5]) }).ToList();
+        plot.SizeChanged += (_, _) => Draw(); modes.SelectionChanged += (_, _) => Draw(); modes.SelectedIndex = 0;
+    }
+    void Draw()
+    {
+        if (modes.SelectedIndex < 0 || plot.ActualWidth < 2) return;
+        plot.Children.Clear();
+        int index = modes.SelectedIndex; var mode = study.Result.Modes[index];
+        caption.Text = $"Mode {index + 1}     /     {mode.Period:F6} s";
+        var model = study.Model;
+        Point Project(V3 p) => new(.85 * p.X - .55 * p.Y, .24 * p.X + .37 * p.Y - p.Z);
+        var pts = model.Nodes.Select(j => Project(j.Position)).ToArray();
+        var box = Rect.Empty; foreach (var p in pts) box.Union(p);
+        double scale = .74 * Math.Min(plot.ActualWidth / Math.Max(box.Width, .001), plot.ActualHeight / Math.Max(box.Height, .001));
+        var offset = new Point(plot.ActualWidth / 2, plot.ActualHeight / 2) - (box.TopLeft + (box.BottomRight - box.TopLeft) * .5);
+        var center = new Point(plot.ActualWidth / 2, plot.ActualHeight / 2);
+        var shift = Enumerable.Range(0, pts.Length).Select(i => (Vector)Project(new(mode.Shape[6 * i], mode.Shape[6 * i + 1], mode.Shape[6 * i + 2]))).ToArray();
+        double amp = plot.ActualWidth * .09 / Math.Max(1e-30, shift.Max(v => v.Length));
+        Point At(int i, bool moved = false) => center + (pts[i] + offset - center) * scale + (moved ? shift[i] * amp : default);
+        Brush BrushFor(string name) => (Brush)FindResource(name);
+        foreach (var p in model.Panels) plot.Children.Add(new System.Windows.Shapes.Polygon { Points = [At(p.I), At(p.J), At(p.K)], Fill = BrushFor("Member"), Opacity = .23 });
+        foreach (bool moved in new[] { false, true }) foreach (var f in model.Frames)
+        {
+            var a = At(f.I, moved); var b = At(f.J, moved);
+            var line = new System.Windows.Shapes.Line { X1 = a.X, Y1 = a.Y, X2 = b.X, Y2 = b.Y, Stroke = BrushFor(moved ? "Selected" : "Member"), StrokeThickness = moved ? 2 : 3 };
+            if (moved) line.StrokeDashArray = [4, 2]; plot.Children.Add(line);
+        }
+        for (int i = 0; i < pts.Length; i++) if (model.Nodes[i].Restraints != 0)
+        {
+            var p = At(i); var label = new TextBlock { Text = "▲ " + model.Nodes[i].Point, Foreground = BrushFor("Support") };
+            Canvas.SetLeft(label, p.X - 7); Canvas.SetTop(label, p.Y); plot.Children.Add(label);
+        }
+    }
+    public async Task Capture(string file)
+    {
+        await Task.Delay(350); modes.Focus(); modes.SelectedIndex = 1; await Task.Delay(150);
+        modes.SelectedIndex = 0; await Task.Delay(250);
+        var bmp = new RenderTargetBitmap((int)((FrameworkElement)Content).ActualWidth + 36, (int)((FrameworkElement)Content).ActualHeight + 36, 96, 96, PixelFormats.Pbgra32); bmp.Render(this);
+        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var stream = File.Create(file); encoder.Save(stream);
+    }
+}

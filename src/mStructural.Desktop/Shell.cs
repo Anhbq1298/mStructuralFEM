@@ -37,9 +37,10 @@ public sealed class Shell : FluentWindow
     object? selected;
     CancellationTokenSource? run;
     bool dark;
-    public Shell(Workspace workspace, ILogger<Shell> logger)
+    readonly BuildingStudy buildingStudy;
+    public Shell(Workspace workspace, ILogger<Shell> logger, BuildingStudy studyService)
     {
-        DataContext = vm; status.SetBinding(TextBlock.TextProperty, "Status"); output.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding("Report") { Mode = System.Windows.Data.BindingMode.OneWay }); work = workspace; log = logger; saved = work.Model;
+        buildingStudy = studyService; DataContext = vm; status.SetBinding(TextBlock.TextProperty, "Status"); output.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding("Report") { Mode = System.Windows.Data.BindingMode.OneWay }); work = workspace; log = logger; saved = work.Model;
         Directory.CreateDirectory(folder);
         Width = 1280; Height = 820; MinWidth = 900; MinHeight = 600; WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FontFamily = new("Segoe UI"); FontSize = 13;
@@ -71,6 +72,7 @@ public sealed class Shell : FluentWindow
         Group("Model", ("Joint", "\uEA3A", AddJoint), ("Bar", "\uE8AB", AddBar), ("Example", "", () => Change(Structure.Sample, null)));
         Group("View", ("Plan", "", () => Projection(true)), ("3D", "", () => Projection(false)), ("Shape", "\uE8CB", () => { view.Deform = !view.Deform; view.InvalidateVisual(); }), ("Fit", "", view.Fit), ("Theme", "", () => Theme(!dark)));
         Group("Linear static", ("Run", "", Analyze), ("Cancel", "", () => run?.Cancel()));
+        Group("Building study", ("E2K", "\uE8B7", () => OpenBuilding(false)), ("P-Delta", "\uE9D9", () => OpenBuilding(true)), ("Demo", "\uE80F", () => OpenBuilding(false, true)));
         LayoutAnchorablePane Pane(string name, object content, int w, int h)
         {
             var pane = new LayoutAnchorablePane();
@@ -92,7 +94,12 @@ public sealed class Shell : FluentWindow
             var capture = Environment.GetEnvironmentVariable("MSTRUCT_CAPTURE");
             Theme(capture == null ? File.Exists(Path.Combine(folder, "dark")) : capture.Contains("Dark"));
             if (capture == null && File.Exists(LayoutFile)) RestoreLayout();
-            if (capture != null) { Capture(capture); return; }
+            if (capture != null)
+            {
+                if (capture.Contains("Building")) OpenBuilding(capture.Contains("Mass"), true, capture);
+                else Capture(capture);
+                return;
+            }
             if (File.Exists(Recovery) && MessageBox.Show("Recover the last interrupted project?", "Recovery", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
             {
                 work.Reset(ProjectFile.Read(Recovery)); Refresh();
@@ -114,9 +121,9 @@ public sealed class Shell : FluentWindow
         var input = fields.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<TextBox>()).Last();
         input.Text = "-60000";
         fields.Children.OfType<System.Windows.Controls.Button>().Single().RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-        if(work.Model.Joints[^1].Fz != -60000) throw new InvalidOperationException("Apply failed");
+        if (work.Model.Joints[^1].Fz != -60000) throw new InvalidOperationException("Apply failed");
         Edit(work.Undo);
-        if(work.Model.Joints[^1].Fz != -120000) throw new InvalidOperationException("Undo failed");
+        if (work.Model.Joints[^1].Fz != -120000) throw new InvalidOperationException("Undo failed");
         await work.Run(default); ShowResult();
         await Task.Delay(500);
         var bmp = new RenderTargetBitmap((int)ActualWidth, (int)ActualHeight, 96, 96, PixelFormats.Pbgra32);
@@ -146,10 +153,32 @@ public sealed class Shell : FluentWindow
     void Change(Structure m, string? file)
     {
         if (!Confirm()) return;
-        ChangeAfterConfirmation(m,file);
+        ChangeAfterConfirmation(m, file);
     }
-    void ChangeAfterConfirmation(Structure m,string? file){
+    void ChangeAfterConfirmation(Structure m, string? file)
+    {
         run?.Cancel(); work.Reset(m); saved = m; path = file; Refresh(); view.Fit(); File.Delete(Recovery);
+    }
+    async void OpenBuilding(bool pd, bool sample = false, string? capture = null)
+    {
+        if (run != null) return;
+        var dialog = new OpenFileDialog { Filter = "ETABS building profile|*.e2k" };
+        if (!sample && dialog.ShowDialog(this) != true) return;
+        var input = sample ? Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k") : dialog.FileName;
+        using var source = new CancellationTokenSource(); run = source;
+        try
+        {
+            vm.Report = "Running building analysis...";
+            var study = await Task.Run(() => buildingStudy.Read(input, pd, 6, source.Token));
+            source.Token.ThrowIfCancellationRequested();
+            var window = new BuildingWindow(study, Path.GetFileName(input)) { Owner = this };
+            window.Show();
+            vm.Report = "Building results opened separately.";
+            if (capture != null) { await window.Capture(capture); window.Close(); Close(); }
+        }
+        catch (OperationCanceledException) { vm.Report = "Building study cancelled."; }
+        catch (Exception e) { vm.Report = e.Message; log.LogError(e, "Building study failed"); if (capture != null) Application.Current.Shutdown(1); else MessageBox.Show(this, e.Message, "Building study"); }
+        finally { run = null; }
     }
     void Open()
     {

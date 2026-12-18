@@ -1,0 +1,7 @@
+﻿{
+ "Periods": [0,0.05,0.2,1,5],
+ "Acceleration": [1,2,2,0.4,0.08],
+ "Damping": 0.05,
+ "Scale": 1,
+ "Combination": "CQC"
+}

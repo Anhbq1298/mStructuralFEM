@@ -13,5 +13,6 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <None Include="../../benchmarks/Models/ThreeStory.e2k" Link="ThreeStory.e2k" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

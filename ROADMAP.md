@@ -1,10 +1,10 @@
-﻿# Native milestones
+# Native milestones
 
-- P0 Foundation (reviewed) — Review references and build layers. Some licenses unresolved, excluded from runtime.
-- P1 Desktop (partial) — Edit, undo, save, reopen and solve in both themes. Multi-edit, system theme, search, migration and accessibility audit pending.
-- P2 Linear static (partial) — Verify truss, beam, torsion and portal equilibrium. Only trusses implemented.
-- P3 Buildings (planned) — Compare story reactions and mode shapes. Importer and modal pending.
-- P4 Surfaces (planned) — Patch and convergence tests. Shell elements pending.
-- P5 Advanced analysis (planned) — Euler buckling and P-Delta tests. Geometric stiffness pending.
-- P6 Design (planned) — Independent code examples. No design codes.
-- P7 Release (planned) — Full regression and clean installation. No installer.
+- P0 Foundation (reviewed) Reference inventory. Some licenses unresolved, excluded from runtime
+- P1 Desktop (partial) Truss editor and separate read-only building results window. Multi-edit, system theme, search, migration and accessibility audit pending
+- P2 Linear static (partial) 3D Timoshenko frame gravity and local end forces. Releases, offsets, general load assignments and full beam suite pending
+- P3 Buildings (partial) Strict E2K subset, reactions, lateral modes and participation compared to offline worker. No general exports, diaphragm constraints, arbitrary mass definitions or full building verification
+- P4 Surfaces (partial) Wall triangulation and plane stress patch tests. Shell bending, arbitrary meshes, constraints and convergence studies pending
+- P5 Advanced analysis (partial) Story mass P-Delta, sway stability multiplier and directional spectrum preview. Member buckling, iterative geometric analysis, wind and seismic generators and directional combination pending
+- P6 Design (partial) Elastic end stress screening against user limit. No code-based steel, concrete or composite design
+- P7 Release (partial) Local publish and regression checks. No installer, broad profiling, clean-machine audit or release approval

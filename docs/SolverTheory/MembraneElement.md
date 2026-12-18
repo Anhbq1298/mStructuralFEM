@@ -1,2 +1,2 @@
-﻿# Planned membrane gate
-Check rigid translations, constant strain patch, node ordering and stress resultants against an independent plane stress solution.
+﻿# Three-node membrane
+Split each vertical rectangular wall along the lower-left to upper-right assignment diagonal. Use orthonormal edges u and v in the plane, linear shape gradients and engineering shear γxy. Assemble thickness × area × BᵀDB with isotropic plane stress D. Each vertex receives one third of the weight. The membrane supplies no transverse or rotational stiffness. A patch with εx = 0.001 and εy = −νεx checks uniaxial stress and rigid motion. No shell bending or general remeshing.

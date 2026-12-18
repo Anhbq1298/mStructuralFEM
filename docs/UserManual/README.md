@@ -1,4 +1,4 @@
-﻿# Native preview
+# Native preview
 Use .NET 10 Desktop Runtime on Windows. Run mStructural.Desktop.exe from the Release folder with all neighboring libraries. Select Run to analyze the pyramid. The bottom pane lists joint displacement in m and reactions in N. Shape toggles dashed displacement with an adaptive scale. Drag to orbit, Shift-drag to pan, wheel to zoom.
 
 New starts empty. Joint adds a point at the origin. Select each object, enter coordinates, lock translations and enter signed loads, then **Apply changes** before changing selection or running. Bar initially connects the first available pair. Edit I and J to change endpoints. Use positive E in Pa and area in m². Delete incident bars before removing a joint. For a 2 m test bar lock XYZ at the origin and YZ at the far end. With default properties and Fx = 10000 N expect UX = 0.00005 m. No bending, rotational restraints or self weight.
@@ -6,3 +6,16 @@ New starts empty. Joint adds a point at the origin. Select each object, enter co
 Save As creates a .mstruct file. Overwrites keep a .bak copy. Model edits autosave to %LOCALAPPDATA%/mStructural.Native. Use one instance at a time. Recovery is offered after an interrupted session. Version 1 stores only geometry, assignments and loads with a checksum. Results recompute on demand. Theme and panel layout are local preferences. Older desktop files require separate conversion.
 
 CLI accepts a .mstruct path and a .json output path. Joint vectors are flattened XYZ triples in listed ID order. Axial values follow bar IDs. Failure returns 1. Use --sample sample.mstruct to write the example.
+
+## Building study
+On the ribbon choose Demo for the included three-story study. E2K opens an input for linear gravity and P-Delta opens one for the story-mass approximation. Select a mode row to inspect the amplified shape. WPF requests six modes. The building window is read-only and independent of the truss model. Check cumulative mass before interpreting results.
+
+Use ThreeStory.e2k as the exact input profile. Only whitespace-separated, single-token identifiers, N MM, descending positive story heights above zero, rectangular unmodified frames, vertical four-corner membrane walls, point restraints, lateral element mass and SW gravity are supported. Keep property order as supplied. PDELTA LOAD SW FACTOR 1 defines the gravity factor in either case. The --mass switch selects second-order stiffness. Each frame is one element and each wall uses two triangles. Unknown options fail with diagnostics. The application does not support unrestricted ETABS text exports.
+
+From the published folder with .NET 10 Desktop Runtime installed, run
+
+```powershell
+.\Cli\mStructural.Cli.exe ThreeStory.e2k results.json --mass --stability --modes 24 --spectrum Spectrum.json
+```
+
+Omit --mass for linear gravity. Use --modes 0 for static only or request 1?32 modes within active mass rank. --stability estimates a story sway factor relative to gravity, excluding local member buckling. Spectrum periods use seconds and accelerations m/s?. Provide SRSS or CQC, a damping fraction, positive scale and optional MinimumBaseShearN. Signed values correspond to positive directional base shear. --limit-pa accepts a positive user elastic limit. This is an end normal stress ratio only. Example spectrum values are arbitrary regression inputs. No construction or design qualification.

@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "id": "P0",
     "phase": 0,
@@ -29,7 +29,8 @@
       "Edit, undo, save, reopen and solve in both themes"
     ],
     "acceptanceCriteria": "Edit, undo, save, reopen and solve in both themes",
-    "knownLimitations": "Multi-edit, system theme, search, migration and accessibility audit pending"
+    "knownLimitations": "Multi-edit, system theme, search, migration and accessibility audit pending",
+    "implemented": "Truss editor and separate read-only building results window"
   },
   {
     "id": "P2",
@@ -40,13 +41,14 @@
     ],
     "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Solver"
+      "src/mStructural.Solver/Elements.cs"
     ],
     "requiredTests": [
       "Verify truss, beam, torsion and portal equilibrium"
     ],
     "acceptanceCriteria": "Verify truss, beam, torsion and portal equilibrium",
-    "knownLimitations": "Only trusses implemented"
+    "knownLimitations": "Releases, offsets, general load assignments and full beam suite pending",
+    "implemented": "3D Timoshenko frame gravity and local end forces"
   },
   {
     "id": "P3",
@@ -55,15 +57,16 @@
     "dependencies": [
       "P2"
     ],
-    "status": "planned",
+    "status": "partial",
     "relatedFiles": [
-      "src/mStructural.ETABS"
+      "src/mStructural.Persistence/BuildingText.cs"
     ],
     "requiredTests": [
       "Compare story reactions and mode shapes"
     ],
     "acceptanceCriteria": "Compare story reactions and mode shapes",
-    "knownLimitations": "Importer and modal pending"
+    "knownLimitations": "No general exports, diaphragm constraints, arbitrary mass definitions or full building verification",
+    "implemented": "Strict E2K subset, reactions, lateral modes and participation compared to offline worker"
   },
   {
     "id": "P4",
@@ -72,15 +75,16 @@
     "dependencies": [
       "P3"
     ],
-    "status": "planned",
+    "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Meshing"
+      "src/mStructural.Solver/Elements.cs"
     ],
     "requiredTests": [
       "Patch and convergence tests"
     ],
     "acceptanceCriteria": "Patch and convergence tests",
-    "knownLimitations": "Shell elements pending"
+    "knownLimitations": "Shell bending, arbitrary meshes, constraints and convergence studies pending",
+    "implemented": "Wall triangulation and plane stress patch tests"
   },
   {
     "id": "P5",
@@ -89,15 +93,16 @@
     "dependencies": [
       "P4"
     ],
-    "status": "planned",
+    "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Analysis"
+      "src/mStructural.Solver/BuildingAnalysis.cs"
     ],
     "requiredTests": [
       "Euler buckling and P-Delta tests"
     ],
     "acceptanceCriteria": "Euler buckling and P-Delta tests",
-    "knownLimitations": "Geometric stiffness pending"
+    "knownLimitations": "Member buckling, iterative geometric analysis, wind and seismic generators and directional combination pending",
+    "implemented": "Story mass P-Delta, sway stability multiplier and directional spectrum preview"
   },
   {
     "id": "P6",
@@ -106,15 +111,16 @@
     "dependencies": [
       "P5"
     ],
-    "status": "planned",
+    "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Design"
+      "src/mStructural.Application/BuildingStudy.cs"
     ],
     "requiredTests": [
       "Independent code examples"
     ],
     "acceptanceCriteria": "Independent code examples",
-    "knownLimitations": "No design codes"
+    "knownLimitations": "No code-based steel, concrete or composite design",
+    "implemented": "Elastic end stress screening against user limit"
   },
   {
     "id": "P7",
@@ -123,14 +129,15 @@
     "dependencies": [
       "P6"
     ],
-    "status": "planned",
+    "status": "partial",
     "relatedFiles": [
-      "benchmarks"
+      "scripts/publish-preview.ps1"
     ],
     "requiredTests": [
       "Full regression and clean installation"
     ],
     "acceptanceCriteria": "Full regression and clean installation",
-    "knownLimitations": "No installer"
+    "knownLimitations": "No installer, broad profiling, clean-machine audit or release approval",
+    "implemented": "Local publish and regression checks"
   }
 ]

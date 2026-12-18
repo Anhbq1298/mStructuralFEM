@@ -1,2 +1,7 @@
-﻿# Planned modal gate
-Verify Kφ = λMφ with analytical oscillators. Check mass normalization, eigenpair residuals and repeated eigenspaces.
+﻿# Lateral modes
+Element mass equals self weight divided by 9.80665 m/s², shared uniformly among end or triangle nodes. Apply that mass only to horizontal translations. Eliminate restraints. With diagonal D = sqrt(M), iterate blocks on D K⁻¹ D using sparse solves, twice orthogonalize, then diagonalize only the bounded projected matrix by Jacobi rotations. Recover full vectors with K⁻¹ D q / μ, including massless coordinates. λ = 1/μ, period = 2π/√λ. Check physical free residual below 1e−7 relative and unit modal mass. No mass is invented for rotations.
+
+Participation is 100 (φᵀMr)² / (rᵀMr) for unit modal mass. RX and RY spectrum labels refer to horizontal excitation. RZ participation uses horizontal rigid rotation about the active mass centroid. Benchmark comparisons use squared normalized horizontal mass products, invariant to sign. For repeated roots compare subspace projectors. The six browser modes here are distinct.
+
+## Response spectrum preview
+Provide acceleration in m/s² already appropriate to the specified damping. Interpolate linearly at each period. Use Γ = φᵀMr, displacement Γφ Sa/λ and shear Γ² Sa. Combine with identity correlation for SRSS or equal-damping CQC per the [ASCE course handout](https://media.mycrowdwisdom.com.s3.amazonaws.com/asce/s3courses/Course%2014/Week%204/Week%204%20Handout.pdf#page=45). SignedAtPositiveShear is covariance with directional shear divided by its peak. This is a conditional estimate and can differ from independent displacement peaks. Minimum shear scaling applies separately to each direction. No code-specific spectrum, direction combination, eccentricity or missing-mass correction.

@@ -1,2 +1,4 @@
-﻿# Planned geometric gate
-Establish axial sign and tangent consistency by finite differences. Compare Euler buckling and second-order cantilever convergence before sharing the tangent.
+﻿# Story drift approximation
+At each occupied elevation compute the weighted mean of each horizontal displacement using nodal self weight. Let a be the difference of adjacent story averaging rows and P the weight at and above the upper level. Subtract (P/h) aᵀa from elastic stiffness for each direction and story, retaining support terms for reactions. The reference gravity load is fixed. This is a single linearized system. No Newton iteration or member-level geometric stiffness is implied. Reject nonpositive pivots.
+
+For optional stability use rows B = sqrt(P/h) a. Power iteration on B K⁻¹ Bᵀ with the elastic K estimates the reciprocal of the first critical load multiplier. Recover the global shape by a sparse backsolve. This captures story sway only. It cannot predict individual member buckling. A one-story oscillator checks the shift in squared frequency g/h and the critical factor ω² h/g.

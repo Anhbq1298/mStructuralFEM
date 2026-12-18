@@ -1,3 +1,7 @@
+# Native building study
+
+Use **Building study ? Demo** for a three-story model. [Linear comparison](benchmarks/Reports/Comparison.md) ? [Mass P-Delta](benchmarks/Reports/Comparison.mass.md) ? [Reproduce](docs/Verification/Building.md) ? [Results window](docs/Building.png). Run scripts/publish-preview.ps1 after building to stage a local framework-dependent preview.
+
 # mStructural native preview
 
 Open **mStructural.sln** for the independent .NET 10 truss application. Windows, C# only. Development preview for analytical comparison. No design certification.
