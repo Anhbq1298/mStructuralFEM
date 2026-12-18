@@ -72,7 +72,7 @@ public sealed class Shell : FluentWindow
         Group("Model", ("Joint", "\uEA3A", AddJoint), ("Bar", "\uE8AB", AddBar), ("Example", "", () => Change(Structure.Sample, null)));
         Group("View", ("Plan", "", () => Projection(true)), ("3D", "", () => Projection(false)), ("Shape", "\uE8CB", () => { view.Deform = !view.Deform; view.InvalidateVisual(); }), ("Fit", "", view.Fit), ("Theme", "", () => Theme(!dark)));
         Group("Linear static", ("Run", "", Analyze), ("Cancel", "", () => run?.Cancel()));
-        Group("Building study", ("E2K", "\uE8B7", () => OpenBuilding(false)), ("P-Delta", "\uE9D9", () => OpenBuilding(true)), ("Demo", "\uE80F", () => OpenBuilding(false, true)));
+        Group("Building study", ("Study", "\uE8B7", () => OpenBuilding(false)), ("P-Delta", "\uE9D9", () => OpenBuilding(true)), ("Demo", "\uE80F", () => OpenBuilding(false, true)));
         LayoutAnchorablePane Pane(string name, object content, int w, int h)
         {
             var pane = new LayoutAnchorablePane();
@@ -162,9 +162,9 @@ public sealed class Shell : FluentWindow
     async void OpenBuilding(bool pd, bool sample = false, string? capture = null)
     {
         if (run != null) return;
-        var dialog = new OpenFileDialog { Filter = "ETABS building profile|*.e2k" };
+        var dialog = new OpenFileDialog { Filter = "Building study|*.mstructural;*.e2k" };
         if (!sample && dialog.ShowDialog(this) != true) return;
-        var input = sample ? Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k") : dialog.FileName;
+        var input = sample ? (capture != null ? Environment.GetEnvironmentVariable("MSTRUCT_STUDY") : null) ?? Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k") : dialog.FileName;
         using var source = new CancellationTokenSource(); run = source;
         try
         {

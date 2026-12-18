@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -19,7 +19,9 @@ public sealed class BuildingWindow : Window
         var root = new DockPanel { Margin = new(18) }; Content = root;
         void Place(UIElement item, Dock side) { DockPanel.SetDock(item, side); root.Children.Add(item); }
         Place(new TextBlock { Text = name + "    /    " + (study.StoryPDelta ? "Mass-based P-Delta" : "Linear gravity"), FontSize = 21, FontWeight = FontWeights.SemiBold }, Dock.Top);
-        Place(new TextBlock { Text = $"{study.Model.Nodes.Length} joints     ·     {study.Model.Frames.Length} frames     ·     {study.Model.Panels.Length} membranes     ·     {r.MassKg.Sum():N2} kg     ·     Base FZ   {r.Base[2] / 1000:N3} kN", Margin = new(0, 6, 0, 18) }, Dock.Top);
+        Place(new TextBlock { Text = $"{study.Model.Nodes.Length} joints     ·     {study.Model.Frames.Length} frames     ·     {study.Model.Panels.Length} triangles     ·     {r.MassKg.Sum():N2} kg     ·     Base FZ   {r.Base[2] / 1000:N3} kN", Margin = new(0, 6, 0, 18) }, Dock.Top);
+        if (study.Model.Input is { } prepared)
+            Place(new TextBlock { Text = $"Resolved model   /   {prepared.Objects.Length:N0} physical objects    /    {prepared.Equations.Count(x => x >= 0):N0} equations    /    Diagonal correction {prepared.DiagonalRatio:G3}", Margin = new(0, 0, 0, 8) }, Dock.Top);
         var body = new Grid();
         body.ColumnDefinitions.Add(new() { Width = new(2, GridUnitType.Star) }); body.ColumnDefinitions.Add(new() { Width = new(3, GridUnitType.Star) });
         root.Children.Add(body);
@@ -64,6 +66,25 @@ public sealed class BuildingWindow : Window
         double amp = plot.ActualWidth * .09 / Math.Max(1e-30, shift.Max(v => v.Length));
         Point At(int i, bool moved = false) => center + (pts[i] + offset - center) * scale + (moved ? shift[i] * amp : default);
         Brush BrushFor(string name) => (Brush)FindResource(name);
+        if (pts.Length > 500)
+        {
+            // Batch thousands of mesh edges into two drawings instead of creating controls per element.
+            foreach (bool moved in new[] { false, true })
+            {
+                var edges = new StreamGeometry();
+                using (var ctx = edges.Open())
+                {
+                    void Edge(int i, int j) { ctx.BeginFigure(At(i, moved), false, false); ctx.LineTo(At(j, moved), true, false); }
+                    foreach (var f in model.Frames) Edge(f.I, f.J);
+                    if (!moved) foreach (var triangle in model.Panels) { Edge(triangle.I, triangle.J); Edge(triangle.J, triangle.K); Edge(triangle.K, triangle.I); }
+                }
+                edges.Freeze();
+                var path = new System.Windows.Shapes.Path { Data = edges, Stroke = BrushFor(moved ? "Selected" : "Member"), StrokeThickness = moved ? .75 : .45, Opacity = moved ? .8 : .55 };
+                if (moved) path.StrokeDashArray = [5, 2];
+                plot.Children.Add(path);
+            }
+            return;
+        }
         foreach (var p in model.Panels) plot.Children.Add(new System.Windows.Shapes.Polygon { Points = [At(p.I), At(p.J), At(p.K)], Fill = BrushFor("Member"), Opacity = .23 });
         foreach (bool moved in new[] { false, true }) foreach (var f in model.Frames)
         {

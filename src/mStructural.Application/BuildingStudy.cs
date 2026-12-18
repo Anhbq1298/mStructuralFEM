@@ -5,7 +5,7 @@ public sealed class BuildingStudy(IBuildingSolver solver)
 {
     public Study Read(string path, bool storyPDelta, int count = 6, CancellationToken token = default, bool stability = false)
     {
-        var model = BuildingText.Parse(File.ReadLines(path));
+        var model = path.EndsWith(".mstructural", StringComparison.OrdinalIgnoreCase) ? NativeBuilding.Read(path) : BuildingText.Parse(File.ReadLines(path));
         return new(model, solver.Solve(model, count, token, storyPDelta, stability), storyPDelta);
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace Structural;
+namespace Structural;
 
 public record Eigenpair(double Lambda, double[] Vector);
 public static class Eigen
@@ -8,7 +8,7 @@ public static class Eigen
         double sum = 0; for (int i = 0; i < x.Length; i++) sum += x[i] * y[i]; return sum;
     }
     // Block inverse iteration on sqrt(M) K^-1 sqrt(M), with a bounded Ritz projection.
-    public static Eigenpair[] Lowest(Sparse.Factor factor, double[] mass, int count, CancellationToken token = default)
+    public static Eigenpair[] Lowest(ILinearFactor factor, double[] mass, int count, CancellationToken token = default)
     {
         int active = mass.Count(x => x > 0);
         if (count < 1 || count > Math.Min(32, active) || mass.Any(x => x < 0 || !double.IsFinite(x))) throw new ArgumentException("Require 1–32 modes within active mass rank.");

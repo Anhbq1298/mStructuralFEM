@@ -1,13 +1,21 @@
-﻿using Structural;
+using Structural;
 using System.Globalization;
 using System.Text.Json;
 try
 {
-    if (args.Length < 2) throw new ArgumentException("Usage: mStructural.Cli <project.mstruct | model.e2k | --sample> <result.json | sample.mstruct> [--mass] [--stability] [--modes N] [--limit-pa value] [--spectrum file.json]");
+    if (args.Length is 3 or 4 && args[0] == "--convert")
+    {
+        var b = args.Length == 4 ? ReferenceMesh.ConvertModel(args[1], args[3]) : BuildingText.Parse(File.ReadLines(args[1]));
+        NativeBuilding.Save(args[2], b);
+        var loaded = NativeBuilding.Read(args[2]);
+        Console.WriteLine($"Converted {loaded.Nodes.Length} nodes, {loaded.Frames.Length} frames, {loaded.Panels.Length} triangles.");
+        return 0;
+    }
+    if (args.Length < 2) throw new ArgumentException("Usage: mStructural.Cli <project.mstruct | model.e2k | file.mstructural | --sample> <result.json | sample.mstruct> [--mass] [--stability] [--modes N] [--limit-pa value] [--spectrum file.json]");
     if (args[0] == "--sample" && args.Length == 2) { ProjectFile.Save(args[1], Structure.Sample); return 0; }
     if (Path.GetFullPath(args[0]).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase) || !args[1].EndsWith(".json", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Choose a separate .json output.");
     object export;
-    if (args[0].EndsWith(".e2k", StringComparison.OrdinalIgnoreCase))
+    if (args[0].EndsWith(".e2k", StringComparison.OrdinalIgnoreCase) || args[0].EndsWith(".mstructural", StringComparison.OrdinalIgnoreCase))
     {
         string? spectrum = null; int count = 6; bool pd = false, stability = false; double? limit = null;
         for (int i = 2; i < args.Length; i++)
@@ -26,7 +34,7 @@ try
         var building = study.Model;
         if (spectrum != null && Path.GetFullPath(spectrum).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Choose a separate output file.");
         var peaks = spectrum == null ? null : ResponseSpectrum.Analyze(study.Result, JsonSerializer.Deserialize<Spectrum>(File.ReadAllText(spectrum), new JsonSerializerOptions { RespectRequiredConstructorParameters = true, UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow }) ?? throw new InvalidDataException("Missing spectrum."));
-        export = new { Units = "N, m, kg, rad, s, percent, Pa", study.StoryPDelta, building.Nodes, Frames = building.Frames.Length, Triangles = building.Panels.Length, response = study.Result, SpectrumPeaks = peaks, LimitPa = limit, ElasticEndChecks = limit is double value ? ElasticScreen.Check(study, value) : null };
+        export = new { Units = "N, m, kg, rad, s, percent, Pa", study.StoryPDelta, building.Input?.SourceHash, building.Input?.DiagonalRatio, building.Nodes, Frames = building.Frames.Length, Triangles = building.Panels.Length, response = study.Result, SpectrumPeaks = peaks, LimitPa = limit, ElasticEndChecks = limit is double value ? ElasticScreen.Check(study, value) : null };
     }
     else
     {

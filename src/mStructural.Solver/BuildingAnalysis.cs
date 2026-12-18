@@ -21,6 +21,8 @@ public sealed class BuildingAnalysis : IBuildingSolver
             if (mask < 0 || mask > 63) throw new InvalidDataException("Invalid DOF mask.");
             eq[i] = (mask & (1 << (i % 6))) == 0 ? free++ : -1;
         }
+        var prepared = building.Input;
+        if (prepared != null) { eq = prepared.Equations.ToArray(); free = eq.Count(r => r >= 0); }
         var k = new Sparse(free);
         var parts = new List<(int[] ids, double[,] matrix)>();
         var weights = new double[nodes.Length];
@@ -42,39 +44,48 @@ public sealed class BuildingAnalysis : IBuildingSolver
         foreach (var f in building.Frames)
         {
             var span = Pos(f.J) - Pos(f.I);
-            Add([f.I, f.J], Elements.Beam(span, f.Material, f.Width, f.Depth), f.Material.WeightDensity * f.Width * f.Depth * span.Length());
+            Add([f.I, f.J], Elements.Beam(span, f.Material, f.Width, f.Depth, f.Factors), f.Material.WeightDensity * f.Width * f.Depth * span.Length());
         }
         foreach (var p in building.Panels)
         {
             var a = Pos(p.J) - Pos(p.I); var b = Pos(p.K) - Pos(p.I);
-            Add([p.I, p.J, p.K], Elements.Membrane(a, b, p.Material, p.Thickness), a.Cross(b).Length() * .5 * p.Thickness * p.Material.WeightDensity);
+            Add([p.I, p.J, p.K], ThinShell.Matrix(a, b, p), a.Cross(b).Length() * .5 * p.Thickness * p.Material.WeightDensity);
+        }
+        var mass = prepared?.Mass.ToArray() ?? weights.Select(w => w / 9.80665).ToArray();
+        var correction = new double[n];
+        if (prepared != null)
+        {
+            foreach (int d in prepared.StabilizedDofs)
+            {
+                int r = eq[d];
+                correction[d] = prepared.DiagonalRatio * Math.Max(k.Diagonal(r), 1);
+                k.Add(r, r, correction[d]);
+            }
+            weights = prepared.GravityZ.Select(f => -f).ToArray();
         }
         // Each drift row contributes -P/h times its outer product, including restrained coordinates.
         var drifts = new List<(int[] ids, double[] values, double coefficient)>();
-        var elastic = stability ? k.Factorize(token) : null;
+        var elastic = k.Factorize(token);
         if (storyPDelta || stability)
         {
-            var levels = Enumerable.Range(0, nodes.Length).GroupBy(i => Pos(i).Z).OrderBy(g => g.Key).ToArray();
-            if (levels.Length < 2 || levels.Any(g => g.Sum(i => weights[i]) <= 0)) throw new InvalidDataException("Story drift requires mass at each elevation.");
+            var stations = prepared == null ? nodes.Select(j => j.Position.Z).Distinct().Order().ToArray() : prepared.Stories.Select(s => s.Elevation).ToArray();
+            var levels = Enumerable.Range(0, nodes.Length).Where(i => mass[i] > 0 || Math.Abs(Pos(i).Z - stations[0]) < .0005).GroupBy(i => stations.MinBy(z => Math.Abs(Pos(i).Z - z))).OrderBy(g => g.Key).ToArray();
+            if (levels.Length < 2 || levels.Skip(1).Any(g => g.Sum(i => mass[i]) <= 0)) throw new InvalidDataException("Story drift requires mass at each elevation.");
             double load = 0;
             for (int j = levels.Length - 1; j > 0; j--)
             {
                 var upper = levels[j]; var lower = levels[j - 1];
-                double a = upper.Sum(i => weights[i]), b = lower.Sum(i => weights[i]);
-                load += a;
+                double a = upper.Sum(i => mass[i]), b = lower.Sum(i => mass[i]);
+                load += a * 9.80665;
                 double coefficient = -load / (upper.Key - lower.Key);
                 var ids = upper.Concat(lower).ToArray();
-                if (ids.Length > 128) throw new NotSupportedException("Story drift limited to 128 joints across adjacent stories.");
-                var values = upper.Select(i => weights[i] / a).Concat(lower.Select(i => -weights[i] / b)).ToArray();
+
+                var values = upper.Select(i => mass[i] / a).Concat(lower.Select(i => b > 0 ? -mass[i] / b : -1d / lower.Count())).ToArray();
                 for (int axis = 0; axis < 2; axis++)
                 {
                     var dofs = ids.Select(i => 6 * i + axis).ToArray();
                     drifts.Add((dofs, values, coefficient));
-                    for (int i = 0; i < ids.Length; i++) for (int l = 0; l <= i; l++)
-                    {
-                        int row = eq[dofs[i]], col = eq[dofs[l]];
-                        if (storyPDelta && row >= 0 && col >= 0) k.Add(row, col, coefficient * values[i] * values[l]);
-                    }
+
                 }
             }
         }
@@ -88,9 +99,10 @@ public sealed class BuildingAnalysis : IBuildingSolver
                 double drift = ids.Select((id, i) => u[id] * values[i]).Sum();
                 for (int i = 0; i < ids.Length; i++) force[ids[i]] += coefficient * values[i] * drift;
             }
-            return force;
+            for (int i = 0; i < n; i++) force[i] += correction[i] * u[i]; return force;
         }
-        var factor = !storyPDelta && elastic != null ? elastic : k.Factorize(token);
+        ILinearFactor factor = elastic;
+        if (storyPDelta) factor = new DriftFactor(elastic, free, drifts.Select(d => d.ids.Select((id, i) => (eq[id], d.values[i] * Math.Sqrt(-d.coefficient))).Where(x => x.Item1 >= 0).ToArray()).ToArray(), token);
         StoryStability Critical()
         {
             // Power iteration in story drift coordinates on B K^-1 B^T, for the unsoftened system.
@@ -117,7 +129,7 @@ public sealed class BuildingAnalysis : IBuildingSolver
             }
             throw new ArithmeticException("Story stability did not converge.");
         }
-        var mass = weights.Select(w => w / 9.80665).ToArray();
+
         var rhs = new double[free]; var diagonal = new double[free];
         var influence = new[] { new double[free], new double[free], new double[free] };
         double Center(int axis)
@@ -144,6 +156,7 @@ public sealed class BuildingAnalysis : IBuildingSolver
         {
             int d = i % 6;
             if (d == 2) reactions[i] += weights[i / 6];
+            if (eq[i] < 0 && (nodes[i / 6].Restraints & (1 << d)) == 0) reactions[i] = 0;
             if (eq[i] >= 0) { residual = Math.Max(residual, Math.Abs(reactions[i])); reactions[i] = 0; }
             total[d] += reactions[i];
         }
@@ -152,7 +165,7 @@ public sealed class BuildingAnalysis : IBuildingSolver
             var moment = Pos(j).Cross(new(reactions[6 * j], reactions[6 * j + 1], reactions[6 * j + 2]));
             for (int i = 0; i < 3; i++) total[3 + i] += moment[i];
         }
-        if (!total.All(double.IsFinite) || !(residual <= 1e-8 * Math.Max(1, weights.Sum()))) throw new ArithmeticException("Gravity equilibrium failed.");
+        if (!total.All(double.IsFinite) || !(residual <= 1e-8 * Math.Max(1, weights.Sum()))) throw new ArithmeticException($"Gravity equilibrium failed {residual}.");
         double Dot(double[] a, double[] b) => a.Select((v, i) => v * b[i] * diagonal[i]).Sum();
         Mode Recover(Eigenpair e)
         {
@@ -165,7 +178,7 @@ public sealed class BuildingAnalysis : IBuildingSolver
                 diff += Math.Pow(force[i] - expected, 2); reference += expected * expected;
             }
             double error = Math.Sqrt(diff / reference);
-            if (!(error < 1e-7 && Math.Abs(Dot(e.Vector, e.Vector) - 1) < 1e-8)) throw new ArithmeticException("Modal residual or normalization failed.");
+            if (!(error < 1e-7 && Math.Abs(Dot(e.Vector, e.Vector) - 1) < 1e-8)) throw new ArithmeticException($"Modal residual or normalization failed {error}.");
             var participation = influence.Select(v => Dot(v, v) > 0 ? 100 * Math.Pow(Dot(v, e.Vector), 2) / Dot(v, v) : 0).ToArray();
             return new(2 * Math.PI / Math.Sqrt(e.Lambda), participation, error, shape);
         }
@@ -173,7 +186,7 @@ public sealed class BuildingAnalysis : IBuildingSolver
         var actions = building.Frames.Select((f, index) =>
         {
             var (ids, element) = parts[index];
-            var axes = Elements.Axes(Pos(f.J) - Pos(f.I)); var local = new double[12];
+            var axes = Elements.Axes(Pos(f.J) - Pos(f.I), f.Factors?.Angle ?? 0); var local = new double[12];
             for (int i = 0; i < 12; i++) for (int j = 0; j < 12; j++) for (int d = 0; d < 3; d++)
                 local[i] += axes[i % 3][d] * element[i - i % 3 + d, j] * displacement[ids[j]];
             return new FrameAction(f.Id, local);

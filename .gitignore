@@ -15,3 +15,7 @@ bin/
 obj/
 .vs/
 TestResults/
+
+/local/
+/archive/verification/local/
+/archive/desktop/check/

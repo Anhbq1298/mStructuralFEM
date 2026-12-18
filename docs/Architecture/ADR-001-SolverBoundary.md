@@ -3,3 +3,6 @@ ISolver consumes an immutable Structure and cancellation token. Workspace accept
 
 ## Building path
 BuildingStudy dispatches immutable Building data through IBuildingSolver. This separates the six-DOF building workflow from the original editable truss format. CLI and WPF share the same entry point. Browser fixtures belong only to tests. No runtime engine or legacy source references.
+
+## Resolved building snapshot
+The optional AnalysisInput is an immutable conversion boundary. Keep physical object labels, story and section assignments, original joint indices and analytical element indices with the source digest. Resolve gravity and mass separately. An external preparation manifest is accepted only during conversion. After loading the native file, the same managed solver computes stiffness, equilibrium, reaction recovery, P-Delta drift terms and modal response without the reference implementations. The archived application and test adapter remain outside the solution.

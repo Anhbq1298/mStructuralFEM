@@ -47,8 +47,8 @@
       "Verify truss, beam, torsion and portal equilibrium"
     ],
     "acceptanceCriteria": "Verify truss, beam, torsion and portal equilibrium",
-    "knownLimitations": "Releases, offsets, general load assignments and full beam suite pending",
-    "implemented": "3D Timoshenko frame gravity and local end forces"
+    "knownLimitations": "Offsets, other releases and general loading pending",
+    "implemented": "Rectangular 3D frames, modifiers, local axes and paired I-end moment releases"
   },
   {
     "id": "P3",
@@ -59,14 +59,16 @@
     ],
     "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Persistence/BuildingText.cs"
+      "src/mStructural.Persistence/NativeBuilding.cs",
+      "src/mStructural.Persistence/ReferenceMesh.cs",
+      "docs/Verification/NativeSnapshot.md"
     ],
     "requiredTests": [
       "Compare story reactions and mode shapes"
     ],
     "acceptanceCriteria": "Compare story reactions and mode shapes",
-    "knownLimitations": "No general exports, diaphragm constraints, arbitrary mass definitions or full building verification",
-    "implemented": "Strict E2K subset, reactions, lateral modes and participation compared to offline worker"
+    "knownLimitations": "Shared mesh, load and mass preparation. Two near-zero linear base MZ exceptions. No general ETABS importer or iterative P-Delta.",
+    "implemented": "Native .mstructural snapshot and full-model gravity and modal regression against three reference paths"
   },
   {
     "id": "P4",
@@ -83,8 +85,8 @@
       "Patch and convergence tests"
     ],
     "acceptanceCriteria": "Patch and convergence tests",
-    "knownLimitations": "Shell bending, arbitrary meshes, constraints and convergence studies pending",
-    "implemented": "Wall triangulation and plane stress patch tests"
+    "knownLimitations": "Thick shells, general independent meshing, constraints and convergence studies pending",
+    "implemented": "T3 membranes and thin DKT triangles on prepared meshes"
   },
   {
     "id": "P5",
@@ -138,6 +140,6 @@
     ],
     "acceptanceCriteria": "Full regression and clean installation",
     "knownLimitations": "No installer, broad profiling, clean-machine audit or release approval",
-    "implemented": "Local publish and regression checks"
+    "implemented": "Local publish, ordered sparse factorization, low-rank drift correction and regression checks"
   }
 ]

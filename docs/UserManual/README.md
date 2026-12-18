@@ -19,3 +19,6 @@ From the published folder with .NET 10 Desktop Runtime installed, run
 ```
 
 Omit --mass for linear gravity. Use --modes 0 for static only or request 1?32 modes within active mass rank. --stability estimates a story sway factor relative to gravity, excluding local member buckling. Spectrum periods use seconds and accelerations m/s?. Provide SRSS or CQC, a damping fraction, positive scale and optional MinimumBaseShearN. Signed values correspond to positive directional base shear. --limit-pa accepts a positive user elastic limit. This is an end normal stress ratio only. Example spectrum values are arbitrary regression inputs. No construction or design qualification.
+
+## Native buildings
+Study opens .mstructural or supported .e2k files. P-Delta opens the same formats with the mass-based drift correction. A resolved model uses the frozen analytical mesh and its own nodal gravity and mass. The WPF viewer requests six modes. The local regression uses three. Open the [conversion guide](../Verification/NativeSnapshot.md) for the CLI workflow. The archived source's iterative setting is not reproduced by the mass option.

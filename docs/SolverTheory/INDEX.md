@@ -1,2 +1,2 @@
-﻿# Formulations
-FrameElement.md describes the axial subset. Other notes are future verification gates.
+# Formulations
+See FrameElement.md, MembraneElement.md, ShellElement.md, ModalAnalysis.md and GeometricStiffness.md. See ../Verification/NativeSnapshot.md for shared preprocessing and evaluation limits.

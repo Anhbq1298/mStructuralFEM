@@ -1,4 +1,6 @@
 # Symmetric sparse storage
-For small systems accumulate one triangle in row dictionaries, eliminate prescribed translations directly, then use sparse LDLᵀ in input order. Store fill in active rows. Reuse the factor only for unchanged stiffness and restraint maps. Reject pivots at or below 1e-12 of their original diagonal. This heuristic does not estimate condition number. Dense fill can be expensive. Profile ordering and compressed storage before large-building use.
+Accumulate a single triangle and use a left-looking LDL factor with elimination-tree reach and sparse factor columns. The active order is natural for small models and supplied by a validated permutation for prepared models. Reuse factors for gravity and modal solves. Reject pivots at or below 1e-12 of the original diagonal. This check cannot estimate conditioning.
 
-The building path shares one sparse factor for gravity and modal solves. Ritz blocks have at most 72 vectors. Story drift introduces fill between adjacent elevations and is limited to 128 combined nodes per pair. Sway stability requires an elastic factor when the modal stiffness is softened.
+Resolved projects declare a diagonal correction and the massless directions to which it applies. The reference profile uses 1e-12 times the larger of 1 and the diagonal. Other models have no automatic stabilization. The reported free-equation residual includes this correction, while the support resultant excludes the artificial forces. The small resulting gravity imbalance is reported separately.
+
+For story drift solve a reduced system on B K^-1 B^T using the elastic factor. This avoids assembling all pairwise couplings on entire floors. The dense modal projection remains bounded to 72 vectors.

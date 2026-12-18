@@ -2,7 +2,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json, time, hashlib
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[2]
 source = root/'benchmarks/Models/ThreeStory.e2k'
 import sys
 if sys.argv[1:] not in ([], ['--mass']):
