@@ -12,4 +12,6 @@ dotnet test mStructural.sln -c Release
 
 ## Reference material
 
-The previous WPF solution and Python projects are isolated under archive/. The standalone browser remains available locally as a comparison target. The native runtime has no project, process or file dependency on those implementations. Keep restricted models, reports and screenshots local. The browser and archived reference assets are separate from the native source commit.
+The active desktop, CLI and solver projects live in `src/`. Keep `tests/` and `benchmarks/` together for verification. The native build and runtime have no dependency on the [local archive](archive/README.md).
+
+The previous WPF and Python projects and the offline browser are reference copies. Open `archive/offline/index.html` for the browser. The pre-cleanup model, reports and screenshots are in `archive/snapshots/native-94d7093/local/`. These local assets are excluded from Git.

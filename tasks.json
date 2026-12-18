@@ -162,5 +162,16 @@
     ],
     "acceptanceCriteria": "Every linked element belongs to one object. Check frames and shell roles against orientation and report conflicts.",
     "knownLimitations": "Unlabeled diagonal lines are inferred braces. Inclined shell use requires review. Files without source mappings count mesh elements."
+  },
+  {
+    "id": "P0-Workspace",
+    "phase": 0,
+    "title": "Isolate legacy clients, engines and generated outputs",
+    "dependencies": [],
+    "status": "complete",
+    "relatedFiles": ["README.md", ".gitignore", "archive/README.md", "archive/verification/browser_reference.py"],
+    "requiredTests": ["Release build", "dotnet test mStructural.sln -c Release", "Verify archived file hashes"],
+    "acceptanceCriteria": "The native solution builds and runs all verification tests without root-level browser or legacy solver files.",
+    "knownLimitations": "Recreating offline fixtures requires the local archive. Normal builds and publishing can recreate output folders."
   }
 ]

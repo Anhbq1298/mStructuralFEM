@@ -1,5 +1,5 @@
 # Browser regression
-The benchmark uses a synthetic three-story frame with one vertical membrane wall per story. The browser worker runs the bundled solver from index.html under offline Chrome. No archived Python or legacy WPF results are substituted. The optional harness uses Python Playwright for test automation only. In a distribution containing the offline engine, run from the project root.
+The benchmark uses a synthetic three-story frame with one vertical membrane wall per story. The browser worker runs the bundled solver from archive/offline/index.html under offline Chrome. No archived Python or legacy WPF results are substituted. The optional harness uses Python Playwright for test automation only. In a distribution containing the offline engine, run from the project root.
 
 ```powershell
 archive/development/.venv/Scripts/python.exe archive/verification/browser_reference.py

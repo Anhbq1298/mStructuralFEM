@@ -4,6 +4,7 @@ NativeBuilding stores versioned JSON in m, N and kg. Structural objects, finite 
 
 ## Direct small-model route
 ```powershell
+New-Item -ItemType Directory -Force local | Out-Null
 dotnet run --project src/mStructural.Cli -c Release -- --convert benchmarks/Models/ThreeStory.e2k local/example.mstructural
 dotnet run --project src/mStructural.Cli -c Release -- local/example.mstructural local/example.json
 ```

@@ -17,5 +17,5 @@ obj/
 TestResults/
 
 /local/
-/archive/verification/local/
-/archive/desktop/check/
+# Keep local legacy code, restricted inputs and snapshots out of new commits.
+/archive/

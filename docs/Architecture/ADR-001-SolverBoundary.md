@@ -1,4 +1,7 @@
 # Immutable snapshots
+
+Only the native projects and verification suite belong to mStructural.sln. Keep the standalone browser, its engine, previous desktop and Python sources under archive/. Native verification uses checked-in synthetic fixtures so it can run without any archived files.
+
 ISolver consumes an immutable Structure and cancellation token. Workspace accepts a completed result only for the same snapshot. A future native adapter must copy input into explicitly owned buffers, convert errors and pass all managed benchmarks. The renderer consumes numeric arrays in model order. Bar and joint IDs currently map one to one to analytical elements and nodes.
 
 ## Building path
