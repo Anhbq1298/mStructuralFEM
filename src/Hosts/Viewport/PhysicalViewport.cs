@@ -78,9 +78,11 @@ public sealed class PhysicalViewport : FrameworkElement
 
     public void Pick(Point point)
     {
+        var pointPen = new Pen(Brushes.Black, Dense ? 3 : 10);
+        var edgePen = new Pen(Brushes.Black, Dense ? 5 : 10);
         foreach (var hit in hits.AsEnumerable().Reverse())
         {
-            if (hit.Shape.FillContains(point) || hit.Shape.StrokeContains(new Pen(Brushes.Black, 10), point))
+            if (hit.Shape.FillContains(point) || hit.Shape.StrokeContains(hit.Shape is EllipseGeometry ? pointPen : edgePen, point))
             {
                 if (PickCorner != null)
                 {
@@ -96,13 +98,17 @@ public sealed class PhysicalViewport : FrameworkElement
         }
     }
 
+    private bool Dense => Model.Imported != null && Model.Points.Length > 500;
+
     protected override void OnRender(DrawingContext dc)
     {
         hits.Clear();
         Brush Resource(string key) => (Brush)FindResource(key);
         var foreground = Resource(Dark ? "EditorLight" : "EditorInk");
         var accent = Resource(Dark ? "EditorHighlight" : "Accent");
-        var pen = new Pen(Resource("Member"), 3);
+        var pen = new Pen(Resource("Member"), Dense ? 1.15 : 3);
+        var shellPen = new Pen(Resource("Support"), Dense ? .55 : 1.5);
+        Geometry? highlight = null;
         var selected = new Pen(accent, 6);
         var surface = Resource(Dark ? "Night" : "Paper");
         dc.DrawRectangle(surface, null, new Rect(RenderSize));
@@ -123,16 +129,19 @@ public sealed class PhysicalViewport : FrameworkElement
             }
             shape.Freeze();
             var fill = (Selected == area.Id ? accent : Resource("Support")).Clone();
-            fill.Opacity = Selected == area.Id ? 0.44 : 0.2;
-            dc.DrawGeometry(fill, Selected == area.Id ? selected : new Pen(Resource("Support"), 1.5), shape);
+            fill.Opacity = Selected == area.Id ? 0.44 : Dense ? .065 : .2;
+            dc.DrawGeometry(fill, shellPen, shape);
+            if (Selected == area.Id) highlight = shape;
             hits.Add((area.Id, shape));
         }
         foreach (var frame in Model.Frames)
         {
             var line = new LineGeometry(points[frame.I], points[frame.J]);
-            dc.DrawGeometry(null, frame.Id == Selected ? selected : pen, line);
+            dc.DrawGeometry(null, pen, line);
+            if (Selected == frame.Id) highlight = line;
             hits.Add((frame.Id, line));
         }
+        if (highlight != null) dc.DrawGeometry(null, selected, highlight);
         var guide = new Pen(accent, 2) { DashStyle = DashStyles.Dash };
         for (int i = 1; i < Draft.Count; i++)
         {
@@ -147,12 +156,16 @@ public sealed class PhysicalViewport : FrameworkElement
             {
                 Label((corner + 1).ToString(CultureInfo.CurrentCulture), center + new Vector(-20, -20), accent, 15);
             }
-            var joint = new EllipseGeometry(center, active ? 7 : 4, active ? 7 : 4);
-            dc.DrawGeometry(active ? accent : foreground, new Pen(surface, 1), joint);
+            if (Dense && !active && point.Label.StartsWith("mesh-", StringComparison.Ordinal)) continue;
+            double radius = active ? 7 : Dense ? 1.1 : 4;
+            var joint = new EllipseGeometry(center, radius, radius);
+            dc.DrawGeometry(active ? accent : foreground, Dense && !active ? null : new Pen(surface, 1), joint);
             hits.Add((point.Id, joint));
             if (point.Restraints != Restraint.Free)
             {
-                dc.DrawLine(new Pen(Resource("Support"), 3), center + new Vector(-8, 8), center + new Vector(8, 8));
+                double tick = Dense ? 3 : 8;
+                dc.DrawLine(new Pen(Resource("Support"), Dense ? 2 : 3),
+                    center + new Vector(-tick, tick), center + new Vector(tick, tick));
             }
             if (active || Model.Points.Length <= 24)
             {

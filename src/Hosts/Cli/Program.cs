@@ -14,6 +14,24 @@ internal static class Program
     {
         try
         {
+            if (args.Length == 4 && args[0] == "--attach-etabs")
+            {
+                NativeBuilding.AttachSource(args[1], args[2], args[3]);
+                Console.WriteLine("Attached ETABS source properties to a new physical model.");
+                return 0;
+            }
+            if (args.Length == 3 && args[0] == "--properties")
+            {
+                if (!args[2].EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException("Choose a new .json destination.");
+                var catalog = EtabsCatalog.Build(NativeBuilding.ReadPhysical(args[1]));
+                var bytes = JsonSerializer.SerializeToUtf8Bytes(Etabs22.Export(catalog), SnapshotEncoding.CreateOptions());
+                using var output = new FileStream(args[2], FileMode.CreateNew, FileAccess.Write);
+                output.Write(bytes);
+                Console.WriteLine($"{catalog.Objects.Length} source objects, {catalog.Definitions.Length} definitions.");
+                foreach (var message in catalog.Diagnostics) Console.WriteLine(message);
+                return 0;
+            }
             if (args.Length == 3 && args[0] == "--migrate")
             {
                 NativeBuilding.Migrate(args[1], args[2]);

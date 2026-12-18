@@ -39,7 +39,7 @@ public sealed partial class Shell
         }
         if (file.Contains("Editor"))
         {
-            OpenPhysical("Demo");
+            OpenPhysical(file.Contains("EditorSource") ? "SourceCapture" : "Demo");
         }
         else if (file.Contains("Building"))
         {
@@ -158,6 +158,38 @@ public sealed partial class PhysicalEditor
     {
         await Idle();
         var initial = session.Document;
+        if (file.Contains("EditorSource"))
+        {
+            Project(true);
+            Project(false);
+            viewport.Camera.Drag(new Vector(5, 1), false);
+            viewport.Camera.Drag(new Vector(2, 2), true);
+            viewport.Camera.Wheel(120);
+            Width -= 40;
+            await Idle();
+            var lastPoint = initial.Points.Last();
+            explorer.Select(lastPoint.Id);
+            await Idle();
+            viewport.Pick(viewport.Camera.Project(initial, viewport.RenderSize)[lastPoint.Id]);
+            if (selection?.Id != lastPoint.Id) throw new InvalidOperationException("Dense point selection failed.");
+            Width += 40;
+            Project(false);
+            var target = initial.Areas.OfType<Structural.Core.Domain.FloorObject>().First();
+            explorer.Select(target.Id);
+            await Idle();
+            if (!PropertyMode.IsVisible || !PropertyMode.Focus() ||
+                !PropertyMode.MoveFocus(new(FocusNavigationDirection.Previous)) || !viewport.IsKeyboardFocused ||
+                !viewport.MoveFocus(new(FocusNavigationDirection.Next)) || !PropertyMode.IsKeyboardFocusWithin)
+                throw new InvalidOperationException($"Source inspector traversal failed. Visible {PropertyMode.IsVisible}, focus {Keyboard.FocusedElement}, {Status.Text}");
+            PropertyMode.SelectedIndex = 1;
+            if (Fields.IsEnabled) throw new InvalidOperationException("Prepared settings were editable.");
+            PropertyMode.SelectedIndex = 0;
+            if (!Fields.IsEnabled || Fields.Children.Count < 4) throw new InvalidOperationException("Missing source rows.");
+            PropertyMode.Focus();
+            await Idle();
+            UiTestHarness.CaptureWindow(this, file);
+            return;
+        }
         var frame = initial.Frames.First();
         var point = initial.Points.Last();
         Project(true);

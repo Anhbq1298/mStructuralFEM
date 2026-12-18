@@ -43,6 +43,11 @@
    <Border x:Name="Drawing" Grid.Column="1" CornerRadius="8" ClipToBounds="True" Margin="0,0,0,0"/>
    <DockPanel Grid.Column="2" Margin="18,12,0,0">
     <TextBlock Text="PROPERTIES" Style="{StaticResource Heading}" DockPanel.Dock="Top"/>
+    <ComboBox x:Name="PropertyMode" DockPanel.Dock="Top" Margin="0,0,0,6" SelectedIndex="0" Visibility="Collapsed"
+        AutomationProperties.Name="Property source" AutomationProperties.AutomationId="Editor.PropertyMode">
+     <ComboBoxItem Content="ETABS source (read only)"/>
+     <ComboBoxItem Content="Native preview settings"/>
+    </ComboBox>
     <ScrollViewer x:Name="PropertyScroll" VerticalScrollBarVisibility="Auto">
      <StackPanel x:Name="Fields" Margin="0,0,9,12" AutomationProperties.AutomationId="Editor.Properties"/>
     </ScrollViewer>

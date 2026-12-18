@@ -84,7 +84,9 @@ public sealed partial class Shell
         {
             return;
         }
-        var file = mode == "Open" ? dialog.FileName : Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k");
+        var file = mode == "Open" ? dialog.FileName :
+            mode == "SourceCapture" ? UiTestHarness.StudyPath ?? throw new InvalidDataException("Missing capture input.") :
+            Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k");
         using var source = new CancellationTokenSource();
         run = source;
         try

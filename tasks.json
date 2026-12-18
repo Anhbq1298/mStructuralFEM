@@ -257,5 +257,17 @@
     "requiredTests": ["Phase6Checks", "BrowserParity", "SessionChecks", "PhysicalChecks", "Release build and full solution tests", "Both editor themes and keyboard checks", "Publish CLI batch and 24-mode spectrum smoke tests"],
     "acceptanceCriteria": "Pass analytical patches, strip convergence and thin limit, support balance, diaphragm kinematics, modal mass, frequency shift, combinations and v2 round trip. Preserve the existing browser comparisons and v1 document.",
     "knownLimitations": "Preview. MITC3 has no drilling stiffness. Rectangular membrane self weight only on two opposite or four simple perimeter frames. Free in-plane diaphragm DOFs required. P-Delta uses fixed story mass. Combinations use signed static and P-Delta responses only. Case batches are separate JSON files. Compatibility overloads remain."
+  },
+  {
+    "id": "Platform-06-ETABS-Properties",
+    "phase": 6,
+    "title": "Inspect prepared models with linked ETABS 22 source properties",
+    "dependencies": ["Platform-06"],
+    "status": "partial",
+    "implemented": ["Hash-checked v2 attachment", "Typed objects and definitions", "Sparse API field export", "Read-only desktop inspection"],
+    "relatedFiles": ["src/Core/Domain/SourceProperties.cs", "src/Application/Interop/EtabsSource.cs", "src/Application/Interop/EtabsCatalog.cs", "src/Application/Interop/Etabs22.cs", "docs/Architecture/ADR-009-SourceProperties.md"],
+    "requiredTests": ["EtabsPropertyChecks", "Release solution build and tests", "Both themes and keyboard traversal", "Native linear and story P-Delta regression"],
+    "acceptanceCriteria": "Retain explicit values and repeated contributions, reject mismatched sources and preserve prepared numerical results exactly.",
+    "knownLimitations": "Preview. Matching prepared document and UTF-8 N/mm text required. Partial API projection. No runtime defaults or live ETABS validation."
   }
 ]

@@ -32,6 +32,7 @@ Inside mStructural.Application, [commands](../../src/Application/Commands/ModelC
 - [ADR-005 Commands](ADR-005-Commands.md)
 - [ADR-007 Frame and shell results](ADR-007-ElementResults.md)
 - [ADR-008 Cases, MITC3 and floor constraints](ADR-008-CasesAndShells.md)
+- [ADR-009 ETABS source properties](ADR-009-SourceProperties.md)
 - [Diagnostic codes](../Conventions/ErrorCodes.md)
 - [Units](../Conventions/Units.md), [axes](../Conventions/LocalAxes.md), [signs](../Conventions/SignConventions.md), [labels](../Conventions/Labels.md), [tolerances](../Conventions/Tolerances.md)
 - [Packages](../Packages.md) and [references](../References.md)

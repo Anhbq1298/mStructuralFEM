@@ -80,3 +80,16 @@ In the published preview directory run
 Use the sample as a separate case file for this exact model. Case names must be unique. Use a zero-based mesh Node index for each joint load. Fx, Fy and Fz are in N and Mx, My and Mz in N m, all global. Gravity scales the input vertical loads in LinearStatic. Use 0 for a lateral-only load. PDelta uses fixed story mass geometric stiffness with the reference gravity and optional joint loads. StorySway estimates the elastic sway multiplier. Modal and ResponseSpectrum include gravity results for the underlying study. Read Peaks for the spectrum estimates.
 
 Combinations reference distinct LinearStatic or PDelta responses from the same batch. Each term has a signed Factor. Lower and Upper are componentwise bounds. LinearAdd returns the same signed sum twice. Envelope takes the smallest and largest terms. Range sums negative and positive contributions separately, including zero. AbsAdd and SRSS return symmetric bounds on absolute sum and root sum of squares. Bounds need not occur simultaneously. Combining responses does not solve a new geometric state. No nested combinations or signed superposition of modal or spectrum peaks.
+
+## Inspect ETABS 22 properties (preview)
+
+Open the enriched document in **Physical model > Edit file**. Select an object and switch between **ETABS source (read only)** and **Native preview settings**. Source assignments describe the export. The prepared model controls the analysis.
+
+For an existing prepared model with a matching source hash, use new output filenames in PowerShell.
+
+```powershell
+.\mStructural.Cli.exe --attach-etabs 'model.$et' prepared.mstructural enriched.mstructural
+.\mStructural.Cli.exe --properties enriched.mstructural properties.json
+```
+
+Attachment requires the original UTF-8 N/mm export. The JSON includes typed data, linked records and a subset of ETABS getter outputs in m, N, Pa and degrees. Missing outputs are unknown. Review repeated load warnings against their source lines before combining contributions. Keep both files private.

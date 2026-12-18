@@ -35,6 +35,8 @@ public sealed partial class PhysicalEditor : Window
     private DocVersion saved;
     private string name;
     private StructuralObject? selection;
+    private SourceInspector? inspector;
+    private string? sourceError;
     private bool syncing;
     private bool Dirty => saved != session.Document.Version;
 
@@ -59,6 +61,10 @@ public sealed partial class PhysicalEditor : Window
             {
                 explorer.Select(row.Item.Id);
             }
+        };
+        PropertyMode.SelectionChanged += (_, _) =>
+        {
+            if (selection != null) ShowSelection(selection);
         };
         Filter.TextChanged += (_, _) => FilterRows();
         Button Tool(Panel panel, string label, Action action, bool accent = false)
@@ -203,6 +209,18 @@ public sealed partial class PhysicalEditor : Window
     {
         var model = session.Document;
         await Task.Run(() => explorer.Refresh(model, token), token);
+        if (inspector == null && model.Imported?.Input is { } input &&
+            input.SourceRecords.Any(r => r.Type == "UNITS"))
+        {
+            try
+            {
+                inspector = await Task.Run(() => new SourceInspector(model, token), token);
+            }
+            catch (InvalidDataException error)
+            {
+                sourceError = error.Message;
+            }
+        }
         viewport.Model = model;
         viewport.InvalidateVisual();
         Heading.Text = name + (Dirty ? "  *" : "");
@@ -224,8 +242,8 @@ public sealed partial class PhysicalEditor : Window
         {
             explorer.Select(row.Item.Id);
         }
-        Status.Text = locked ? "Imported mesh locked. Regenerate its preparation to change geometry." :
-            "Select an object to edit. Drag to orbit, Shift-drag to pan, wheel to zoom. Preview results.";
+        Status.Text = sourceError ?? (locked ? "Imported mesh locked. Regenerate its preparation to change geometry." :
+            "Select an object to edit. Drag to orbit, Shift-drag to pan, wheel to zoom. Preview results.");
     }
 
     private void Select(ObjectId id)
@@ -242,7 +260,23 @@ public sealed partial class PhysicalEditor : Window
         Objects.ScrollIntoView(row);
         syncing = false;
         remove.IsEnabled = !locked;
-        ShowForm(PropertiesViewModel.Edit(session.Document, row.Item));
+        ShowSelection(row.Item);
+    }
+
+    private void ShowSelection(StructuralObject item)
+    {
+        bool hasSource = inspector?.Contains(item.Id) == true;
+        PropertyMode.Visibility = hasSource ? Visibility.Visible : Visibility.Collapsed;
+        if (hasSource && PropertyMode.SelectedIndex == 0)
+        {
+            Fields.IsEnabled = true;
+            inspector!.Render(Fields, item.Id);
+            PropertyScroll.ScrollToTop();
+            Status.Text = "Read-only export. Source assignments may differ from the native preview.";
+            return;
+        }
+        ShowForm(PropertiesViewModel.Edit(session.Document, item));
+        if (locked) Status.Text = sourceError ?? "Prepared mesh locked. Native preview values may differ from the export.";
     }
 
     private void ShowForm(PropertiesViewModel form)
