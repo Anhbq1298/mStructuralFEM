@@ -90,6 +90,32 @@ internal sealed class SourceInspector
             Row("XYZ (m)", $"{point.PositionM.X:G9}, {point.PositionM.Y:G9}, {point.PositionM.Z:G9}");
             Row("Restraints", point.Restraints);
             Row("User point", point.UserJoint);
+            Row("Diaphragm", point.Diaphragm);
+            var values = Etabs22.Values(item);
+            Header("Global coordinates");
+            void Coordinate(string key, string label)
+            {
+                if (values.TryGetValue(key, out var value) && value is double number)
+                {
+                    Row(label, number.ToString("G9"));
+                }
+            }
+            Coordinate("GetCoordCylindrical.R", "Cyl. radius (m)");
+            Coordinate("GetCoordCylindrical.Theta", "Theta / A (deg)");
+            Coordinate("GetCoordSpherical.R", "Sph. radius (m)");
+            Coordinate("GetCoordSpherical.B", "B (deg)");
+            if (point.Connections is { } connections)
+            {
+                Header($"Connected objects ({connections.Length})");
+                foreach (var connection in connections)
+                {
+                    var owner = items[connection.Owner];
+                    string location = connection.Family == MemberFamily.Frame
+                        ? (connection.LocalIndex == 0 ? "Frame I" : "Frame J")
+                        : $"Area corner {connection.LocalIndex + 1}";
+                    Row(location, $"{owner.Label} / {owner.Story}");
+                }
+            }
         }
         if (!item.Loads.IsEmpty)
         {

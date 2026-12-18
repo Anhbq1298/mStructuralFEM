@@ -293,5 +293,17 @@
     "requiredTests": ["Release solution build and tests", "Link rejection before meshing", "Keyboard and both themes", "CLI output comparisons"],
     "acceptanceCriteria": "Preserve native snapshots and prior results exactly. Report MS1203 on unsupported active links.",
     "knownLimitations": "Link input validation only. Partial classes and nested helpers remain. SOLID and MVVM require review beyond dependency checks."
+  },
+  {
+    "id": "ETABS22-PointQueries",
+    "phase": 6,
+    "title": "Global point coordinates, restraints and physical connectivity",
+    "dependencies": ["CSharp-ObjectFamilies", "Platform-06-ETABS-Properties"],
+    "status": "complete",
+    "implemented": ["PointObj queries", "Sparse cPointObj output projection", "Physical connection inspector"],
+    "relatedFiles": ["src/Domain/Model/Objects/Points/SourcePoint.cs", "src/Domain/Model/Objects/Points/PointConnectivity.cs", "src/Application/StructuralAPI/Points/PointObjects.cs", "tests/Verification/EtabsPropertyChecks.cs"],
+    "requiredTests": ["EtabsPropertyChecks", "Release build and tests", "Both inspector themes and keyboard traversal"],
+    "acceptanceCriteria": "Verify global polar conversion, restraint order, singular angles, cancellation and mixed frame and area connectivity.",
+    "knownLimitations": "Preview. Physical frames and areas only. No runtime names, CSI point numbering, alternate coordinate systems or live CSI comparison."
   }
 ]

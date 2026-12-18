@@ -8,6 +8,8 @@ namespace Structural.Application.StructuralAPI;
 
 public abstract class ObjectService<T>(Session session) where T : StructuralObject
 {
+    protected PhysicalModel Snapshot => session.Document;
+
     protected abstract ImmutableArray<T> Items(PhysicalModel model);
 
     public ImmutableArray<ObjectId> GetIds() =>

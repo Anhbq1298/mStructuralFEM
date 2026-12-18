@@ -27,9 +27,26 @@ public static class Etabs22
             Set("GetCoordCartesian.X", point.PositionM.X);
             Set("GetCoordCartesian.Y", point.PositionM.Y);
             Set("GetCoordCartesian.Z", point.PositionM.Z);
+            var polar = PointCoordinates.From(point.PositionM);
+            Set("GetCoordCylindrical.R", polar.RadiusXY);
+            Set("GetCoordCylindrical.Theta", polar.AzimuthDegrees);
+            Set("GetCoordCylindrical.Z", point.PositionM.Z);
+            Set("GetCoordSpherical.R", polar.RadiusXYZ);
+            Set("GetCoordSpherical.A", polar.AzimuthDegrees);
+            Set("GetCoordSpherical.B", polar.PolarDegrees);
+            if (point.Connections is { } connections)
+            {
+                Set("GetConnectivity.NumberItems", connections.Length);
+                Set("GetConnectivity.ObjectType", connections.Select(c => c.Family switch
+                {
+                    MemberFamily.Frame => 2,
+                    MemberFamily.Shell => 5,
+                    _ => throw new InvalidDataException("MS1701 Unknown connected object family.")
+                }).ToImmutableArray());
+            }
             Set("GetDiaphragm.DiaphragmName", point.Diaphragm);
             if (point.Restraints is { } mask)
-                Set("GetRestraint.Value", Enumerable.Range(0, 6).Select(i => ((int)mask & (1 << i)) != 0).ToImmutableArray());
+                Set("GetRestraint.Value", mask.Components());
         }
         if (item.Frame is { } frame)
         {

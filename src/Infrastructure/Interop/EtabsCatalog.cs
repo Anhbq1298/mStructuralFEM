@@ -196,6 +196,7 @@ public static class EtabsCatalog
             definitions.Add(Define(key.Item1, key.Item2, list));
         }
         var points = model.Points.ToDictionary(p => p.Id);
+        var connections = PointConnectivity.Enumerate(model, token).ToLookup(e => e.Point, e => e.Connection);
         var materials = model.Definitions.FrameSections.ToDictionary(s => s.Id, s => s.Material.Value);
         var shells = model.Definitions.ShellSections.ToDictionary(s => s.Id, s => s.Material.Value);
         foreach (var item in model.Points.Cast<StructuralObject>().Concat(model.Frames).Concat(model.Areas))
@@ -247,7 +248,10 @@ public static class EtabsCatalog
             {
                 point = new(joint.Position, assignments.Select(Locks).FirstOrDefault(x => x != null),
                     assignments.Select(r => Flag(r, "USERJOINT")).FirstOrDefault(x => x != null),
-                    assignments.Select(r => Field(r, "DIAPH")).FirstOrDefault(x => x != null));
+                    assignments.Select(r => Field(r, "DIAPH")).FirstOrDefault(x => x != null))
+                {
+                    Connections = connections[joint.Id].ToImmutableArray()
+                };
                 if (point.Restraints != null && point.Restraints != joint.Restraints)
                     throw Error(assignment!, "Point restraints differ from the model.");
             }

@@ -41,7 +41,7 @@ public sealed partial class PhysicalEditor
             Width += 40;
             Project(false);
             var target = initial.Areas.OfType<Structural.Core.Domain.FloorObject>().First();
-            explorer.Select(target.Id);
+            explorer.Select(file.Contains("EditorSourcePoint") ? target.Corners.First() : target.Id);
             await Idle();
             if (!PropertyMode.IsVisible || !PropertyMode.Focus() ||
                 !PropertyMode.MoveFocus(new(FocusNavigationDirection.Previous)) || !viewport.IsKeyboardFocused ||
@@ -51,6 +51,11 @@ public sealed partial class PhysicalEditor
             if (Fields.IsEnabled) throw new InvalidOperationException("Prepared settings were editable.");
             PropertyMode.SelectedIndex = 0;
             if (!Fields.IsEnabled || Fields.Children.Count < 4) throw new InvalidOperationException("Missing source rows.");
+            if (file.Contains("EditorSourcePoint") &&
+                !Fields.Children.OfType<TextBlock>().Any(t => t.Text.StartsWith("Connected objects (", StringComparison.Ordinal)))
+            {
+                throw new InvalidOperationException("Missing physical point connectivity.");
+            }
             PropertyMode.Focus();
             await Idle();
             UiTestHarness.CaptureWindow(this, file);

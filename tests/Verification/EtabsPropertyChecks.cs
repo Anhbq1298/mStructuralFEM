@@ -1,5 +1,7 @@
 using Structural.Analysis.Meshing;
 using Structural.Application.Interop;
+using Structural.Application.Sessions;
+using Structural.Application.StructuralAPI;
 using Structural.Core.Domain;
 using System.Collections.Immutable;
 using System.Security.Cryptography;
@@ -46,6 +48,42 @@ public sealed class EtabsPropertyChecks
         };
         model = model with { Imported = model.Imported with { Input = input } };
         return model with { Imported = model.Imported with { Binding = SnapshotEncoding.Binding(model) } };
+    }
+
+    [Fact]
+    public void PointQueriesUsePhysicalConnectivityAndKeepUnknownValuesAbsent()
+    {
+        var model = Model();
+        var api = new StructuralModel(new Session(model)).PointObj;
+        var frame = model.Frames.Single();
+        var points = EtabsCatalog.Build(model).Objects.Where(o => o.Point != null).ToDictionary(o => o.Id);
+        var origin = Etabs22.Values(points[frame.I]);
+        Assert.False(origin.ContainsKey("GetCoordCylindrical.Theta"));
+        Assert.False(origin.ContainsKey("GetCoordSpherical.B"));
+        Assert.Equal(api.GetRestraint(frame.I).ToArray(), (ImmutableArray<bool>)origin["GetRestraint.Value"]);
+        var end = Etabs22.Values(points[frame.J]);
+        Assert.False(end.ContainsKey("GetRestraint.Value"));
+        Assert.False(end.ContainsKey("GetConnectivity.ObjectName"));
+        Assert.Equal(1, end["GetConnectivity.NumberItems"]);
+        Assert.Equal(2, Assert.Single((ImmutableArray<int>)end["GetConnectivity.ObjectType"]));
+        Assert.Equal(new PointConnection(frame.Id, MemberFamily.Frame, 1), Assert.Single(api.GetConnectivity(frame.J)));
+        Assert.Equal(2d, api.GetCoordCylindrical(frame.J).R);
+        Assert.Equal(90d, api.GetCoordSpherical(frame.J).B);
+        Assert.Throws<OperationCanceledException>(() => api.GetConnectivity(frame.J, new CancellationToken(true)));
+    }
+
+    [Fact]
+    public void PolarAnglesAndRestraintOrderFollowThePointContract()
+    {
+        var polar = PointCoordinates.From(new(-3, 3, -Math.Sqrt(18)));
+        Assert.InRange(Math.Abs(polar.RadiusXYZ - 6), 0, 1e-12);
+        Assert.InRange(Math.Abs(polar.AzimuthDegrees!.Value - 135), 0, 1e-12);
+        Assert.InRange(Math.Abs(polar.PolarDegrees!.Value - 135), 0, 1e-12);
+        var axis = PointCoordinates.From(new(0, 0, -1));
+        Assert.Null(axis.AzimuthDegrees);
+        Assert.Equal(180d, axis.PolarDegrees);
+        Assert.Equal(new[] { true, false, true, false, true, false },
+            (Restraint.U1 | Restraint.U3 | Restraint.R2).Components());
     }
 
     [Fact]
@@ -108,6 +146,8 @@ public sealed class EtabsPropertyChecks
             Definitions = model.Definitions with { ShellSections = [slab] }
         });
         var item = catalog.Objects.Single(o => o.Area != null);
+        var corner = catalog.Objects.Single(o => o.Id == model.Points[0].Id);
+        Assert.Equal(new[] { 2, 5 }, (ImmutableArray<int>)Etabs22.Values(corner)["GetConnectivity.ObjectType"]);
         Assert.Equal("SEMIRIGID", item.Area!.DiaphragmType);
         Assert.Null(floor.Diaphragm);
         Assert.Equal(57, item.Area.LocalAxisDegrees);
