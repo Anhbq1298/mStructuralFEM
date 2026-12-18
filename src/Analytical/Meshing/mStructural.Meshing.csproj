@@ -3,7 +3,7 @@
     <RootNamespace>Structural.Analysis.Meshing</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Core/Domain/mStructural.Model.csproj" />
-    <ProjectReference Include="../../Core/Units/mStructural.Units.csproj" />
+    <ProjectReference Include="../../Domain/Model/mStructural.Model.csproj" />
+    <ProjectReference Include="../../Domain/Units/mStructural.Units.csproj" />
   </ItemGroup>
 </Project>

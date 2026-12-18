@@ -2,6 +2,7 @@ using Structural.Analysis.AnalysisCases;
 using Structural.Application.Commands;
 using Structural.Application.Interop;
 using Structural.Application.Sessions;
+using Structural.Application.StructuralAPI;
 using Structural.Core.Diagnostics;
 using Structural.Core.Domain;
 using Structural.Hosts.Viewport;
@@ -20,6 +21,7 @@ namespace Structural.Hosts.Desktop;
 public sealed partial class PhysicalEditor : Window
 {
     private readonly Session session;
+    private readonly StructuralModel api;
     private readonly IBuildingSolver solver;
     private readonly IMessenger messages = new WeakReferenceMessenger();
     private readonly ModelExplorerViewModel explorer;
@@ -44,6 +46,7 @@ public sealed partial class PhysicalEditor : Window
     {
         InitializeComponent();
         this.session = session;
+        api = new(session);
         this.solver = solver;
         this.name = name;
         saved = session.Document.Version;
@@ -329,7 +332,7 @@ public sealed partial class PhysicalEditor : Window
     {
         await Busy(async token =>
         {
-            await Task.Run(() => session.Execute(batch, token), token);
+            await Task.Run(() => api.Execute(batch, token), token);
             await RefreshAsync((batch.First() as ModelCommand)?.Target, CancellationToken.None);
         });
     }
@@ -342,11 +345,11 @@ public sealed partial class PhysicalEditor : Window
         }
         if (forward)
         {
-            session.Redo();
+            api.Redo();
         }
         else
         {
-            session.Undo();
+            api.Undo();
         }
         _ = Busy(_ => RefreshAsync(selection?.Id, CancellationToken.None));
     }

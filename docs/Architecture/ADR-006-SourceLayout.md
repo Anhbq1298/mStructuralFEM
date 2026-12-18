@@ -1,7 +1,7 @@
 # ADR-006 Physical source layout
 
 ## Status
-Accepted in Phase 4.5.
+Accepted in Phase 4.5. The folder layout is superseded by [ADR-010](ADR-010-CSharpLayout.md).
 
 ## Context
 Previously the native assemblies were siblings under src and shared one namespace. Meshing depended on the persistence facade for snapshot checks. The elastic screen consumed an application record, and WPF drawing was compiled into the desktop host.

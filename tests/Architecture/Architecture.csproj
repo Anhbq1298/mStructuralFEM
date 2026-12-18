@@ -5,9 +5,9 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../mStructural.sln" Link="mStructural.sln" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../src/**/*.csproj" Exclude="../../src/**/bin/**;../../src/**/obj/**" Link="Projects/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <ProjectReference Include="../../src/Hosts/Desktop/mStructural.Desktop.csproj" />
-    <ProjectReference Include="../../src/Hosts/Cli/mStructural.Cli.csproj" />
+    <None Include="../../src/**/*.csproj" Exclude="../../src/**/bin/**;../../src/**/obj/**" Link="SourceProjects/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../src/Presentation/Desktop/mStructural.Desktop.csproj" />
+    <ProjectReference Include="../../src/App/Cli/mStructural.Cli.csproj" />
     <PackageReference Include="NetArchTest.Rules" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />

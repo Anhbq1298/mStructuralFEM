@@ -5,7 +5,8 @@ Push-Location (Split-Path $PSScriptRoot)
 try {
     $dest = $Destination
     foreach ($name in 'Desktop','Cli') {
-        dotnet publish "src/Hosts/$name" -c Release --no-restore --no-self-contained -o "$dest/$name"
+        $layer = if ($name -eq 'Desktop') { 'Presentation' } else { 'App' }
+        dotnet publish "src/$layer/$name" -c Release --no-restore --no-self-contained -o "$dest/$name"
         if ($LASTEXITCODE) { throw "Publish failed for $name" }
     }
     Copy-Item benchmarks/Models/Phase6.cases.json,benchmarks/Models/ThreeStory.e2k,benchmarks/Models/Spectrum.json,docs/UserManual/README.md,docs/Packages.md,benchmarks/Reports/Comparison*.md -Destination $dest

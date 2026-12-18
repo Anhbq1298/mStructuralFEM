@@ -16,15 +16,16 @@ Use **Physical model → Edit demo** to try physical editing, **Edit file** for 
 
 Open [src](src) on disk or expand **src** in mStructural.sln. The [project map](docs/Architecture/INDEX.md) lists each assembly and its source folder.
 
-- [Hosts](src/Hosts) — desktop, viewport and CLI
-- [Application](src/Application) — commands, queries, session and interop
-- [Design](src/Design) — elastic screening
-- [Analysis](src/Analysis) — meshing, elements, analysis cases and results
-- [Core](src/Core) — domain, units, diagnostics and numerics
+- [Presentation](src/Presentation/Desktop), [Rendering](src/Rendering/Viewport) and [App](src/App/Cli) host WPF, the viewport and CLI.
+- [Application](src/Application) contains the [C# structural API](src/Application/StructuralAPI/StructuralModel.cs), commands, queries and session history.
+- [Domain](src/Domain) owns immutable objects, units and diagnostics.
+- [Infrastructure](src/Infrastructure/Interop) handles persistence and ETABS text.
+- [Analytical](src/Analytical/Meshing) builds the mesh. [Analysis](src/Analysis) runs cases using elements and numerics.
+- [Results](src/Results/Recovery) holds responses for reporting and [Design](src/Design) screening.
 
 ```powershell
-dotnet run --project src/Hosts/Desktop -c Release
-dotnet run --project src/Hosts/Cli -c Release -- benchmarks/Models/ThreeStory.e2k example.json
+dotnet run --project src/Presentation/Desktop -c Release
+dotnet run --project src/App/Cli -c Release -- benchmarks/Models/ThreeStory.e2k example.json
 ```
 
 ## Reference material

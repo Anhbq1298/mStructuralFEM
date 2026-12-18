@@ -8,22 +8,22 @@ namespace Architecture;
 public class LayerRules
 {
     private const string Prefix = "mStructural.";
-    private static readonly Dictionary<string, (string Directory, string[] Dependencies)> Projects = new()
+    private static readonly Dictionary<string, (string Directory, string Namespace, string[] Dependencies)> Projects = new()
     {
-        ["Application"] = ("Application", ["Persistence", "Solver", "DesignCodes", "Meshing"]),
-        ["Persistence"] = ("Application/Interop", ["Model", "Meshing", "Units"]),
-        ["Model"] = ("Core/Domain", ["Diagnostics"]),
-        ["Numerics"] = ("Core/Numerics", []),
-        ["Diagnostics"] = ("Core/Diagnostics", []),
-        ["Solver"] = ("Analysis/AnalysisCases", ["Model", "Numerics", "Elements", "Results", "Units"]),
-        ["Desktop"] = ("Hosts/Desktop", ["Application", "Viewport"]),
-        ["Cli"] = ("Hosts/Cli", ["Application"]),
-        ["Viewport"] = ("Hosts/Viewport", ["Application"]),
-        ["Elements"] = ("Analysis/Elements", ["Model"]),
-        ["Results"] = ("Analysis/Results", ["Model"]),
-        ["Meshing"] = ("Analysis/Meshing", ["Model", "Units"]),
-        ["Units"] = ("Core/Units", []),
-        ["DesignCodes"] = ("Design/DesignCodes", ["Results", "Model"])
+        ["Application"] = ("Application", "Structural.Application", ["Persistence", "Solver", "DesignCodes", "Meshing"]),
+        ["Persistence"] = ("Infrastructure/Interop", "Structural.Application.Interop", ["Model", "Meshing", "Units"]),
+        ["Model"] = ("Domain/Model", "Structural.Core.Domain", ["Diagnostics"]),
+        ["Numerics"] = ("Analysis/Numerics", "Structural.Core.Numerics", []),
+        ["Diagnostics"] = ("Domain/Diagnostics", "Structural.Core.Diagnostics", []),
+        ["Solver"] = ("Analysis/AnalysisCases", "Structural.Analysis.AnalysisCases", ["Model", "Numerics", "Elements", "Results", "Units"]),
+        ["Desktop"] = ("Presentation/Desktop", "Structural.Hosts.Desktop", ["Application", "Viewport"]),
+        ["Cli"] = ("App/Cli", "Structural.Hosts.Cli", ["Application"]),
+        ["Viewport"] = ("Rendering/Viewport", "Structural.Hosts.Viewport", ["Application"]),
+        ["Elements"] = ("Analysis/Elements", "Structural.Analysis.Elements", ["Model"]),
+        ["Results"] = ("Results/Recovery", "Structural.Analysis.Results", ["Model"]),
+        ["Meshing"] = ("Analytical/Meshing", "Structural.Analysis.Meshing", ["Model", "Units"]),
+        ["Units"] = ("Domain/Units", "Structural.Core.Units", []),
+        ["DesignCodes"] = ("Design/DesignCodes", "Structural.Design.DesignCodes", ["Results", "Model"])
     };
 
     private static string ProjectPath(string name) => $"{Projects[name].Directory}/{Prefix}{name}.csproj";
@@ -31,7 +31,7 @@ public class LayerRules
     [Fact]
     public void DirectReferencesMatchTheNativeGraph()
     {
-        var root = Path.Combine(AppContext.BaseDirectory, "Projects");
+        var root = Path.Combine(AppContext.BaseDirectory, "SourceProjects");
         var files = Directory.GetFiles(root, "*.csproj", SearchOption.AllDirectories);
         var actual = files.Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'));
         Assert.Equal(Projects.Keys.Select(ProjectPath).Order(), actual.Order());
@@ -39,7 +39,7 @@ public class LayerRules
         {
             var path = Path.Combine(root, ProjectPath(name));
             var xml = XDocument.Load(path);
-            Assert.Equal("Structural." + project.Directory.Replace('/', '.'), xml.Descendants("RootNamespace").Single().Value);
+            Assert.Equal(project.Namespace, xml.Descendants("RootNamespace").Single().Value);
             var references = xml.Descendants("ProjectReference")
                 .Select(reference => Path.GetFullPath(reference.Attribute("Include")!.Value, Path.GetDirectoryName(path)!));
             var expected = project.Dependencies.Select(dependency => Path.GetFullPath(ProjectPath(dependency), root));
@@ -93,7 +93,7 @@ public class LayerRules
                 Assert.Contains(name[Prefix.Length..], dependencies);
             }
         }
-        var root = "Structural." + Projects[project].Directory.Replace('/', '.');
+        var root = Projects[project].Namespace;
         var namespaces = assembly.GetTypes().Select(t => t.Namespace).OfType<string>()
             .Where(n => n.StartsWith("Structural", StringComparison.Ordinal)).Distinct().ToArray();
         Assert.NotEmpty(namespaces);

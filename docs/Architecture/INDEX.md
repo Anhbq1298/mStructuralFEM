@@ -1,29 +1,30 @@
 # Native source map
 
-Open [mStructural.sln](../../mStructural.sln) and expand **src**. The five solution folders group projects by layer. On disk, start at [src](../../src). Existing project filenames are retained, so the project shown as mStructural.Model is in Core/Domain, mStructural.Solver in Analysis/AnalysisCases and mStructural.Persistence in Application/Interop.
+Open [mStructural.sln](../../mStructural.sln) and expand **src**. The ten solution folders group projects by layer. On disk, start at [src](../../src). Existing project filenames are retained, so the project shown as mStructural.Model is in Domain/Model, mStructural.Solver in Analysis/AnalysisCases and mStructural.Persistence in Infrastructure/Interop.
 
 | Folder under src | Project | Root namespace | Direct project dependencies |
 |---|---|---|---|
-| [Hosts/Desktop](../../src/Hosts/Desktop/mStructural.Desktop.csproj) | mStructural.Desktop | Structural.Hosts.Desktop | Application, Viewport |
-| [Hosts/Viewport](../../src/Hosts/Viewport/mStructural.Viewport.csproj) | mStructural.Viewport | Structural.Hosts.Viewport | Application |
-| [Hosts/Cli](../../src/Hosts/Cli/mStructural.Cli.csproj) | mStructural.Cli | Structural.Hosts.Cli | Application |
+| [Presentation/Desktop](../../src/Presentation/Desktop/mStructural.Desktop.csproj) | mStructural.Desktop | Structural.Hosts.Desktop | Application, Viewport |
+| [Rendering/Viewport](../../src/Rendering/Viewport/mStructural.Viewport.csproj) | mStructural.Viewport | Structural.Hosts.Viewport | Application |
+| [App/Cli](../../src/App/Cli/mStructural.Cli.csproj) | mStructural.Cli | Structural.Hosts.Cli | Application |
 | [Application](../../src/Application/mStructural.Application.csproj) | mStructural.Application | Structural.Application | Persistence, Solver, DesignCodes, Meshing |
-| [Application/Interop](../../src/Application/Interop/mStructural.Persistence.csproj) | mStructural.Persistence | Structural.Application.Interop | Model, Meshing, Units |
+| [Infrastructure/Interop](../../src/Infrastructure/Interop/mStructural.Persistence.csproj) | mStructural.Persistence | Structural.Application.Interop | Model, Meshing, Units |
 | [Design/DesignCodes](../../src/Design/DesignCodes/mStructural.DesignCodes.csproj) | mStructural.DesignCodes | Structural.Design.DesignCodes | Results, Model |
 | [Analysis/AnalysisCases](../../src/Analysis/AnalysisCases/mStructural.Solver.csproj) | mStructural.Solver | Structural.Analysis.AnalysisCases | Model, Numerics, Elements, Results, Units |
 | [Analysis/Elements](../../src/Analysis/Elements/mStructural.Elements.csproj) | mStructural.Elements | Structural.Analysis.Elements | Model |
-| [Analysis/Meshing](../../src/Analysis/Meshing/mStructural.Meshing.csproj) | mStructural.Meshing | Structural.Analysis.Meshing | Model, Units |
-| [Analysis/Results](../../src/Analysis/Results/mStructural.Results.csproj) | mStructural.Results | Structural.Analysis.Results | Model |
-| [Core/Domain](../../src/Core/Domain/mStructural.Model.csproj) | mStructural.Model | Structural.Core.Domain | Diagnostics |
-| [Core/Units](../../src/Core/Units/mStructural.Units.csproj) | mStructural.Units | Structural.Core.Units | None |
-| [Core/Diagnostics](../../src/Core/Diagnostics/mStructural.Diagnostics.csproj) | mStructural.Diagnostics | Structural.Core.Diagnostics | None |
-| [Core/Numerics](../../src/Core/Numerics/mStructural.Numerics.csproj) | mStructural.Numerics | Structural.Core.Numerics | None |
+| [Analytical/Meshing](../../src/Analytical/Meshing/mStructural.Meshing.csproj) | mStructural.Meshing | Structural.Analysis.Meshing | Model, Units |
+| [Results/Recovery](../../src/Results/Recovery/mStructural.Results.csproj) | mStructural.Results | Structural.Analysis.Results | Model |
+| [Domain/Model](../../src/Domain/Model/mStructural.Model.csproj) | mStructural.Model | Structural.Core.Domain | Diagnostics |
+| [Domain/Units](../../src/Domain/Units/mStructural.Units.csproj) | mStructural.Units | Structural.Core.Units | None |
+| [Domain/Diagnostics](../../src/Domain/Diagnostics/mStructural.Diagnostics.csproj) | mStructural.Diagnostics | Structural.Core.Diagnostics | None |
+| [Analysis/Numerics](../../src/Analysis/Numerics/mStructural.Numerics.csproj) | mStructural.Numerics | Structural.Core.Numerics | None |
 
-Inside mStructural.Application, [commands](../../src/Application/Commands/ModelCommands.cs) produce immutable edits, [session](../../src/Application/Session/Session.cs) owns history and result publication, and [queries](../../src/Application/Queries/BuildingStudy.cs) run building studies. Their namespaces end in Commands, Sessions and Queries. Interop is compiled separately. [Hosts/Mcp](../../src/Hosts/Mcp/README.md) is a planning note.
+The [StructuralModel API](../../src/Application/StructuralAPI/StructuralModel.cs) shares a session with the physical editor. Inside mStructural.Application, [commands](../../src/Application/Commands/ModelCommands.cs) produce immutable edits, [session](../../src/Application/Session/Session.cs) owns history and result publication, and [queries](../../src/Application/Queries/BuildingStudy.cs) run building studies. Their namespaces end in Commands, Sessions and Queries. Interop is compiled separately. [App/Mcp](../../src/App/Mcp/README.md) is a planning note.
 
 [LayerRules](../../tests/Architecture/LayerRules.cs) checks source paths, solution nesting, project references, compiled dependencies and namespaces. WPF is confined to Desktop and Viewport. See [ADR-006](ADR-006-SourceLayout.md) for migration notes.
 
 ## Decisions and conventions
+- [ADR-010 C# layout and shared editing API](ADR-010-CSharpLayout.md)
 
 - [ADR-001 Solver boundary](ADR-001-SolverBoundary.md)
 - [ADR-002 Unit system](ADR-002-UnitSystem.md)

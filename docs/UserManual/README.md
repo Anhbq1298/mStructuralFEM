@@ -28,7 +28,7 @@ Study opens .mstructural or supported .e2k files. P-Delta opens the same formats
 ## Member inventory
 Open Building study > Study and select Members. Select frames, beams, columns, braces, shells, floors or walls to isolate them. Filter by label, story or section. Select a detail row to highlight its mesh. Objects count physical assignments and elements count their segments or triangles. Shell includes both membrane and bending formulations.
 
-Export without analysis using `dotnet run --project src/Hosts/Cli -- --members local/TTS_NSS.mstructural local/Members.csv`. Zero-based indices refer to the frame or triangle array as indicated by Family. Verified means source type or section and geometry agree. Inferred means geometry alone is available. Review retains conflicts and inclined or ambiguous shells. A diagonal line with no declared type is an inferred brace. Legacy files lacking physical links count individual mesh elements.
+Export without analysis using `dotnet run --project src/App/Cli -- --members local/TTS_NSS.mstructural local/Members.csv`. Zero-based indices refer to the frame or triangle array as indicated by Family. Verified means source type or section and geometry agree. Inferred means geometry alone is available. Review retains conflicts and inclined or ambiguous shells. A diagonal line with no declared type is an inferred brace. Legacy files lacking physical links count individual mesh elements.
 
 ## Physical model editor
 
@@ -56,7 +56,7 @@ Open Physical model > Edit demo and select a frame. Use Fixed for a tied compone
 Offsets in metres locate the clear faces. The rigid factor from 0 to 1 excludes that fraction of the offsets from bending and shear deformation. For rectangles, insertion points run across each row from bottom left (1) through top right (9), with local 2 up and local 3 right. Centroid (10) and shear center (11) coincide. General sections accept 10 only. Stations range from 2 to 10001 and include both clear faces.
 
 ```powershell
-dotnet run --project src/Hosts/Cli -c Release -- benchmarks/Models/ThreeStory.e2k preview.json --results
+dotnet run --project src/App/Cli -c Release -- benchmarks/Models/ThreeStory.e2k preview.json --results
 ```
 
 Read Analysis for the usual output and Results for gravity stations and triangle centroid values. Group by Owner and retain Element for jumps at mesh joints. Distances are in metres from object I. P, V2 and V3 are N. T, M2 and M3 are N m. Shell forces and transverse shear are N/m and shell moments are N m/m. DKT shear is estimated by moment equilibrium. Membrane plate components are zero. Transferred floor loads contribute to station forces. Surface stresses remain unavailable.

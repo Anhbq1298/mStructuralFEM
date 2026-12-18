@@ -1,3 +1,27 @@
+# C# delivery roadmap
+
+These P00 through P16 labels map existing work into the expanded specification. Historical Platform milestones below keep their original numbering. Partial means at least one workflow exists and scope remains.
+
+| Phase | State | Current work and remaining scope |
+|---|---|---|
+| P00 | Implemented | .NET 10 solution, dependency checks and separate WPF rendering. Complete MVVM separation remains in P03. |
+| P01 | Partial | Typed identities, SI units, immutable snapshots and transactions. Expand definition registries. |
+| P02 | Partial | Point, frame and area API over Session. Extend assignment and query coverage against the ETABS 22 inventory. |
+| P03 | Partial | WPF inspector and explorer. Expand ViewModels and add progress tracking. |
+| P04 | Partial | Viewport picking and drawing. Extend snapping and selection tools. |
+| P05 | Partial | Section and material records. Extend editable definitions. |
+| P06 | Partial | Frame and shell edits. Extend supported assignment types. |
+| P07 | Partial | Case registry, combinations and mass settings. Expand distributed loads and case editing. |
+| P08 | Partial | Versioned files and undo history. Add editable tables. |
+| P09 | Partial | Meshing and physical links. Extend opening and connectivity support. |
+| P10 | Partial | Sparse linear analysis. Expand load and element coverage. |
+| P11 | Partial | Reactions, modes and element recovery. Extend contours. |
+| P12 | Partial | ETABS text inspection and synthetic verification. External solver validation pending. |
+| P13 | Partial | Modal and response spectrum previews. Extend benchmarks. |
+| P14 | Partial | Story P-Delta approximation. General nonlinear equilibrium pending. |
+| P15 | Partial | Elastic screening only. Code design pending. |
+| P16 | Partial | Publish checks and regression tests. Production qualification pending. |
+
 # Native milestones
 
 - P0 Foundation (reviewed) Reference inventory. Some licenses unresolved, excluded from runtime

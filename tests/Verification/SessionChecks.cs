@@ -4,6 +4,7 @@ using Structural.Analysis.Results;
 using Structural.Application.Commands;
 using Structural.Application.Interop;
 using Structural.Application.Sessions;
+using Structural.Application.StructuralAPI;
 using Structural.Core.Diagnostics;
 using Structural.Core.Domain;
 using Xunit;
@@ -14,6 +15,38 @@ public sealed class SessionChecks
 {
     private static PhysicalModel Demo() =>
         BuildingText.ParsePhysical(File.ReadLines(Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k")));
+
+    [Fact]
+    public void ApiSharesTheEditorRevisionAndHistory()
+    {
+        var original = Demo();
+        var session = new Session(original);
+        var api = new StructuralModel(session);
+        var frame = original.Frames.First();
+        var other = original.Definitions.FrameSections.First(section => section.Id != frame.Section);
+        Assert.Equal((frame.I, frame.J), api.FrameObj.GetPoints(frame.Id));
+        Assert.Contains(frame.I, api.PointObj.GetIds());
+        Assert.Throws<KeyNotFoundException>(() => api.PointObj.Get(frame.Id));
+        var area = original.Areas.First();
+        Assert.Equal(area.Corners, api.AreaObj.GetPoints(area.Id));
+        Assert.Equal(area.Section, api.AreaObj.GetProperty(area.Id));
+        Assert.Throws<InvalidDataException>(() => api.AreaObj.SetProperty(area.Id, new("missing")));
+        var point = api.PointObj.Get(frame.I);
+        Assert.Throws<OperationCanceledException>(() =>
+            api.PointObj.SetPosition(point.Id, point.Position, new CancellationToken(true)));
+        Assert.Same(original, api.Snapshot);
+        Assert.False(session.History.CanUndo);
+        api.FrameObj.SetSection(frame.Id, other.Id);
+        Assert.Same(session.Document, api.Snapshot);
+        Assert.Equal(other.Id, api.FrameObj.GetSection(frame.Id));
+        api.Undo();
+        Assert.Same(original, api.Snapshot);
+        Assert.Throws<InvalidDataException>(() => api.Execute([new AssignSection(frame.Id, other.Id),
+            new AssignSection(frame.Id, new("missing"))]));
+        Assert.Same(original, api.Snapshot);
+        api.Redo();
+        Assert.Equal(other.Id, api.FrameObj.GetSection(frame.Id));
+    }
 
     [Fact]
     public void AtomicAssignmentsPreserveIdentityAndRollbackInvalidBatch()

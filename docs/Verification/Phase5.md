@@ -32,30 +32,30 @@ Accept absolute error up to abs + rel times expected magnitude. Relative error i
 
 | Path | Purpose |
 |---|---|
-| src/Core/Domain/FrameAssignments.cs | Define springs, releases, offsets, cardinal points and stations. |
-| src/Core/Domain/PhysicalModel.cs | Store optional physical settings. |
-| src/Core/Domain/Building.cs | Carry settings into the analysis snapshot. |
-| src/Core/Domain/PhysicalValidation.cs | Diagnose invalid assignments before edits. |
-| src/Analysis/Meshing/Meshing.cs | Transfer settings to the derived frame. |
+| src/Domain/Model/FrameAssignments.cs | Define springs, releases, offsets, cardinal points and stations. |
+| src/Domain/Model/PhysicalModel.cs | Store optional physical settings. |
+| src/Domain/Model/Building.cs | Carry settings into the analysis snapshot. |
+| src/Domain/Model/PhysicalValidation.cs | Diagnose invalid assignments before edits. |
+| src/Analytical/Meshing/Meshing.cs | Transfer settings to the derived frame. |
 | src/Analysis/Elements/Elements.cs | Share section checks and torsion. |
 | src/Analysis/Elements/AssignedFrame.cs | Assemble the local flexibility and rigid arms. |
 | src/Analysis/Elements/Formulations.cs | Register the three formulations. |
 | src/Analysis/Elements/ThinShell.cs | Share DKT curvature rows and recover shell components. |
 | src/Analysis/AnalysisCases/BuildingAnalysis.cs | Select plugins and publish results. |
 | src/Analysis/AnalysisCases/Recovery.cs | Resolve object stations, cut signs and panel owners. |
-| src/Analysis/Results/AnalysisResults.cs | Attach the store to the result. |
-| src/Analysis/Results/ResultStore.cs | Define immutable rows. |
+| src/Results/Recovery/AnalysisResults.cs | Attach the store to the result. |
+| src/Results/Recovery/ResultStore.cs | Define immutable rows. |
 | src/Application/Commands/ModelCommands.cs | Implement assignments and preserve unrelated releases. |
 | src/Application/Session/Session.cs | Register the new command. |
-| src/Application/Interop/NativeBuilding.cs | Reject v2 settings in v1 snapshots. |
-| src/Application/Interop/PhysicalMigration.cs | Prevent lossy v1 migration. |
+| src/Infrastructure/Interop/NativeBuilding.cs | Reject v2 settings in v1 snapshots. |
+| src/Infrastructure/Interop/PhysicalMigration.cs | Prevent lossy v1 migration. |
 | src/Design/DesignCodes/ElasticScreen.cs | Use face stresses for assigned frames. |
-| src/Hosts/Cli/Program.cs | Export named results on request. |
-| src/Hosts/Desktop/PropertiesViewModel.cs | Bind typed frame fields. |
-| src/Hosts/Desktop/PropertyEditor.cs | Explain fixity inputs. |
-| src/Hosts/Desktop/PhysicalEditor.xaml | Name the scroll container. |
-| src/Hosts/Desktop/PhysicalEditor.xaml.cs | Show each new form from the top. |
-| src/Hosts/Desktop/UiTestHarness.cs | Exercise unstable and partial releases. |
+| src/App/Cli/Program.cs | Export named results on request. |
+| src/Presentation/Desktop/PropertiesViewModel.cs | Bind typed frame fields. |
+| src/Presentation/Desktop/PropertyEditor.cs | Explain fixity inputs. |
+| src/Presentation/Desktop/PhysicalEditor.xaml | Name the scroll container. |
+| src/Presentation/Desktop/PhysicalEditor.xaml.cs | Show each new form from the top. |
+| src/Presentation/Desktop/UiTestHarness.cs | Exercise unstable and partial releases. |
 | tests/Verification/AssignmentChecks.cs | Check analytical and integration examples. |
 | docs/Architecture/ADR-007-ElementResults.md | Explain formulation choices. |
 | docs/Architecture/INDEX.md | Link the new decision. |

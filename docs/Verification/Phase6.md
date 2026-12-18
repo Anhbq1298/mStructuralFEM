@@ -69,21 +69,21 @@ The packaged CLI reproduced the Phase 4.5 and 5 baseline v1 ThreeStory document,
 | src/Analysis/AnalysisCases/Spectrum.cs | Allow cancellation during spectrum recovery. |
 | src/Analysis/Elements/Formulations.cs | Register thick triangles. |
 | src/Analysis/Elements/Mitc3.cs | Integrate plate energy and recover forces. |
-| src/Analysis/Meshing/Meshing.cs | Derive thick panels, loads and rigid groups. |
-| src/Analysis/Results/AnalysisResults.cs | Retain spectrum peaks on studies. |
+| src/Analytical/Meshing/Meshing.cs | Derive thick panels, loads and rigid groups. |
+| src/Results/Recovery/AnalysisResults.cs | Retain spectrum peaks on studies. |
 | src/Application/Commands/ModelCommands.cs | Apply shell behavior without mutating shared sections. |
-| src/Application/Interop/NativeBuilding.cs | Block lossy v1 saves. |
+| src/Infrastructure/Interop/NativeBuilding.cs | Block lossy v1 saves. |
 | src/Application/Queries/BuildingStudy.cs | Route studies through typed cases. |
 | src/Application/Session/Session.cs | Execute cases with revision checks. |
-| src/Core/Domain/Building.cs | Carry derived constraints and floor effects. |
-| src/Core/Domain/FloorRules.cs | Validate support paths and diaphragm membership. |
-| src/Core/Domain/PhysicalModel.cs | Add optional point and floor group names. |
-| src/Core/Domain/PhysicalValidation.cs | Validate the extended model. |
-| src/Hosts/Cli/Program.cs | Run typed studies and JSON batches. |
-| src/Hosts/Desktop/PhysicalEditor.xaml.cs | Dispatch selected cases. |
-| src/Hosts/Desktop/PropertiesViewModel.cs | Edit shell behavior and floor groups. |
-| src/Hosts/Desktop/Shell.Actions.cs | Dispatch building studies through the factory. |
-| src/Hosts/Desktop/UiTestHarness.cs | Exercise shell assignment and capture both themes. |
+| src/Domain/Model/Building.cs | Carry derived constraints and floor effects. |
+| src/Domain/Model/FloorRules.cs | Validate support paths and diaphragm membership. |
+| src/Domain/Model/PhysicalModel.cs | Add optional point and floor group names. |
+| src/Domain/Model/PhysicalValidation.cs | Validate the extended model. |
+| src/App/Cli/Program.cs | Run typed studies and JSON batches. |
+| src/Presentation/Desktop/PhysicalEditor.xaml.cs | Dispatch selected cases. |
+| src/Presentation/Desktop/PropertiesViewModel.cs | Edit shell behavior and floor groups. |
+| src/Presentation/Desktop/Shell.Actions.cs | Dispatch building studies through the factory. |
+| src/Presentation/Desktop/UiTestHarness.cs | Exercise shell assignment and capture both themes. |
 | tasks.json | Track Platform 06 independently of legacy milestones. |
 | tests/Verification/Phase6Checks.cs | Verify analytical examples, errors and persistence. |
 | tests/Verification/PhysicalChecks.cs | Check thick acceptance and layered rejection. |

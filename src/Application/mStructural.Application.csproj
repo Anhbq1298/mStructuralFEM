@@ -1,12 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Structural.Application</RootNamespace>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Interop/**</DefaultItemExcludes>
+    <!-- Ignore nested build products left by earlier project layouts. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/obj/**;**/bin/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="Interop/mStructural.Persistence.csproj" />
+    <ProjectReference Include="../Infrastructure/Interop/mStructural.Persistence.csproj" />
     <ProjectReference Include="../Analysis/AnalysisCases/mStructural.Solver.csproj" />
     <ProjectReference Include="../Design/DesignCodes/mStructural.DesignCodes.csproj" />
-    <ProjectReference Include="../Analysis/Meshing/mStructural.Meshing.csproj" />
+    <ProjectReference Include="../Analytical/Meshing/mStructural.Meshing.csproj" />
   </ItemGroup>
 </Project>

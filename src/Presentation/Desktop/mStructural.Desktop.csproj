@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Application/mStructural.Application.csproj" />
-    <ProjectReference Include="../Viewport/mStructural.Viewport.csproj" />
+    <ProjectReference Include="../../Rendering/Viewport/mStructural.Viewport.csproj" />
     <PackageReference Include="WPF-UI" />
     <PackageReference Include="Fluent.Ribbon" />
     <PackageReference Include="Dirkster.AvalonDock" />

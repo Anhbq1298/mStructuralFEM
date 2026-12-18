@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Structural.Application.Interop</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Domain/Model/mStructural.Model.csproj" />
+    <ProjectReference Include="../../Analytical/Meshing/mStructural.Meshing.csproj" />
+    <ProjectReference Include="../../Domain/Units/mStructural.Units.csproj" />
+  </ItemGroup>
+</Project>
