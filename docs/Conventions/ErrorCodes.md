@@ -20,4 +20,15 @@ Each Diagnostic contains a stable code, severity, ObjectRef and message. Use the
 | MS1102 | Warning | Section conflict. Check the physical and mesh section assignments. |
 | MS1103 | Warning | Check geometry. Review conflicting, mixed, inclined shell or degenerate orientations. |
 
+## Physical documents
+
+| Code | Severity | Location and suggested action |
+|---|---|---|
+| MS1104 | Info | Explicit frame orientation overrides the geometric design role. |
+| MS1200 | Error | Supply all required collections, unique typed IDs and unique labels per story. |
+| MS1201 | Error | Check material, section, story or load-pattern definition values and references. |
+| MS1202 | Error | Check points, frame endpoints, modifiers, area topology, orientation and compatible section family. |
+| MS1203 | Error | Unsupported analysis behavior, result screening, mass option or down-conversion. |
+| MS1204 | Error | Review migration conflicts, choose a fresh destination or regenerate imported mesh preparation. |
+
 Errors block Read, Save and strict classification within their respective scopes. Warnings mark members for review and never alter stiffness, load or mass. A malformed or untrusted envelope raises InvalidDataException with MS1000 before model checks. Missing prerequisite data can prevent dependent checks. Cancellation raises OperationCanceledException. File system errors keep their original exception types.

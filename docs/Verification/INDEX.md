@@ -4,3 +4,5 @@ Run dotnet test mStructural.sln -c Release. Check residual, support balance and 
 See [offline building comparison](Building.md). Set MSTRUCT_CAPTURE to an output ending in Building.png or BuildingMassDark.png for a separate results-window smoke capture.
 
 [Native format migration and full building validation](NativeSnapshot.md)
+
+[Version 2 physical model, migration and equivalence tests](PhysicalV2.md)

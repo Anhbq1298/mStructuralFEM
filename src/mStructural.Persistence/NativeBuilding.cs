@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 namespace Structural;
 
-public static class NativeBuilding
+public static partial class NativeBuilding
 {
     record Document(int Version, string Units, Building Model, string Checksum);
     static readonly JsonSerializerOptions Options = new() { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, RespectRequiredConstructorParameters = true };
@@ -12,14 +12,27 @@ public static class NativeBuilding
 
     public static void Save(string path, Building b, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+        var members = b.Input?.Objects ?? b.Members;
+        if (!b.Frames.IsDefault && b.Frames.Any(frame => frame is { UsesGeneralSection: true }) ||
+            !members.IsDefault && members.Any(member => member?.RoleOverride != null))
+        {
+            throw new InvalidDataException("MS1203 General sections and explicit role overrides require a physical version 2 document.");
+        }
         Validate(b, token).ThrowIfInvalid();
         if (!path.EndsWith(".mstructural", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Expected .mstructural destination.");
+        WriteFile(path, JsonSerializer.SerializeToUtf8Bytes(new Document(1, "m-N-kg", b, Digest(b)), Options), token);
+    }
+
+    private static void WriteFile(string path, byte[] bytes, CancellationToken token, bool replace = true)
+    {
+        token.ThrowIfCancellationRequested();
         var tmp = path + "." + Guid.NewGuid() + ".tmp";
         try
         {
-            File.WriteAllBytes(tmp, JsonSerializer.SerializeToUtf8Bytes(new Document(1, "m-N-kg", b, Digest(b)), Options));
+            File.WriteAllBytes(tmp, bytes);
             token.ThrowIfCancellationRequested();
-            if (File.Exists(path))
+            if (replace && File.Exists(path))
             {
                 File.Replace(tmp, path, path + ".bak");
             }
@@ -35,15 +48,24 @@ public static class NativeBuilding
     public static Building Read(string path, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        Document? document;
         try
         {
-            document = JsonSerializer.Deserialize<Document>(File.ReadAllBytes(path), Options);
+            var bytes = File.ReadAllBytes(path);
+            if (VersionOf(bytes) == 2)
+            {
+                return Meshing.Build(DecodePhysical(bytes, token), token);
+            }
+            return DecodeVersionOne(bytes, token);
         }
         catch (JsonException ex)
         {
             throw new InvalidDataException($"MS1000 Invalid document at {ex.Path}: {ex.Message}", ex);
         }
+    }
+
+    private static Building DecodeVersionOne(byte[] bytes, CancellationToken token)
+    {
+        var document = JsonSerializer.Deserialize<Document>(bytes, Options);
         if (document is not { Version: 1, Units: "m-N-kg", Model: not null })
         {
             throw new InvalidDataException("MS1000 Missing model or unsupported version or units.");

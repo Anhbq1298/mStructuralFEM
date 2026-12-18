@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 namespace Structural;
 
 public enum MemberFamily { Frame, Shell }
-public enum MemberRole { Beam, Column, Brace, Floor, Wall, Review }
+public enum MemberRole { Beam, Column, Brace, Floor, Wall, Review, Null }
 public readonly record struct MemberId(MemberFamily Family, string Label, string Story)
 {
     public ObjectRef Location => new(Family.ToString(), Label, Story);
@@ -23,6 +23,7 @@ public record MemberInfo(MemberFamily Family, MemberRole Role, string Label, str
         {
             var (code, severity) = Validation switch
             {
+                "Override" => ("MS1104", Severity.Info),
                 "Verified" => ("MS1100", Severity.Info),
                 "Inferred" => ("MS1101", Severity.Info),
                 "Section conflict" => ("MS1102", Severity.Warning),
@@ -196,6 +197,18 @@ public static class MemberCatalog
             else if (declared == MemberRole.Review && sectionRole == MemberRole.Review) status = "Inferred";
             else status = "Verified";
             if (status is "Section conflict" or "Check geometry") role = MemberRole.Review;
+            if (frame && o.RoleOverride is { } requested && status != "Section conflict")
+            {
+                role = requested switch
+                {
+                    FrameRole.Beam => MemberRole.Beam,
+                    FrameRole.Column => MemberRole.Column,
+                    FrameRole.Brace => MemberRole.Brace,
+                    FrameRole.Null => MemberRole.Null,
+                    _ => throw new InvalidDataException("MS1202 Invalid role override.")
+                };
+                status = "Override";
+            }
             var member = new MemberInfo(frame ? MemberFamily.Frame : MemberFamily.Shell, role, o.Label, o.Story, o.Section, o.Type, orientation, status, o.ElementIndices);
             diagnostics.Add(member.Diagnostic);
             result.Add(member);

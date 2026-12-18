@@ -8,7 +8,7 @@ dotnet test mStructural.sln -c Release
 ./scripts/publish-preview.ps1
 ```
 
-[Native project guide](docs/UserManual/README.md) | [Conversion and verification](docs/Verification/NativeSnapshot.md) | [Architecture](docs/Architecture/INDEX.md) | [Roadmap](ROADMAP.md) | [Dependencies](docs/Packages.md)
+[Physical models and v2 migration](docs/Verification/PhysicalV2.md) | [Native project guide](docs/UserManual/README.md) | [Conversion and verification](docs/Verification/NativeSnapshot.md) | [Architecture](docs/Architecture/INDEX.md) | [Roadmap](ROADMAP.md) | [Dependencies](docs/Packages.md)
 
 ## Reference material
 

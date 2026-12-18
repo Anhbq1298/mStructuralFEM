@@ -1,11 +1,24 @@
-﻿using System.Globalization;
+using System.Globalization;
 namespace Structural;
 
 public static class BuildingText
 {
     // Strict profile for N, MM ETABS text. Reject unknown assignments before analysis.
-    public static Building Parse(IEnumerable<string> lines)
+    public static Building Parse(IEnumerable<string> lines) => ParseCore(lines, default, null);
+
+    public static PhysicalModel ParsePhysical(IEnumerable<string> lines, CancellationToken token = default)
     {
+        Definitions? definitions = null;
+        var building = ParseCore(lines, token, value => definitions = value);
+        var model = PhysicalMigration.FromVersionOne(building, token) with { Definitions = definitions! };
+        model.Validate(token).ThrowIfInvalid();
+        return model;
+    }
+
+    private static Building ParseCore(IEnumerable<string> lines, CancellationToken token, Action<Definitions>? publish)
+    {
+        token.ThrowIfCancellationRequested();
+        string massName = "";
         var stories = new List<(string name, double dz)>();
         var points = new Dictionary<string, V3>();
         var materials = new Dictionary<string, Elastic>();
@@ -27,6 +40,7 @@ public static class BuildingText
         {
             foreach (var raw in lines)
             {
+                token.ThrowIfCancellationRequested();
                 line++;
                 if (string.IsNullOrWhiteSpace(raw) || raw.TrimStart().StartsWith('$')) continue;
                 if (raw.Count(c => c == '"') % 2 != 0) throw new InvalidDataException("Unmatched quote.");
@@ -37,7 +51,15 @@ public static class BuildingText
                     case ["MASSSOURCE", _, "ISDEFAULT", "Yes", "INCLUDELATERALMASS", "Yes", "INCLUDEVERTICALMASS", "No", "INCLUDEADDEDMASS", "No", "INCLUDEELEMENTS", "Yes", "INCLUDELOADS", "No"]:
                     case ["LOADPATTERN", "SW", "TYPE", "Dead", "SELFWEIGHT", "1"]:
                     case ["PDELTA", "LOAD", "SW", "FACTOR", "1"]:
-                        if (!headers.Add(a[0])) throw new InvalidDataException("Duplicate setting."); break;
+                        if (a[0] == "MASSSOURCE")
+                        {
+                            massName = a[1];
+                        }
+                        if (!headers.Add(a[0]))
+                        {
+                            throw new InvalidDataException("Duplicate setting.");
+                        }
+                        break;
                     case ["STORY", var name, "HEIGHT", var height] when Value(height) > 0: stories.Add((name, Value(height) / 1000)); break;
                     case ["STORY", var baseName, "ELEV", "0"]: stories.Add((baseName, 0)); break;
                     case ["POINT", var id, var x, var y]: points.Add(id, new(Value(x) / 1000, Value(y) / 1000, 0)); break;
@@ -77,6 +99,7 @@ public static class BuildingText
             }
             foreach (var entry in assignments)
             {
+                token.ThrowIfCancellationRequested();
                 line = entry.line; var a = entry.fields; int s = levels[a[2]];
                 if (!seen.Add((a[0], a[1], a[2]))) throw new InvalidDataException("Duplicate assignment.");
                 var label = a[1] + "@" + a[2];
@@ -96,6 +119,18 @@ public static class BuildingText
                 }
             }
             if (nodes.Count == 0 || supports.Keys.Any(k => !ids.ContainsKey(k))) throw new InvalidDataException("Empty structure or unconnected restraint.");
+            if (publish != null)
+            {
+                var namedMaterials = materials.Select(pair => new Material(new(pair.Key), MaterialKind.Other,
+                    pair.Value.E, pair.Value.Nu, pair.Value.WeightDensity, pair.Value.WeightDensity / Meshing.Gravity));
+                var namedFrames = sections.Select(pair => new RectangleSection(new(pair.Key), new(pair.Value.material),
+                    pair.Value.b, pair.Value.h));
+                var namedWalls = walls.Select(pair => new WallSection(new(pair.Key), new(pair.Value.material),
+                    pair.Value.t, ShellModelingType.Membrane));
+                var namedStories = stories.Select((item, level) => new StoryDefinition(new(item.name), elevations[level], item.dz));
+                publish(new([.. namedMaterials], [.. namedFrames], [.. namedWalls], [.. namedStories],
+                    [new(new("SW"), LoadPatternType.Dead, 1)], new(massName)));
+            }
             return new([.. nodes], [.. frames], [.. panels], Members: [.. objects]);
         }
         catch (Exception ex) when (ex is InvalidDataException or KeyNotFoundException or FormatException or ArgumentException or OverflowException)

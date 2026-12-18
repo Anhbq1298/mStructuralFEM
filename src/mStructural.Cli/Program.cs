@@ -1,12 +1,36 @@
-﻿using Structural;
+using Structural;
 using System.Globalization;
 using System.Text.Json;
 try
 {
-    if (args.Length is 3 or 4 && args[0] == "--convert")
+    if (args.Length == 3 && args[0] == "--migrate")
     {
-        var b = args.Length == 4 ? ReferenceMesh.ConvertModel(args[1], args[3]) : BuildingText.Parse(File.ReadLines(args[1]));
-        NativeBuilding.Save(args[2], b);
+        NativeBuilding.Migrate(args[1], args[2]);
+        Console.WriteLine("Migrated to physical document version 2.");
+        return 0;
+    }
+    if (args.Length is 3 or 4 && args[0] is "--convert" or "--convert-v2")
+    {
+        string outputPath = Path.GetFullPath(args[2]);
+        if (Path.GetFullPath(args[1]).Equals(outputPath, StringComparison.OrdinalIgnoreCase) ||
+            args.Length == 4 && Path.GetFullPath(args[3]).Equals(outputPath, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("Choose a separate destination for conversion.");
+        }
+        if (args[0] == "--convert-v2")
+        {
+            var model = args.Length == 4
+                ? PhysicalMigration.FromVersionOne(ReferenceMesh.ConvertModel(args[1], args[3]))
+                : BuildingText.ParsePhysical(File.ReadLines(args[1]));
+            NativeBuilding.SavePhysical(outputPath, model);
+        }
+        else
+        {
+            var building = args.Length == 4
+                ? ReferenceMesh.ConvertModel(args[1], args[3])
+                : BuildingText.Parse(File.ReadLines(args[1]));
+            NativeBuilding.Save(outputPath, building);
+        }
         var loaded = NativeBuilding.Read(args[2]);
         Console.WriteLine($"Converted {loaded.Nodes.Length} nodes, {loaded.Frames.Length} frames, {loaded.Panels.Length} triangles.");
         return 0;

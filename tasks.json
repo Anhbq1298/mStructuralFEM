@@ -197,5 +197,17 @@
     "requiredTests": ["DiagnosticChecks", "MemberChecks", "NativeFiles", "LayerRules", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release"],
     "acceptanceCriteria": "Collect independent failures with object locations. Preserve status strings, reject invalid writes and match the fixed compact v1 envelope byte for byte.",
     "knownLimitations": "V1 locations use existing labels and stories. Stable physical IDs are not backfilled. Broken envelopes stop before semantic validation. Review warnings remain non-blocking. No new UI or solver behavior."
+  },
+  {
+    "id": "Platform-03",
+    "phase": 3,
+    "title": "Definitions, physical objects, meshing and native version 2",
+    "dependencies": ["Platform-02"],
+    "status": "complete",
+    "implemented": ["Immutable typed definitions and physical objects", "Geometry-derived frame roles and overrides", "Rectangle and General stiffness mapping", "Floor and wall triangle generation", "Preserved prepared topology and resolved inputs", "Version 2 read, write, direct conversion and version 1 migration"],
+    "relatedFiles": ["src/mStructural.Model/PhysicalModel.cs", "src/mStructural.Model/PhysicalValidation.cs", "src/mStructural.Persistence/Meshing.cs", "src/mStructural.Persistence/PhysicalDocument.cs", "src/mStructural.Persistence/PhysicalMigration.cs", "tests/Verification/PhysicalChecks.cs", "docs/Verification/PhysicalV2.md"],
+    "requiredTests": ["PhysicalChecks", "DiagnosticChecks", "NativeFiles", "BrowserParity", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Compare CLI results for linear and mass P-Delta on ThreeStory.e2k"],
+    "acceptanceCriteria": "Preserve v1 bytes and v2 round trips. Match all ThreeStory reactions within 1e-6 absolute plus 1e-6 relative and all six periods within 1e-6 relative. Verify General section compliance independently.",
+    "knownLimitations": "Preview. Ordinary meshing supports straight frames and convex planar triangular or quadrilateral floors and walls. Prepared topology is locked. General sections exclude rectangular corner stress. Thick and layered shells, unresolved membrane floor gravity and other mass modes are rejected. Version 1 cannot recover missing source names."
   }
 ]

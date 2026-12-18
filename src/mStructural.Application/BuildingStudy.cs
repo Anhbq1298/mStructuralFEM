@@ -16,6 +16,10 @@ public static class ElasticScreen
     public static StressCheck[] Check(Study study, double limitPa)
     {
         if (!(limitPa > 0 && double.IsFinite(limitPa))) throw new ArgumentOutOfRangeException(nameof(limitPa));
+        if (study.Model.Frames.Any(frame => frame.UsesGeneralSection))
+        {
+            throw new InvalidDataException("MS1203 The rectangular corner stress check cannot evaluate General sections.");
+        }
         return study.Model.Frames.SelectMany((frame, index) =>
         {
             var a = study.Result.Actions[index]; double b = frame.Width, h = frame.Depth;

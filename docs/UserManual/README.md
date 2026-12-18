@@ -8,6 +8,8 @@ Save As creates a .mstruct file. Overwrites keep a .bak copy. Model edits autosa
 CLI accepts a .mstruct path and a .json output path. Joint vectors are flattened XYZ triples in listed ID order. Axial values follow bar IDs. Failure returns 1. Use --sample sample.mstruct to write the example.
 
 ## Building study
+
+Both native .mstructural versions open in the read-only study. Use [the version 2 conversion guide](../Verification/PhysicalV2.md) for direct import and migration.
 On the ribbon choose Demo for the included three-story study. E2K opens an input for linear gravity and P-Delta opens one for the story-mass approximation. Select a mode row to inspect the amplified shape. WPF requests six modes. The building window is read-only and independent of the truss model. Check cumulative mass before interpreting results.
 
 Use ThreeStory.e2k as the exact input profile. Only whitespace-separated, single-token identifiers, N MM, descending positive story heights above zero, rectangular unmodified frames, vertical four-corner membrane walls, point restraints, lateral element mass and SW gravity are supported. Keep property order as supplied. PDELTA LOAD SW FACTOR 1 defines the gravity factor in either case. The --mass switch selects second-order stiffness. Each frame is one element and each wall uses two triangles. Unknown options fail with diagnostics. The application does not support unrestricted ETABS text exports.
