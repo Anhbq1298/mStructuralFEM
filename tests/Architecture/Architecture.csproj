@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../mStructural.sln" Link="mStructural.sln" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../src/**/*.csproj" Exclude="../../src/**/bin/**;../../src/**/obj/**" Link="SourceProjects/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/**/*.csproj" Exclude="../../src/**/bin/**;../../src/**/obj/**" Link="ModuleProjects/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/Presentation/Desktop/mStructural.Desktop.csproj" />
     <ProjectReference Include="../../src/App/Cli/mStructural.Cli.csproj" />
     <PackageReference Include="NetArchTest.Rules" />

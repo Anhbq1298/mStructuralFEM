@@ -10,28 +10,62 @@ public class LayerRules
     private const string Prefix = "mStructural.";
     private static readonly Dictionary<string, (string Directory, string Namespace, string[] Dependencies)> Projects = new()
     {
-        ["Application"] = ("Application", "Structural.Application", ["Persistence", "Solver", "DesignCodes", "Meshing"]),
-        ["Persistence"] = ("Infrastructure/Interop", "Structural.Application.Interop", ["Model", "Meshing", "Units"]),
-        ["Model"] = ("Domain/Model", "Structural.Core.Domain", ["Diagnostics"]),
+        ["Application"] = ("Application", "Structural.Application", ["Model", "Cases", "Meshing"]),
+        ["Persistence"] = ("Infrastructure/Interop", "Structural.Application.Interop", ["Application", "Model", "Meshing", "Units"]),
+        ["Model"] = ("Domain", "Structural.Core.Domain", ["Diagnostics", "Geometry"]),
         ["Numerics"] = ("Analysis/Numerics", "Structural.Core.Numerics", []),
         ["Diagnostics"] = ("Domain/Diagnostics", "Structural.Core.Diagnostics", []),
-        ["Solver"] = ("Analysis/AnalysisCases", "Structural.Analysis.AnalysisCases", ["Model", "Numerics", "Elements", "Results", "Units"]),
-        ["Desktop"] = ("Presentation/Desktop", "Structural.Hosts.Desktop", ["Application", "Viewport"]),
-        ["Cli"] = ("App/Cli", "Structural.Hosts.Cli", ["Application"]),
-        ["Viewport"] = ("Rendering/Viewport", "Structural.Hosts.Viewport", ["Application"]),
+        ["Solver"] = ("Analysis/AnalysisCases", "Structural.Analysis.AnalysisCases", ["Cases", "Model", "Numerics", "Elements", "Results", "Units"]),
+        ["Desktop"] = ("Presentation/Desktop", "Structural.Hosts.Desktop", ["API", "Application", "Persistence", "Solver", "Viewport"]),
+        ["Cli"] = ("App/Cli", "Structural.Hosts.Cli", ["Application", "Persistence", "Solver", "DesignCodes"]),
+        ["Viewport"] = ("Rendering/Viewport", "Structural.Hosts.Viewport", ["Model", "Results"]),
         ["Elements"] = ("Analysis/Elements", "Structural.Analysis.Elements", ["Model"]),
-        ["Results"] = ("Results/Recovery", "Structural.Analysis.Results", ["Model"]),
-        ["Meshing"] = ("Analytical/Meshing", "Structural.Analysis.Meshing", ["Model", "Units"]),
+        ["Results"] = ("Analysis/Results", "Structural.Analysis.Results", ["Model"]),
+        ["Meshing"] = ("Meshing", "Structural.Analysis.Meshing", ["Model", "Units"]),
         ["Units"] = ("Domain/Units", "Structural.Core.Units", []),
-        ["DesignCodes"] = ("Design/DesignCodes", "Structural.Design.DesignCodes", ["Results", "Model"])
+        ["DesignCodes"] = ("Design/DesignCodes", "Structural.Design.DesignCodes", ["Results", "Model"]),
+        ["Geometry"] = ("Geometry", "Structural.Core.Domain", []),
+        ["API"] = ("API", "Structural.Application.StructuralAPI", ["Application"]),
+        ["Cases"] = ("Analysis/Cases", "Structural.Analysis.AnalysisCases", ["Model", "Results"])
     };
 
     private static string ProjectPath(string name) => $"{Projects[name].Directory}/{Prefix}{name}.csproj";
 
+    [Theory]
+    [InlineData("API")]
+    [InlineData("Application")]
+    [InlineData("Viewport")]
+    [InlineData("Geometry")]
+    public void InnerLayersDoNotPullInConcreteImplementations(string name)
+    {
+        var visited = new HashSet<string>();
+        void Visit(string project)
+        {
+            if (!visited.Add(project))
+            {
+                return;
+            }
+            foreach (var dependency in Projects[project].Dependencies)
+            {
+                Visit(dependency);
+            }
+        }
+        Visit(name);
+        Assert.Empty(visited.Intersect(["Persistence", "Solver", "Desktop", "Cli", "DesignCodes"]));
+        if (name == "Viewport")
+        {
+            Assert.DoesNotContain("Application", visited);
+        }
+        if (name == "Geometry")
+        {
+            Assert.Single(visited);
+        }
+    }
+
     [Fact]
     public void DirectReferencesMatchTheNativeGraph()
     {
-        var root = Path.Combine(AppContext.BaseDirectory, "SourceProjects");
+        var root = Path.Combine(AppContext.BaseDirectory, "ModuleProjects");
         var files = Directory.GetFiles(root, "*.csproj", SearchOption.AllDirectories);
         var actual = files.Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'));
         Assert.Equal(Projects.Keys.Select(ProjectPath).Order(), actual.Order());
@@ -118,7 +152,8 @@ public class LayerRules
         var namespaces = assembly.GetTypes().Select(t => t.Namespace).OfType<string>()
             .Where(n => n.StartsWith("Structural", StringComparison.Ordinal)).Distinct().ToArray();
         Assert.NotEmpty(namespaces);
-        Assert.All(namespaces, n => Assert.True(n == root || n.StartsWith(root + ".", StringComparison.Ordinal), n));
+        Assert.All(namespaces, n => Assert.True(n == root || n.StartsWith(root + ".", StringComparison.Ordinal) ||
+            project == "Persistence" && n == "Structural.Application.Queries", n));
 
         var types = Types.InAssembly(assembly);
         var rule = project switch

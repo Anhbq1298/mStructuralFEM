@@ -16,6 +16,10 @@ Read only applicable .agents/skills/<area>/SKILL.md and its linked references.
 - Profiling → performance
 - Tests and benchmarks → verification and docs/Verification/INDEX.md
 
+## Architecture baseline
+Follow docs/Architecture/Specification.md and ADR-011. Use the current project map in docs/Architecture/INDEX.md. Preserve C#/.NET 10 and WPF. Keep ETABS 22 as a public behavior reference. Never assume its internal design or undocumented defaults.
+Update docs/Architecture/Coverage.md when changing public operations. Record the supported scope, units, replacement semantics, UI and solver paths, verification evidence and known gaps. Add an independent test with each engineering change. Profile before optimizing numerical hot paths.
+
 ## Mandatory C# architecture rules
 - Follow SOLID and MVVM. Give each class or ViewModel a single, clear responsibility. Split unrelated concerns and avoid all-purpose coordinators.
 - Use one top-level type per C# source file. Group files by responsibility and structural object family. Keep generated code, private implementation types and WPF partial files with their owners.

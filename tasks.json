@@ -115,7 +115,7 @@
     ],
     "status": "partial",
     "relatedFiles": [
-      "src/Application/Queries/BuildingStudy.cs"
+      "src/Infrastructure/Interop/BuildingStudy.cs"
     ],
     "requiredTests": [
       "Independent code examples"
@@ -151,7 +151,7 @@
     ],
     "status": "complete",
     "relatedFiles": [
-      "src/Domain/Model/Catalog/MemberCatalog.cs",
+      "src/Domain/Catalog/MemberCatalog.cs",
       "src/Presentation/Desktop/MemberPanel.cs",
       "tests/Verification/MemberChecks.cs"
     ],
@@ -193,7 +193,7 @@
     "dependencies": ["Platform-01"],
     "status": "complete",
     "implemented": ["Immutable diagnostic results with object locations", "ObjectId, DocVersion and MemberId", "NativeBuilding.Validate and MemberCatalog.Inspect", "Cancellable validation and compatible read, save and classify wrappers"],
-    "relatedFiles": ["src/Domain/Diagnostics/Diagnostic.cs", "src/Domain/Model/Catalog/MemberCatalog.cs", "src/Infrastructure/Interop/NativeBuilding.cs", "docs/Conventions/ErrorCodes.md", "tests/Verification/DiagnosticChecks.cs"],
+    "relatedFiles": ["src/Domain/Diagnostics/Diagnostic.cs", "src/Domain/Catalog/MemberCatalog.cs", "src/Infrastructure/Interop/NativeBuilding.cs", "docs/Conventions/ErrorCodes.md", "tests/Verification/DiagnosticChecks.cs"],
     "requiredTests": ["DiagnosticChecks", "MemberChecks", "NativeFiles", "LayerRules", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release"],
     "acceptanceCriteria": "Collect independent failures with object locations. Preserve status strings, reject invalid writes and match the fixed compact v1 envelope byte for byte.",
     "knownLimitations": "V1 locations use existing labels and stories. Stable physical IDs are not backfilled. Broken envelopes stop before semantic validation. Review warnings remain non-blocking. No new UI or solver behavior."
@@ -205,7 +205,7 @@
     "dependencies": ["Platform-02"],
     "status": "complete",
     "implemented": ["Immutable typed definitions and physical objects", "Geometry-derived frame roles and overrides", "Rectangle and General stiffness mapping", "Floor and wall triangle generation", "Preserved prepared topology and resolved inputs", "Version 2 read, write, direct conversion and version 1 migration"],
-    "relatedFiles": ["src/Domain/Model/PhysicalModel.cs", "src/Domain/Model/PhysicalValidation.cs", "src/Analytical/Meshing/Meshing.cs", "src/Infrastructure/Interop/PhysicalDocument.cs", "src/Infrastructure/Interop/PhysicalMigration.cs", "tests/Verification/PhysicalChecks.cs", "docs/Verification/PhysicalV2.md"],
+    "relatedFiles": ["src/Domain/Model/PhysicalModel.cs", "src/Domain/Model/PhysicalValidation.cs", "src/Meshing/Meshing.cs", "src/Infrastructure/Interop/PhysicalDocument.cs", "src/Infrastructure/Interop/PhysicalMigration.cs", "tests/Verification/PhysicalChecks.cs", "docs/Verification/PhysicalV2.md"],
     "requiredTests": ["PhysicalChecks", "DiagnosticChecks", "NativeFiles", "BrowserParity", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Compare CLI results for linear and mass P-Delta on ThreeStory.e2k"],
     "acceptanceCriteria": "Preserve v1 bytes and v2 round trips. Match all ThreeStory reactions within 1e-6 absolute plus 1e-6 relative and all six periods within 1e-6 relative. Verify General section compliance independently.",
     "knownLimitations": "Preview. Ordinary meshing supports straight frames and convex planar triangular or quadrilateral floors and walls. Prepared topology is locked. General sections exclude rectangular corner stress. Thick and layered shells, unresolved membrane floor gravity and other mass modes are rejected. Version 1 cannot recover missing source names."
@@ -241,7 +241,7 @@
     "dependencies": ["Platform-04.5"],
     "status": "complete",
     "implemented": ["Injectable frame, T3 and DKT registry", "Two-end releases, springs, offsets, rigid factor, cardinal insertion and stations", "Physical editor and v2 persistence", "Object station and shell result store with optional CLI export"],
-    "relatedFiles": ["src/Domain/Model/Objects/Frames/FrameAssignments.cs", "src/Analysis/Elements/IElementFormulation.cs", "src/Analysis/Elements/AssignedFrame.cs", "src/Analysis/AnalysisCases/Recovery.cs", "src/Results/Recovery/ResultStore.cs", "docs/Verification/Phase5.md"],
+    "relatedFiles": ["src/Domain/Assignments/Frames/FrameAssignments.cs", "src/Analysis/Elements/IElementFormulation.cs", "src/Analysis/Elements/AssignedFrame.cs", "src/Analysis/AnalysisCases/Recovery.cs", "src/Analysis/Results/ResultStore.cs", "docs/Verification/Phase5.md"],
     "requiredTests": ["AssignmentChecks", "BrowserParity", "NativeFiles", "Release build and full solution tests", "Both editor themes and keyboard traversal"],
     "acceptanceCriteria": "Reject unstable end sets. Pass the analytical tolerances in docs/Verification/Phase5.md and preserve previous document and solver baselines.",
     "knownLimitations": "Preview. General sections require centroid insertion. Imported preparations remain locked. Axial and torsional stiffness use full length. Loads remain nodal. DKT shear is estimated. Global mechanisms still require restraints. No surface stresses or pier resultants."
@@ -253,7 +253,7 @@
     "dependencies": ["Platform-05"],
     "status": "complete",
     "implemented": ["Typed IAnalysisCase execution for linear static, modal, story P-Delta and response spectrum", "CLI batch registry, SI joint loads and five signed-response combination methods", "MITC3 stiffness and centroid recovery", "One-way and equal-split two-way membrane self-weight transfer", "Sparse rigid diaphragm projection for stiffness, loads, mass, drift and residuals", "Physical editor shell and floor assignments with v2 persistence"],
-    "relatedFiles": ["src/Analysis/AnalysisCases/IAnalysisCase.cs", "src/Analysis/AnalysisCases/CaseRegistry.cs", "src/Analysis/AnalysisCases/DiaphragmMap.cs", "src/Analysis/Elements/Mitc3.cs", "src/Domain/Model/Objects/Areas/FloorRules.cs", "benchmarks/Models/Phase6.cases.json", "tests/Verification/Phase6Checks.cs", "docs/Verification/Phase6.md"],
+    "relatedFiles": ["src/Analysis/Cases/IAnalysisCase.cs", "src/Analysis/Cases/CaseRegistry.cs", "src/Analysis/AnalysisCases/DiaphragmMap.cs", "src/Analysis/Elements/Mitc3.cs", "src/Domain/Objects/Areas/FloorRules.cs", "benchmarks/Models/Phase6.cases.json", "tests/Verification/Phase6Checks.cs", "docs/Verification/Phase6.md"],
     "requiredTests": ["Phase6Checks", "BrowserParity", "SessionChecks", "PhysicalChecks", "Release build and full solution tests", "Both editor themes and keyboard checks", "Publish CLI batch and 24-mode spectrum smoke tests"],
     "acceptanceCriteria": "Pass analytical patches, strip convergence and thin limit, support balance, diaphragm kinematics, modal mass, frequency shift, combinations and v2 round trip. Preserve the existing browser comparisons and v1 document.",
     "knownLimitations": "Preview. MITC3 has no drilling stiffness. Rectangular membrane self weight only on two opposite or four simple perimeter frames. Free in-plane diaphragm DOFs required. P-Delta uses fixed story mass. Combinations use signed static and P-Delta responses only. Case batches are separate JSON files. Compatibility overloads remain."
@@ -265,7 +265,7 @@
     "dependencies": ["Platform-06"],
     "status": "partial",
     "implemented": ["Hash-checked v2 attachment", "Typed objects and definitions", "Sparse API field export", "Read-only desktop inspection"],
-    "relatedFiles": ["src/Domain/Model/Imported/SourceObject.cs", "src/Infrastructure/Interop/EtabsSource.cs", "src/Infrastructure/Interop/EtabsCatalog.cs", "src/Infrastructure/Interop/Etabs22.cs", "docs/Architecture/ADR-009-SourceProperties.md"],
+    "relatedFiles": ["src/Domain/Imported/SourceObject.cs", "src/Infrastructure/Interop/EtabsSource.cs", "src/Infrastructure/Interop/EtabsCatalog.cs", "src/Infrastructure/Interop/Etabs22.cs", "docs/Architecture/ADR-009-SourceProperties.md"],
     "requiredTests": ["EtabsPropertyChecks", "Release solution build and tests", "Both themes and keyboard traversal", "Native linear and story P-Delta regression"],
     "acceptanceCriteria": "Retain explicit values and repeated contributions, reject mismatched sources and preserve prepared numerical results exactly.",
     "knownLimitations": "Preview. Matching prepared document and UTF-8 N/mm text required. Partial API projection. No runtime defaults or live ETABS validation."
@@ -277,7 +277,7 @@
     "dependencies": ["Platform-06"],
     "status": "complete",
     "implemented": ["Ten C# source layers", "Explicit namespace and project graph checks", "Point, frame and area services over Session", "P00-P16 roadmap crosswalk"],
-    "relatedFiles": ["docs/Architecture/ADR-010-CSharpLayout.md", "src/Application/StructuralAPI/StructuralModel.cs", "tests/Architecture/LayerRules.cs", "tests/Verification/SessionChecks.cs"],
+    "relatedFiles": ["docs/Architecture/ADR-010-CSharpLayout.md", "src/API/StructuralModel.cs", "tests/Architecture/LayerRules.cs", "tests/Verification/SessionChecks.cs"],
     "requiredTests": ["Release build and solution tests", "Editor keyboard and both themes", "Published CLI numerical and property regression"],
     "acceptanceCriteria": "Preserve project identities, transactions and deterministic CLI results.",
     "knownLimitations": "Preview API subset. Existing WPF view code remains. No additional solver or ETABS capabilities."
@@ -289,7 +289,7 @@
     "dependencies": ["CSharp-Layout"],
     "status": "complete",
     "implemented": ["One top-level type per source file", "Point, frame, area, link and result folders", "Unsupported link diagnostics", "Presentation dependency rules"],
-    "relatedFiles": ["AGENTS.md", "docs/Architecture/INDEX.md", "src/Domain/Model/Objects/Links/LinkObject.cs", "tests/Architecture/LayerRules.cs", "tests/Verification/PhysicalChecks.cs"],
+    "relatedFiles": ["AGENTS.md", "docs/Architecture/INDEX.md", "src/Domain/Objects/Links/LinkObject.cs", "tests/Architecture/LayerRules.cs", "tests/Verification/PhysicalChecks.cs"],
     "requiredTests": ["Release solution build and tests", "Link rejection before meshing", "Keyboard and both themes", "CLI output comparisons"],
     "acceptanceCriteria": "Preserve native snapshots and prior results exactly. Report MS1203 on unsupported active links.",
     "knownLimitations": "Link input validation only. Partial classes and nested helpers remain. SOLID and MVVM require review beyond dependency checks."
@@ -301,9 +301,21 @@
     "dependencies": ["CSharp-ObjectFamilies", "Platform-06-ETABS-Properties"],
     "status": "complete",
     "implemented": ["PointObj queries", "Sparse cPointObj output projection", "Physical connection inspector"],
-    "relatedFiles": ["src/Domain/Model/Objects/Points/SourcePoint.cs", "src/Domain/Model/Objects/Points/PointConnectivity.cs", "src/Application/StructuralAPI/Points/PointObjects.cs", "tests/Verification/EtabsPropertyChecks.cs"],
+    "relatedFiles": ["src/Domain/Objects/Points/SourcePoint.cs", "src/Domain/Objects/Points/PointConnectivity.cs", "src/API/Points/PointObjects.cs", "tests/Verification/EtabsPropertyChecks.cs"],
     "requiredTests": ["EtabsPropertyChecks", "Release build and tests", "Both inspector themes and keyboard traversal"],
     "acceptanceCriteria": "Verify global polar conversion, restraint order, singular angles, cancellation and mixed frame and area connectivity.",
     "knownLimitations": "Preview. Physical frames and areas only. No runtime names, CSI point numbering, alternate coordinate systems or live CSI comparison."
+  },
+  {
+    "id": "Architecture-011",
+    "phase": 6,
+    "title": "Adopt the C# architecture specification and isolate module boundaries",
+    "dependencies": ["ETABS22-PointQueries"],
+    "status": "complete",
+    "implemented": ["API, Geometry and Cases assemblies", "Domain property and assignment folders", "Injected building reader and shared analysis query", "Read-only viewport input", "Transactional notifications", "Revision-bound static frame results", "Coverage registry"],
+    "relatedFiles": ["docs/Architecture/Specification.md", "docs/Architecture/ADR-011-Modules.md", "docs/Architecture/Coverage.md", "src/API/StructuralModel.cs", "src/Application/Queries/StudyQuery.cs", "tests/Architecture/LayerRules.cs"],
+    "requiredTests": ["Release solution build and tests", "Headless graph and namespace checks", "StaticApiReturnsRevisionBoundPhysicalStations", "AreaAssignmentsFlowFromApiThroughCommandsToMesh", "ObserversSeeOnlyCommittedBatchesAndHistoryMoves", "Light and dark editor, source and truss harnesses", "Three CLI byte comparisons"],
+    "acceptanceCriteria": "Preserve document versions and numerical behavior. Verify independent 10 kN tension at 0, 2 and 4 m and invalidate results on edits.",
+    "knownLimitations": "Preview. Compatibility namespace for BuildingStudy in Persistence. Shared mesh records in Domain. Existing WPF code-behind remains. ETABS parity, unsupported elements, general load editing and production qualification remain open."
   }
 ]

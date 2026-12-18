@@ -3,10 +3,11 @@
     <RootNamespace>Structural.Analysis.AnalysisCases</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Domain/Model/mStructural.Model.csproj" />
+    <ProjectReference Include="../Cases/mStructural.Cases.csproj" />
+    <ProjectReference Include="../../Domain/mStructural.Model.csproj" />
     <ProjectReference Include="../Numerics/mStructural.Numerics.csproj" />
     <ProjectReference Include="../Elements/mStructural.Elements.csproj" />
-    <ProjectReference Include="../../Results/Recovery/mStructural.Results.csproj" />
+    <ProjectReference Include="../Results/mStructural.Results.csproj" />
     <ProjectReference Include="../../Domain/Units/mStructural.Units.csproj" />
   </ItemGroup>
 </Project>

@@ -17,11 +17,12 @@ Use **Physical model → Edit demo** to try physical editing, **Edit file** for 
 Open [src](src) on disk or expand **src** in mStructural.sln. The [project map](docs/Architecture/INDEX.md) lists each assembly and its source folder.
 
 - [Presentation](src/Presentation/Desktop), [Rendering](src/Rendering/Viewport) and [App](src/App/Cli) host WPF, the viewport and CLI.
-- [Application](src/Application) contains the [C# structural API](src/Application/StructuralAPI/StructuralModel.cs), commands, queries and session history.
+- [API](src/API/StructuralModel.cs) delegates to [Application](src/Application) commands, queries and session history.
+- [Geometry](src/Geometry) owns global vector and coordinate operations.
 - [Domain](src/Domain) owns immutable objects, units and diagnostics.
 - [Infrastructure](src/Infrastructure/Interop) handles persistence and ETABS text.
-- [Analytical](src/Analytical/Meshing) builds the mesh. [Analysis](src/Analysis) runs cases using elements and numerics.
-- [Results](src/Results/Recovery) holds responses for reporting and [Design](src/Design) screening.
+- [Meshing](src/Meshing) builds the mesh. [Analysis](src/Analysis) runs cases using elements and numerics.
+- [Results](src/Analysis/Results) holds responses for reporting and [Design](src/Design) screening.
 
 ```powershell
 dotnet run --project src/Presentation/Desktop -c Release

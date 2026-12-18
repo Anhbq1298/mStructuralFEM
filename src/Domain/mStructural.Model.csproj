@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Structural.Core.Domain</RootNamespace>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Units/**;Diagnostics/**;**/bin/**;**/obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="Diagnostics/mStructural.Diagnostics.csproj" />
+    <ProjectReference Include="../Geometry/mStructural.Geometry.csproj" />
+  </ItemGroup>
+</Project>

@@ -4,6 +4,7 @@ using Structural.Analysis.Meshing;
 using Structural.Application.Commands;
 using Structural.Application.Interop;
 using Structural.Application.Sessions;
+using Structural.Application.StructuralAPI;
 using Structural.Core.Domain;
 using Xunit;
 using Xunit.Abstractions;
@@ -23,6 +24,31 @@ public sealed class AssignmentChecks(ITestOutputHelper log)
     {
         log.WriteLine($"{name} {expected:G17} {actual:G17} error {Math.Abs(expected - actual):G5}");
         Assert.InRange(Math.Abs(expected - actual), 0, absolute + 1e-10 * Math.Abs(expected));
+    }
+
+    [Fact]
+    public async Task StaticApiReturnsRevisionBoundPhysicalStations()
+    {
+        var initial = PhysicalMigration.FromVersionOne(Cantilever(Beam));
+        var api = new StructuralModel(new Session(initial));
+        var id = initial.Frames.Single().Id;
+        api.FrameObj.SetAssignments(id, new(Stations: new(3)));
+        var load = new LinearStaticCase("Axial", Gravity: 0, Loads: [new(1, Fx: 10000)]);
+        await api.Analyze.RunAnalysis(new BuildingAnalysis(), load);
+        var forces = api.Results.FrameForce(id);
+        Assert.Equal(api.Snapshot.Version, forces.Revision);
+        Assert.Equal(load.Name, forces.CaseName);
+        Assert.Equal(new double[] { 0, 2, 4 }, forces.Stations.Select(s => s.Station));
+        foreach (var station in forces.Stations)
+        {
+            Check("Axial tension N", 10000, station.P);
+        }
+        api.Undo();
+        Assert.Same(initial, api.Snapshot);
+        Assert.Throws<InvalidOperationException>(() => api.Results.FrameForce(id));
+        api.Redo();
+        Assert.Equal(3, api.FrameObj.GetAssignments(id)!.Stations!.Count);
+        Assert.Throws<InvalidOperationException>(() => api.Results.FrameForce(id));
     }
 
     [Fact]

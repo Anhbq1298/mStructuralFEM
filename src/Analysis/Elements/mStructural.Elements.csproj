@@ -3,6 +3,6 @@
     <RootNamespace>Structural.Analysis.Elements</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Domain/Model/mStructural.Model.csproj" />
+    <ProjectReference Include="../../Domain/mStructural.Model.csproj" />
   </ItemGroup>
 </Project>

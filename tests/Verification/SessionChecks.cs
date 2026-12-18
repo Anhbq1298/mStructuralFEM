@@ -17,6 +17,43 @@ public sealed class SessionChecks
         BuildingText.ParsePhysical(File.ReadLines(Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k")));
 
     [Fact]
+    public void ObserversSeeOnlyCommittedBatchesAndHistoryMoves()
+    {
+        var initial = Demo();
+        var api = new StructuralModel(new Session(initial));
+        var revisions = new List<PhysicalModel>();
+        api.ModelChanged += revisions.Add;
+        var frame = initial.Frames.First();
+        var edit = new AssignModifiers(frame.Id, new(Axial: 0.5));
+        api.Execute([edit, new AssignReleases(frame.Id, true)]);
+        var changed = api.Snapshot;
+        Assert.Throws<InvalidDataException>(() => api.Execute([edit, new AssignSection(frame.Id, new("missing"))]));
+        api.Undo();
+        api.Undo();
+        api.Redo();
+        Assert.Equal(new[] { changed, initial, changed }, revisions);
+    }
+
+    [Fact]
+    public void AreaAssignmentsFlowFromApiThroughCommandsToMesh()
+    {
+        var initial = Demo();
+        var api = new StructuralModel(new Session(initial));
+        var area = initial.Areas.First();
+        api.AreaObj.SetModifiers(area.Id, 0.63, 0.74);
+        var assigned = api.AreaObj.GetAssignments(area.Id);
+        Assert.Equal(0.63, assigned.MembraneScale);
+        Assert.Equal(0.74, assigned.BendingScale);
+        var mesh = Meshing.Build(api.Snapshot);
+        var owner = mesh.Members.Single(m => m.Label == area.Label && m.Story == area.Story.Value);
+        Assert.NotEmpty(owner.ElementIndices);
+        Assert.All(owner.ElementIndices, index => Assert.Equal(0.63, mesh.Panels[index].MembraneScale));
+        Assert.Throws<InvalidDataException>(() => api.AreaObj.SetModifiers(area.Id, -1, 1));
+        api.Undo();
+        Assert.Same(initial, api.Snapshot);
+    }
+
+    [Fact]
     public void ApiSharesTheEditorRevisionAndHistory()
     {
         var original = Demo();

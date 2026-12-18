@@ -39,7 +39,7 @@ The local Light.png and Dark.png captures under local/Phase1 exercised bar modul
 - `CLAUDE.md` — Import the same router.
 - `tasks.json` — Record Platform-01 evidence and limitations.
 - `src/Domain/Model/Conventions.cs` — Define normalized orientation tests.
-- `src/Domain/Model/Catalog/MemberCatalog.cs` — Apply the shared threshold only to frame verticality.
+- `src/Domain/Catalog/MemberCatalog.cs` — Apply the shared threshold only to frame verticality.
 - `src/Analysis/Elements/Elements.cs` — Choose the frame reference vector with the shared rule.
 - `src/Presentation/Desktop/Shell.cs` — Use typed edits and exercise keyboard focus and undo during capture.
 - `tests/Architecture/Architecture.csproj` — Reference both hosts and copy project declarations for graph checks.
@@ -63,7 +63,7 @@ The local Light.png and Dark.png captures under local/Phase1 exercised bar modul
 - `src/Application/AGENTS.md` — Route Application work and specify project dependencies, invariants, entry points and focused tests.
 - `src/App/Cli/AGENTS.md` — Route Cli work and specify project dependencies, invariants, entry points and focused tests.
 - `src/Presentation/Desktop/AGENTS.md` — Route Desktop work and specify project dependencies, invariants, entry points and focused tests.
-- `src/Domain/Model/AGENTS.md` — Route Model work and specify project dependencies, invariants, entry points and focused tests.
+- `src/Domain/AGENTS.md` — Route Model work and specify project dependencies, invariants, entry points and focused tests.
 - `src/Analysis/Numerics/AGENTS.md` — Route Numerics work and specify project dependencies, invariants, entry points and focused tests.
 - `src/Infrastructure/Interop/AGENTS.md` — Route Persistence work and specify project dependencies, invariants, entry points and focused tests.
 - `src/Analysis/AnalysisCases/AGENTS.md` — Route Solver work and specify project dependencies, invariants, entry points and focused tests.

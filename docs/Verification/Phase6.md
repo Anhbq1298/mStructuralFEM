@@ -61,22 +61,22 @@ The packaged CLI reproduced the Phase 4.5 and 5 baseline v1 ThreeStory document,
 | docs/Verification/Phase6.md | Record numerical evidence and scope. |
 | docs/Verification/PhysicalV2.md | Update supported shell behavior. |
 | scripts/publish-preview.ps1 | Package and verify the case example. |
-| src/Analysis/AnalysisCases/IAnalysisCase.cs | Define typed requests and case implementations. |
+| src/Analysis/Cases/IAnalysisCase.cs | Define typed requests and case implementations. |
 | src/Analysis/AnalysisCases/BuildingAnalysis.cs | Assemble projected systems and consistent beam loads. |
-| src/Analysis/AnalysisCases/CaseRegistry.cs | Resolve named cases and component bounds. |
+| src/Analysis/Cases/CaseRegistry.cs | Resolve named cases and component bounds. |
 | src/Analysis/AnalysisCases/DiaphragmMap.cs | Reduce and expand sparse kinematic constraints. |
 | src/Analysis/AnalysisCases/Recovery.cs | Include line loads in cuts. |
-| src/Analysis/AnalysisCases/Spectrum.cs | Allow cancellation during spectrum recovery. |
+| src/Analysis/Cases/Spectrum.cs | Allow cancellation during spectrum recovery. |
 | src/Analysis/Elements/IElementFormulation.cs | Register thick triangles. |
 | src/Analysis/Elements/Mitc3.cs | Integrate plate energy and recover forces. |
-| src/Analytical/Meshing/Meshing.cs | Derive thick panels, loads and rigid groups. |
-| src/Results/Recovery/Building/BuildingResult.cs | Retain spectrum peaks on studies. |
+| src/Meshing/Meshing.cs | Derive thick panels, loads and rigid groups. |
+| src/Analysis/Results/Building/BuildingResult.cs | Retain spectrum peaks on studies. |
 | src/Application/Commands/ModelCommand.cs | Apply shell behavior without mutating shared sections. |
 | src/Infrastructure/Interop/NativeBuilding.cs | Block lossy v1 saves. |
-| src/Application/Queries/BuildingStudy.cs | Route studies through typed cases. |
+| src/Infrastructure/Interop/BuildingStudy.cs | Route studies through typed cases. |
 | src/Application/Session/Session.cs | Execute cases with revision checks. |
-| src/Domain/Model/Analytical/Building.cs | Carry derived constraints and floor effects. |
-| src/Domain/Model/Objects/Areas/FloorRules.cs | Validate support paths and diaphragm membership. |
+| src/Domain/Analytical/Building.cs | Carry derived constraints and floor effects. |
+| src/Domain/Objects/Areas/FloorRules.cs | Validate support paths and diaphragm membership. |
 | src/Domain/Model/PhysicalModel.cs | Add optional point and floor group names. |
 | src/Domain/Model/PhysicalValidation.cs | Validate the extended model. |
 | src/App/Cli/Program.cs | Run typed studies and JSON batches. |

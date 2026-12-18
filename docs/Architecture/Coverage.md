@@ -1,0 +1,44 @@
+# Native operation coverage
+
+Reference target ETABS 22 OAPI. Names describe comparable workflows. The C# surface uses typed IDs and SI units. This registry tracks the current native facade and selected gaps from the architecture specification. It does not certify CSI signature, default or numerical parity.
+
+**Planned** means no callable equivalent. **Implemented** means an operation exists in its own layer. **Integrated** means a path works across layers. **Verified** applies only to the stated check. All analysis remains preview.
+
+| Operation | State and domain input | Public API | UI and persistence | Analytical use and evidence |
+|---|---|---|---|---|
+| PointObj.GetCoordCartesian, GetCoordCylindrical, GetCoordSpherical | Verified for global m and degrees | PointObj getters | Source inspector, v2 XYZ | Geometry only. EtabsPropertyChecks covers quadrants and singular angles |
+| PointObj.GetConnectivity | Integrated for physical endpoints and corners | GetConnectivity returns owners and zero-based local indices | Point inspector, inferred from v2 | No generated mesh IDs or CSI unique names. EtabsPropertyChecks |
+| PointObj.GetRestraint, GetDiaphragm, GetAssignments | Integrated for six flags and optional name | PointObj getters | Editor, v2 point | Meshing and FloorRules. EtabsPropertyChecks, Phase6Checks |
+| PointObj.SetPosition | Integrated for one global position in m | SetPosition replaces position | Editor, v2 point | Remesh after edit. SessionChecks covers cancellation |
+| FrameObj.GetPoints, GetSection, GetAssignments | Integrated for endpoint IDs, section ID and optional settings | FrameObj getters | Frame editor, v2 frame | SessionChecks and AssignmentChecks |
+| FrameObj.SetSection | Integrated for one existing section ID | SetSection replaces reference | Editor, v2 section ID | Meshed frame section. SessionChecks includes invalid batch rollback |
+| FrameObj.SetReleases, SetEndLengthOffset, SetOutputStations | Integrated subset via FrameAssignments | SetAssignments replaces settings including releases. Pass the complete value | Frame editor, v2 optional settings | AssignedFrame, Recovery. AssignmentChecks checks mechanisms and 3 stations |
+| FrameObj.SetModifiers | Integrated command subset | Execute with AssignModifiers | Frame editor, v2 factors | Frame scaling. SessionChecks |
+| AreaObj.GetPoints, GetProperty, GetAssignments | Integrated for ordered corners, shell section and assignment view | AreaObj getters | Area editor, v2 shell | SessionChecks |
+| AreaObj.SetProperty | Integrated for one shell section ID | SetProperty replaces reference | Editor, v2 shell | Check floor and wall compatibility. SessionChecks rejects missing property |
+| AreaObj.SetModifiers | Verified for positive membrane and bending scale input | SetModifiers replaces both | Editor, v2 scale fields | SessionChecks checks 0.63 membrane scale on every generated panel and invalid edit rollback. Membrane elements have no bending |
+| Edit | Verified for command transactions | Execute, Undo, Redo, ModelChanged | Physical editor and document snapshots | SessionChecks verifies one event per successful batch or history move and stale response rejection |
+| Analyze.RunAnalysis | Integrated for an injected solver and named case | Async RunAnalysis returns a versioned study or null for superseded work | Physical editor, transient output | SessionChecks and AssignmentChecks. Cancellation propagates |
+| Results.FrameForce | Verified for axial cantilever | FrameForce by ObjectId on current linear static or story P-Delta study | Programmatic station query, transient | [Evidence](ADR-011-Modules.md). Local axes, m, N, N m. No modal or spectrum station claims |
+| FrameObj.AddByCoord, AreaObj.AddByCoord | Planned as coordinate convenience methods | Execute supports DrawFrame, DrawFloor and DrawWall with existing points | Drawing by existing points | Meshing checks object links. No automatic point merging |
+| FrameObj.SetLoadDistributed, AreaObj.SetLoadUniform | Planned for general editable loads | Source queries only | Source inspector retains records | Imported values do not create new native load behavior |
+| LinkObj, CableObj, TendonObj | Planned analysis support | No callable solver assignments | Link input validation only | PhysicalChecks rejects links with MS1203. Cable and tendon unavailable |
+| PropMaterial, PropFrame, PropArea | Implemented data and references | Snapshot.Definitions | Existing definitions and import | Section lookup in meshing. Full property editing pending |
+| LoadPatterns, LoadCases, RespCombo | Integrated subset | Typed cases and CaseRegistry outside facade | CLI case batch, separate file | Phase6Checks. No general editable case database |
+| PointElm, FrameElm, AreaElm | Planned dedicated queries | Native mesh ownership and recovery available | Member inspection | PhysicalChecks covers split ownership |
+| Story, GridSys, GroupDef, ConstraintDef, SelectObj | Partial data and UI only | No general service suite | Story metadata and editor selection | FloorRules supports restricted diaphragms |
+| Design, File, View | Partial host workflows | Separate elastic screen and file adapters | Desktop and CLI | No code compliance claim |
+
+## Using the native workflow
+
+```csharp
+var model = new StructuralModel(session);
+var frame = model.FrameObj.GetIds().First();
+var solved = await model.Analyze.RunAnalysis(solver, new LinearStaticCase("Gravity"), token);
+if (solved != null)
+{
+    var response = model.Results.FrameForce(frame, token);
+}
+```
+
+Serialize edits per session and retain the returned revision when consuming results. A stale query throws InvalidOperationException. Unsupported result families throw NotSupportedException. Unknown frame IDs throw KeyNotFoundException. Prepared source snapshots remain locked.

@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <RootNamespace>Structural.Analysis.Meshing</RootNamespace>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="../../Domain/Model/mStructural.Model.csproj" />
-    <ProjectReference Include="../../Domain/Units/mStructural.Units.csproj" />
-  </ItemGroup>
-</Project>

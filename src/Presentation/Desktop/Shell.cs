@@ -45,8 +45,8 @@ public sealed partial class Shell : FluentWindow
     object? selected;
     CancellationTokenSource? run;
     bool dark;
-    readonly BuildingStudy buildingStudy;
-    public Shell(Workspace workspace, ILogger<Shell> logger, BuildingStudy studyService, IBuildingSolver solver)
+    readonly StudyQuery buildingStudy;
+    public Shell(Workspace workspace, ILogger<Shell> logger, StudyQuery studyService, IBuildingSolver solver)
     {
         buildingSolver = solver;
         buildingStudy = studyService;
@@ -64,7 +64,7 @@ public sealed partial class Shell : FluentWindow
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FontFamily = new("Segoe UI");
         FontSize = 13;
-        view = new Scene(work, Select);
+        view = new Scene(() => (work.Model, work.Output), Select);
         System.Windows.Automation.AutomationProperties.SetAutomationId(tree, "Truss.Explorer");
         System.Windows.Automation.AutomationProperties.SetAutomationId(view, "Truss.Viewport");
         System.Windows.Automation.AutomationProperties.SetAutomationId(output, "Truss.Results");

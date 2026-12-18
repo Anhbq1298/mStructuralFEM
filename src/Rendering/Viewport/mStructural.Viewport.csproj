@@ -5,7 +5,8 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Application/mStructural.Application.csproj" />
+    <ProjectReference Include="../../Domain/mStructural.Model.csproj" />
+    <ProjectReference Include="../../Analysis/Results/mStructural.Results.csproj" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>
 </Project>

@@ -1,3 +1,4 @@
+using Structural.Application.Queries;
 using Structural.Analysis.AnalysisCases;
 using Structural.Analysis.Meshing;
 using Structural.Analysis.Results;
@@ -13,6 +14,9 @@ public sealed class Session
     private readonly object gate = new();
     private long revision;
     private long request;
+    // Observers receive a committed snapshot outside the transaction lock on the caller's thread.
+    public event Action<PhysicalModel>? ModelChanged;
+
     public PhysicalModel Document { get; private set; }
     public UndoStack History { get; } = new();
     public VersionedStudy? Output { get; private set; }
@@ -61,6 +65,19 @@ public sealed class Session
             History.Record(snapshot);
             Publish(candidate);
         }
+        ModelChanged?.Invoke(candidate);
+    }
+
+    public (PhysicalModel Model, VersionedStudy Study) CurrentStudy()
+    {
+        lock (gate)
+        {
+            if (Output == null || Output.Version != Document.Version)
+            {
+                throw new InvalidOperationException("Analyze the current revision before requesting results.");
+            }
+            return (Document, Output);
+        }
     }
 
     public void Undo() => Navigate(false);
@@ -68,14 +85,17 @@ public sealed class Session
 
     private void Navigate(bool redo)
     {
+        PhysicalModel restored;
         lock (gate)
         {
-            var restored = History.Move(Document, redo);
-            if (!ReferenceEquals(Document, restored))
+            restored = History.Move(Document, redo);
+            if (ReferenceEquals(Document, restored))
             {
-                Publish(restored);
+                return;
             }
+            Publish(restored);
         }
+        ModelChanged?.Invoke(restored);
     }
 
     private void Publish(PhysicalModel document)
@@ -107,8 +127,7 @@ public sealed class Session
         var study = await Task.Run(() =>
         {
             var mesh = Meshing.Build(snapshot, token);
-            var output = analysis.Execute(solver, mesh, token);
-            return new Study(mesh, output.Response, analysis.Request().Stiffness == Tangent.StoryMass) { SpectrumPeaks = output.Peaks };
+            return StudyQuery.Run(mesh, analysis, solver, token);
         }, token).ConfigureAwait(false);
         lock (gate)
         {
@@ -117,7 +136,11 @@ public sealed class Session
             {
                 return null;
             }
-            Output = new(snapshot.Version, study);
+            Output = new(snapshot.Version, study)
+            {
+                CaseName = analysis.Name,
+                HasStaticStations = analysis is LinearStaticCase or PDeltaCase
+            };
             return Output;
         }
     }

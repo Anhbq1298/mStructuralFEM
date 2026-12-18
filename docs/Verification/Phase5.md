@@ -32,19 +32,19 @@ Accept absolute error up to abs + rel times expected magnitude. Relative error i
 
 | Path | Purpose |
 |---|---|
-| src/Domain/Model/Objects/Frames/FrameAssignments.cs | Define springs, releases, offsets, cardinal points and stations. |
+| src/Domain/Assignments/Frames/FrameAssignments.cs | Define springs, releases, offsets, cardinal points and stations. |
 | src/Domain/Model/PhysicalModel.cs | Store optional physical settings. |
-| src/Domain/Model/Analytical/Building.cs | Carry settings into the analysis snapshot. |
+| src/Domain/Analytical/Building.cs | Carry settings into the analysis snapshot. |
 | src/Domain/Model/PhysicalValidation.cs | Diagnose invalid assignments before edits. |
-| src/Analytical/Meshing/Meshing.cs | Transfer settings to the derived frame. |
+| src/Meshing/Meshing.cs | Transfer settings to the derived frame. |
 | src/Analysis/Elements/Elements.cs | Share section checks and torsion. |
 | src/Analysis/Elements/AssignedFrame.cs | Assemble the local flexibility and rigid arms. |
 | src/Analysis/Elements/IElementFormulation.cs | Register the three formulations. |
 | src/Analysis/Elements/ThinShell.cs | Share DKT curvature rows and recover shell components. |
 | src/Analysis/AnalysisCases/BuildingAnalysis.cs | Select plugins and publish results. |
 | src/Analysis/AnalysisCases/Recovery.cs | Resolve object stations, cut signs and panel owners. |
-| src/Results/Recovery/Building/BuildingResult.cs | Attach the store to the result. |
-| src/Results/Recovery/ResultStore.cs | Define immutable rows. |
+| src/Analysis/Results/Building/BuildingResult.cs | Attach the store to the result. |
+| src/Analysis/Results/ResultStore.cs | Define immutable rows. |
 | src/Application/Commands/ModelCommand.cs | Implement assignments and preserve unrelated releases. |
 | src/Application/Session/Session.cs | Register the new command. |
 | src/Infrastructure/Interop/NativeBuilding.cs | Reject v2 settings in v1 snapshots. |

@@ -3,8 +3,9 @@
     <RootNamespace>Structural.Application.Interop</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Domain/Model/mStructural.Model.csproj" />
-    <ProjectReference Include="../../Analytical/Meshing/mStructural.Meshing.csproj" />
+    <ProjectReference Include="../../Application/mStructural.Application.csproj" />
+    <ProjectReference Include="../../Domain/mStructural.Model.csproj" />
+    <ProjectReference Include="../../Meshing/mStructural.Meshing.csproj" />
     <ProjectReference Include="../../Domain/Units/mStructural.Units.csproj" />
   </ItemGroup>
 </Project>

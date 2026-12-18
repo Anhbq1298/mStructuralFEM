@@ -1,6 +1,6 @@
 # ADR-010 C# layout and shared editing API
 
-Accepted. Retain .NET 10, WPF and the managed solver. Use [the project map](INDEX.md) for the ten physical layers and the corresponding solution folders. Existing project GUIDs, assemblies and namespaces remain stable. Architecture tests check the namespace independently of the source directory and verify the permitted dependency edges.
+The project locations and API assembly are superseded by [ADR-011](ADR-011-Modules.md). Retain .NET 10, WPF and the managed solver. Use [the project map](INDEX.md) for the ten physical layers and the corresponding solution folders. Existing project GUIDs, assemblies and namespaces remain stable. Architecture tests check the namespace independently of the source directory and verify the permitted dependency edges.
 
 The WPF executable stays in Presentation/Desktop. App/Cli is the command-line host. The MCP directory contains a planning note. Keep persistence and text adapters together in Infrastructure/Interop until a separate integration dependency is needed. Rendering is still WPF-based.
 

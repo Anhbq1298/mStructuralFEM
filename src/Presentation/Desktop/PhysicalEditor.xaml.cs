@@ -389,7 +389,7 @@ public sealed partial class PhysicalEditor : Window
             results.Refresh(null);
             var selected = CaseFactory.Study(analysis.SelectedIndex == 0 ? 0 : 6,
                 analysis.SelectedIndex == 2 ? Tangent.StoryMass : Tangent.Elastic);
-            await session.AnalyzeAsync(solver, selected, token);
+            await api.Analyze.RunAnalysis(solver, selected, token);
             Status.Text = "Preview complete. Open Results to inspect reactions and participating mass.";
         });
     }

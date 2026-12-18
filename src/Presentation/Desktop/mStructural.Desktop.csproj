@@ -6,7 +6,10 @@
     <OutputType>WinExe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../API/mStructural.API.csproj" />
     <ProjectReference Include="../../Application/mStructural.Application.csproj" />
+    <ProjectReference Include="../../Infrastructure/Interop/mStructural.Persistence.csproj" />
+    <ProjectReference Include="../../Analysis/AnalysisCases/mStructural.Solver.csproj" />
     <ProjectReference Include="../../Rendering/Viewport/mStructural.Viewport.csproj" />
     <PackageReference Include="WPF-UI" />
     <PackageReference Include="Fluent.Ribbon" />

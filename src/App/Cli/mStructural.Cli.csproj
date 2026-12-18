@@ -5,5 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Application/mStructural.Application.csproj" />
+    <ProjectReference Include="../../Infrastructure/Interop/mStructural.Persistence.csproj" />
+    <ProjectReference Include="../../Analysis/AnalysisCases/mStructural.Solver.csproj" />
+    <ProjectReference Include="../../Design/DesignCodes/mStructural.DesignCodes.csproj" />
   </ItemGroup>
 </Project>

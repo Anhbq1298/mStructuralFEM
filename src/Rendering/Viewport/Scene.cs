@@ -1,4 +1,5 @@
-using Structural.Application.Sessions;
+using Structural.Analysis.Results;
+using Structural.Core.Domain;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -7,7 +8,7 @@ namespace Structural.Hosts.Viewport;
 
 public sealed class Scene : Panel
 {
-    readonly Workspace work;
+    readonly Func<(Structure Model, Result? Output)> snapshot;
     readonly Action<object> select;
     public object? Selected;
     public bool Plan;
@@ -16,9 +17,11 @@ public sealed class Scene : Panel
     Vector pan;
     Point start, last;
     readonly List<(Point a, Point b, object item)> hits = [];
-    public Scene(Workspace workspace, Action<object> pick)
+    public Scene(Func<(Structure Model, Result? Output)> snapshot, Action<object> pick)
     {
-        ClipToBounds = true; work = workspace; select = pick;
+        ClipToBounds = true;
+        this.snapshot = snapshot;
+        select = pick;
         MouseWheel += (_, e) => { zoom = Math.Clamp(zoom * Math.Pow(1.15, e.Delta / 120.0), .05, 50); InvalidateVisual(); };
         MouseLeftButtonDown += (_, e) => { start = last = e.GetPosition(this); CaptureMouse(); };
         MouseMove += (_, e) =>
@@ -47,7 +50,7 @@ public sealed class Scene : Panel
         Brush B(string k) => (Brush)FindResource(k);
         var ink = B("Member");
         void Label(Point p, string s, Brush color) => dc.DrawText(new FormattedText(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI Semibold"), 13, color, VisualTreeHelper.GetDpi(this).PixelsPerDip), p);
-        var m = work.Model;
+        var (m, output) = snapshot();
         var center = new Point(ActualWidth / 2, ActualHeight / 2);
         if (m.Joints.IsEmpty) { Label(center - new Vector(72, 10), "Add a joint to begin", ink); return; }
         Point Project(double x, double y, double z) => Plan ? new(x, -y) : new(x * Math.Cos(angle) + y * Math.Sin(angle), (x * Math.Sin(angle) - y * Math.Cos(angle)) * Math.Sin(elevation) - z * Math.Cos(elevation));
@@ -68,7 +71,7 @@ public sealed class Scene : Panel
             var brush = Equals(Selected, b) ? B("Selected") : ink;
             dc.DrawLine(new(brush, 4), a, end); Label(a + (end - a) * .5 + new Vector(0, -24), "B" + b.Id, brush);
         }
-        if (Deform && work.Output is { } result && result.Displacement.Max(Math.Abs) > 0)
+        if (Deform && output is { } result && result.Displacement.Max(Math.Abs) > 0)
         {
             double factor = 38 / (scale * result.Displacement.Max(Math.Abs));
             var deflected = m.Joints.Select((j, i) => (j.Id, p: Screen(pts[j.Id] + (Vector)Project(result.Displacement[3 * i], result.Displacement[3 * i + 1], result.Displacement[3 * i + 2]) * factor))).ToDictionary(x => x.Id, x => x.p);
