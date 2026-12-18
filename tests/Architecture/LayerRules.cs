@@ -61,7 +61,7 @@ public class LayerRules
 
         var types = Types.InAssembly(assembly);
         var rule = project == "Desktop"
-            ? types.That().DoNotHaveName("Shell", "BuildingWindow", "Scene").ShouldNot()
+            ? types.That().DoNotHaveName("Shell", "BuildingWindow", "Scene", "PhysicalEditor").ShouldNot()
                 .HaveDependencyOnAny("System.Windows.MessageBox", "System.Windows.Forms.MessageBox", "Wpf.Ui.Controls.MessageBox")
             : types.ShouldNot().HaveDependencyOnAny("System.Windows", "Wpf.Ui", "AvalonDock", "Fluent.Ribbon");
         var result = rule.GetResult();

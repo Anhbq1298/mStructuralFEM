@@ -29,3 +29,22 @@ Study opens .mstructural or supported .e2k files. P-Delta opens the same formats
 Open Building study > Study and select Members. Select frames, beams, columns, braces, shells, floors or walls to isolate them. Filter by label, story or section. Select a detail row to highlight its mesh. Objects count physical assignments and elements count their segments or triangles. Shell includes both membrane and bending formulations.
 
 Export without analysis using `dotnet run --project src/mStructural.Cli -- --members local/TTS_NSS.mstructural local/Members.csv`. Zero-based indices refer to the frame or triangle array as indicated by Family. Verified means source type or section and geometry agree. Inferred means geometry alone is available. Review retains conflicts and inclined or ambiguous shells. A diagonal line with no declared type is an inferred brace. Legacy files lacking physical links count individual mesh elements.
+
+## Physical model editor
+
+On the Physical model ribbon tab choose one of the following.
+
+- **Edit demo** opens the synthetic three-story example with its existing definitions.
+- **Edit file** accepts a version 2 .mstructural document or the supported E2K text profile. [Migrate version 1 files](../Verification/PhysicalV2.md) before editing. Imported subdivisions and prepared models open locked.
+- **New model** starts without geometry. The template uses the demo stories, materials and frame and wall sections plus a 150 mm thin slab. Review these example properties before analysis.
+
+Select a row or pick an object in the view. Filter by label, story or type. Drag to orbit, Shift-drag to pan and use the wheel to zoom. Fit resets pan and zoom. Plan projects the whole model onto XY, so choose coincident points by story in the dropdowns.
+
+1. Choose **Point**, give it a unique label on its story, enter global X, Y and Z in meters, set any translation and rotation locks and apply. The story does not set the Z coordinate.
+2. Choose **Frame** and pick I and J in order. For **Floor** or **Wall**, pick three or four corners around the perimeter. You can also select the point labels and stories from the property fields. Leave L at Triangle for a three-corner area. Choose the object story and a compatible section, enter a label and apply. Esc returns to selection. The chosen model must already define the required section family.
+3. Select a frame to edit its section, design role, local angle in radians, stiffness multipliers or paired M2/M3 release at I. Select an area to assign a shell section and uniform membrane and bending modifiers. A membrane has no bending stiffness. Apply validates the whole submission. Changing selection discards unapplied values.
+4. Use **Undo** or **Redo** for a whole applied edit. Ctrl+Z and Ctrl+Y operate on document history outside text fields. Delete incident objects before deleting a connected point. A failed submission leaves the document, history and existing results intact.
+5. Choose gravity only, gravity with six modes, or story-mass P-Delta with six modes. **Run** analyzes the current revision. **Results** opens a snapshot of that analysis. Editing or navigating history invalidates it. Use gravity only for a model without six independent mass directions.
+6. **Save as** writes the current version 2 document. E2K sources remain unchanged. Close and choose No at the discard prompt to return to the editor and save.
+
+Results are previews. Section definition authoring, general end-release combinations, automatic membrane floor transfer and arbitrary planar meshing are outside this editor's scope.

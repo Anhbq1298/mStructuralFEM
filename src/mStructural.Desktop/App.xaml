@@ -1,4 +1,4 @@
-﻿<Application x:Class="Structural.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+<Application x:Class="Structural.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 <Application.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries>
 <ui:ThemesDictionary Theme="Light"/><ui:ControlsDictionary/>
 <ResourceDictionary Source="pack://application:,,,/Fluent;component/Themes/Generic.xaml"/>
@@ -10,4 +10,7 @@
 <SolidColorBrush x:Key="Support" Color="#16866C"/>
 <SolidColorBrush x:Key="Paper" Color="#F5F6F8"/>
 <SolidColorBrush x:Key="Night" Color="#20232B"/>
+<SolidColorBrush x:Key="EditorLight" Color="#E2E6FA"/>
+<SolidColorBrush x:Key="EditorInk" Color="#26334B"/>
+<SolidColorBrush x:Key="EditorHighlight" Color="#B6A4FF"/>
 </ResourceDictionary></Application.Resources></Application>

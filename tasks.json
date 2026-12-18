@@ -209,5 +209,17 @@
     "requiredTests": ["PhysicalChecks", "DiagnosticChecks", "NativeFiles", "BrowserParity", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Compare CLI results for linear and mass P-Delta on ThreeStory.e2k"],
     "acceptanceCriteria": "Preserve v1 bytes and v2 round trips. Match all ThreeStory reactions within 1e-6 absolute plus 1e-6 relative and all six periods within 1e-6 relative. Verify General section compliance independently.",
     "knownLimitations": "Preview. Ordinary meshing supports straight frames and convex planar triangular or quadrilateral floors and walls. Prepared topology is locked. General sections exclude rectangular corner stress. Thick and layered shells, unresolved membrane floor gravity and other mass modes are rejected. Version 1 cannot recover missing source names."
+  },
+  {
+    "id": "Platform-04",
+    "phase": 4,
+    "title": "Command sessions and physical editor",
+    "dependencies": ["Platform-03"],
+    "status": "complete",
+    "implemented": ["Registered immutable edit commands", "Atomic property submissions and undo/redo", "Revision-checked asynchronous results", "Physical editor and four view models", "Shared metadata property editor", "Ordered viewport drawing and explorer selection", "Automation IDs and opt-in UI harness"],
+    "relatedFiles": ["src/mStructural.Application/ModelCommands.cs", "src/mStructural.Application/Session.cs", "src/mStructural.Desktop/PhysicalEditor.xaml", "src/mStructural.Desktop/EditorViewModels.cs", "src/mStructural.Desktop/PropertiesViewModel.cs", "src/mStructural.Desktop/UiTestHarness.cs", "tests/Verification/SessionChecks.cs"],
+    "requiredTests": ["SessionChecks", "PhysicalChecks", "LayerRules", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Light and dark editor, truss and static results captures with keyboard and picking checks"],
+    "acceptanceCriteria": "Invalid and cancelled edits leave history intact. One property form creates one undo entry. Edits, navigation and superseded solves cannot publish stale results.",
+    "knownLimitations": "Preview. The editor assigns existing definitions and supports paired I-end bending release only. External prepared topology is locked. No freehand geometry, section designer, release springs or arbitrary polygons. Focus checks cover selected routes at the available display DPI."
   }
 ]
