@@ -28,6 +28,7 @@ public sealed class CommandRegistry
         Register<DrawFloor>();
         Register<DrawWall>();
         Register<AssignShellSection>();
+        Register<AssignAreaBehavior>();
         Register<AssignShellModifiers>();
     }
 
@@ -162,6 +163,12 @@ public sealed class Session
     public async Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, int modes, bool storyPDelta,
         CancellationToken token = default)
     {
+        return await AnalyzeAsync(solver, CaseFactory.Study(modes, storyPDelta ? Tangent.StoryMass : Tangent.Elastic), token);
+    }
+
+    public async Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, IAnalysisCase analysis,
+        CancellationToken token = default)
+    {
         PhysicalModel snapshot;
         long start;
         long current;
@@ -175,8 +182,8 @@ public sealed class Session
         var study = await Task.Run(() =>
         {
             var mesh = Meshing.Build(snapshot, token);
-            var results = solver.Solve(mesh, modes, token, storyPDelta);
-            return new Study(mesh, results, storyPDelta);
+            var output = analysis.Execute(solver, mesh, token);
+            return new Study(mesh, output.Response, analysis.Request().Stiffness == Tangent.StoryMass) { SpectrumPeaks = output.Peaks };
         }, token).ConfigureAwait(false);
         lock (gate)
         {

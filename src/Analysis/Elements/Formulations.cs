@@ -41,7 +41,9 @@ public sealed record ElementRegistry(IElementFormulation<Frame> Frame, ISurfaceF
     public static ElementRegistry Default { get; } = new(new FrameFormulation(),
         new TriangleFormulation(false), new TriangleFormulation(true));
 
-    public ISurfaceFormulation For(WallTriangle panel) => panel.Bending == 0 ? Membrane : Dkt;
+    public ISurfaceFormulation Thick { get; init; } = new Mitc3();
+
+    public ISurfaceFormulation For(WallTriangle panel) => panel.Thick ? Thick : panel.Bending == 0 ? Membrane : Dkt;
 }
 
 public readonly record struct ShellForces(double F11, double F22, double F12,

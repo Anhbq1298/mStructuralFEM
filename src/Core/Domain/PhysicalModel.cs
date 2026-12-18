@@ -66,7 +66,11 @@ public abstract record StructuralObject(ObjectId Id, string Label, StoryId Story
 }
 
 public sealed record PointObject(ObjectId Id, string Label, StoryId Story, V3 Position,
-    Restraint Restraints = Restraint.Free) : StructuralObject(Id, Label, Story);
+    Restraint Restraints = Restraint.Free) : StructuralObject(Id, Label, Story)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Diaphragm { get; init; }
+}
 
 public abstract record LineObject(ObjectId Id, string Label, StoryId Story, ObjectId I, ObjectId J)
     : StructuralObject(Id, Label, Story);
@@ -107,7 +111,11 @@ public abstract record AreaObject(ObjectId Id, string Label, StoryId Story, Immu
 }
 
 public sealed record FloorObject(ObjectId Id, string Label, StoryId Story, ImmutableArray<ObjectId> Corners,
-    ShellSectionId Section) : AreaObject(Id, Label, Story, Corners, Section);
+    ShellSectionId Section) : AreaObject(Id, Label, Story, Corners, Section)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Diaphragm { get; init; }
+}
 
 public sealed record WallObject(ObjectId Id, string Label, StoryId Story, ImmutableArray<ObjectId> Corners,
     ShellSectionId Section, string? Pier = null, string? Spandrel = null) : AreaObject(Id, Label, Story, Corners, Section);

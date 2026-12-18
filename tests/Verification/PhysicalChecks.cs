@@ -231,9 +231,12 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
         Assert.Equal(2, mesh.Panels.Length);
         Assert.All(mesh.Panels, panel => Assert.Equal(1, panel.Bending));
         Assert.Equal(MemberRole.Floor, MemberCatalog.Classify(mesh).Last().Role);
+        var thick = model with { Definitions = model.Definitions with
+            { ShellSections = [slab with { Modeling = ShellModelingType.ShellThick }] } };
+        Assert.All(Meshing.Build(thick).Panels, panel => Assert.True(panel.Thick));
         foreach (ShellSection unsupported in new ShellSection[] {
             slab with { Modeling = ShellModelingType.Membrane },
-            slab with { Modeling = ShellModelingType.ShellThick },
+            slab with { Modeling = ShellModelingType.Layered },
             new WallSection(slab.Id, slab.Material, slab.Thickness) })
         {
             var invalid = model with { Definitions = model.Definitions with { ShellSections = [unsupported] } };

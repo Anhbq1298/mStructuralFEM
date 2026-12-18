@@ -9,7 +9,7 @@ namespace Structural.Analysis.AnalysisCases;
 internal static class Recovery
 {
     public static ResultStore Build(Building model, FrameAction[] actions, double[] displacement,
-        ElementRegistry registry, CancellationToken token)
+        ElementRegistry registry, double gravity, CancellationToken token)
     {
         var lines = new PhysicalObject?[model.Frames.Length];
         var surfaces = new PhysicalObject?[model.Panels.Length];
@@ -54,13 +54,18 @@ internal static class Recovery
                 var global = axes[0] * -value.X - axes[1] * value.Y - axes[2] * value.Z;
                 return new(target[0].Dot(global), target[1].Dot(global), target[2].Dot(global));
             }
-            var result = Orient(force);
+            double distributed = f.FloorLoadNPerM * gravity;
             for (int j = 0; j < count; j++)
             {
                 token.ThrowIfCancellationRequested();
                 int step = reversed ? count - 1 - j : j;
                 double distance = arm.X + clear * step / (count - 1);
                 var cut = Orient(moment - (arm with { X = distance }).Cross(force));
+                var result = Orient(force with { Y = force.Y + distributed * distance });
+                if (distributed != 0)
+                {
+                    cut = cut with { Z = cut.Z - distributed * distance * distance / 2 };
+                }
                 stations.Add(new(owner, f.Id, start + (reversed ? -distance : distance),
                     result.X, result.Y, result.Z, cut.X, cut.Y, cut.Z));
             }

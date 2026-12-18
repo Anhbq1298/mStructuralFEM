@@ -21,6 +21,7 @@ public static class Meshing
         var shells = definitions.ShellSections.ToDictionary(s => s.Id);
         var gravity = definitions.LoadPatterns.Single(p => p.Id == model.GravityPattern).SelfWeightMultiplier;
         var points = model.Points.ToDictionary(p => p.Id);
+        var plan = FloorRules.Validate(model, points, token);
         var indices = model.Points.Select((point, index) => (point.Id, index)).ToDictionary(p => p.Id, p => p.index);
         var nodes = model.Points.Select(p => new FloorNode(p.Label, p.Story.Value, p.Position, (int)p.Restraints)).ToImmutableArray();
         var frames = ImmutableArray.CreateBuilder<Frame>();
@@ -29,7 +30,7 @@ public static class Meshing
         var mass = new double[nodes.Length];
         var loads = new double[nodes.Length];
         var owners = new Dictionary<ObjectId, List<int>>();
-        bool resolve = gravity != 1 || materials.Values.Any(m => m.MassDensity != m.WeightDensity / SiUnits.StandardGravity);
+        bool resolve = plan.Transferred.Count > 0 || gravity != 1 || materials.Values.Any(m => m.MassDensity != m.WeightDensity / SiUnits.StandardGravity);
 
         int Node(ObjectId id) => indices.TryGetValue(id, out int index) ? index :
             throw new InvalidDataException($"MS1202 Unknown mesh point {id}.");
@@ -66,8 +67,15 @@ public static class Meshing
             frames.Add(new Frame(label, i, j, elastic, rectangle.Width, rectangle.Depth, rectangle.Factors, section.Id.Value)
             {
                 UsesGeneralSection = section is GeneralSection,
+                FloorLoadNPerM = plan.LineLoads.GetValueOrDefault(owner.Id),
                 Assignments = owner.Assignments
             });
+            if (plan.LineLoads.TryGetValue(owner.Id, out double lineLoad))
+            {
+                double endLoad = lineLoad * (nodes[j].Position - nodes[i].Position).Length() / 2;
+                loads[i] -= endLoad;
+                loads[j] -= endLoad;
+            }
             Lump(material, rectangle.Width * rectangle.Depth * (nodes[j].Position - nodes[i].Position).Length(), i, j);
         }
 
@@ -80,10 +88,17 @@ public static class Meshing
             var section = shells[owner.Section];
             var material = materials[section.Material];
             var elastic = new Elastic(material.E, material.Nu, material.WeightDensity);
-            double bending = section.Modeling == ShellModelingType.ShellThin ? owner.BendingScale : 0;
+            double bending = section.Modeling is ShellModelingType.ShellThin or ShellModelingType.ShellThick ? owner.BendingScale : 0;
             Link(owner.Id, panels.Count);
-            panels.Add(new(label, i, j, k, elastic, section.Thickness, owner.MembraneScale, bending, section.Id.Value));
+            panels.Add(new(label, i, j, k, elastic, section.Thickness, owner.MembraneScale, bending, section.Id.Value)
+            {
+                Thick = section.Modeling == ShellModelingType.ShellThick
+            });
             var normal = (nodes[j].Position - nodes[i].Position).Cross(nodes[k].Position - nodes[i].Position);
+            if (plan.Transferred.Contains(owner.Id))
+            {
+                material = material with { WeightDensity = 0 };
+            }
             Lump(material, normal.Length() * 0.5 * section.Thickness, i, j, k);
         }
 
@@ -147,7 +162,12 @@ public static class Meshing
                 "Native lateral element mass and nodal gravity", links.ToImmutable(), []);
         }
         var building = new Building(nodes, frames.ToImmutable(), panels.ToImmutable(), input,
-            input == null ? links.ToImmutable() : default);
+            input == null ? links.ToImmutable() : default)
+        {
+            Diaphragms = [.. model.Points.Where(point => plan.Groups.ContainsKey(point.Id))
+                .GroupBy(point => plan.Groups[point.Id])
+                .Select(group => new RigidDiaphragm(group.Key, [.. group.Select(point => Node(point.Id))]))]
+        };
         SnapshotValidation.Validate(building, token).ThrowIfInvalid();
         return building;
     }

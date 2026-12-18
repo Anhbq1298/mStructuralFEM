@@ -245,5 +245,17 @@
     "requiredTests": ["AssignmentChecks", "BrowserParity", "NativeFiles", "Release build and full solution tests", "Both editor themes and keyboard traversal"],
     "acceptanceCriteria": "Reject unstable end sets. Pass the analytical tolerances in docs/Verification/Phase5.md and preserve previous document and solver baselines.",
     "knownLimitations": "Preview. General sections require centroid insertion. Imported preparations remain locked. Axial and torsional stiffness use full length. Loads remain nodal. DKT shear is estimated. Global mechanisms still require restraints. No surface stresses or pier resultants."
+  },
+  {
+    "id": "Platform-06",
+    "phase": 6,
+    "title": "Analysis cases, shell family and floor constraints",
+    "dependencies": ["Platform-05"],
+    "status": "complete",
+    "implemented": ["Typed IAnalysisCase execution for linear static, modal, story P-Delta and response spectrum", "CLI batch registry, SI joint loads and five signed-response combination methods", "MITC3 stiffness and centroid recovery", "One-way and equal-split two-way membrane self-weight transfer", "Sparse rigid diaphragm projection for stiffness, loads, mass, drift and residuals", "Physical editor shell and floor assignments with v2 persistence"],
+    "relatedFiles": ["src/Analysis/AnalysisCases/AnalysisCases.cs", "src/Analysis/AnalysisCases/CaseRegistry.cs", "src/Analysis/AnalysisCases/DiaphragmMap.cs", "src/Analysis/Elements/Mitc3.cs", "src/Core/Domain/FloorRules.cs", "benchmarks/Models/Phase6.cases.json", "tests/Verification/Phase6Checks.cs", "docs/Verification/Phase6.md"],
+    "requiredTests": ["Phase6Checks", "BrowserParity", "SessionChecks", "PhysicalChecks", "Release build and full solution tests", "Both editor themes and keyboard checks", "Publish CLI batch and 24-mode spectrum smoke tests"],
+    "acceptanceCriteria": "Pass analytical patches, strip convergence and thin limit, support balance, diaphragm kinematics, modal mass, frequency shift, combinations and v2 round trip. Preserve the existing browser comparisons and v1 document.",
+    "knownLimitations": "Preview. MITC3 has no drilling stiffness. Rectangular membrane self weight only on two opposite or four simple perimeter frames. Free in-plane diaphragm DOFs required. P-Delta uses fixed story mass. Combinations use signed static and P-Delta responses only. Case batches are separate JSON files. Compatibility overloads remain."
   }
 ]

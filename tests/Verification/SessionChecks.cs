@@ -135,12 +135,11 @@ public sealed class SessionChecks
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Finish { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public BuildingResult Solve(Building building, int modes, CancellationToken token = default,
-            bool storyPDelta = false, bool stability = false)
+        public BuildingResult Solve(Building building, AnalysisRequest request, CancellationToken token = default)
         {
             Started.SetResult();
             Finish.Task.WaitAsync(TimeSpan.FromSeconds(10), token).GetAwaiter().GetResult();
-            return new BuildingAnalysis().Solve(building, modes, token);
+            return new BuildingAnalysis().Solve(building, request, token);
         }
     }
 }

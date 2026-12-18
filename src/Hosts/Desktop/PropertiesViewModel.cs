@@ -197,12 +197,25 @@ internal sealed class PropertiesViewModel
                 break;
             case AreaObject area:
                 form.ShellSection(model, area is WallObject, area.Section);
+                form.Choose("Modeling", "Behavior", new[] { "Use section", "Membrane", "ShellThin", "ShellThick" }
+                    .Select(name => new Option(name, name)));
+                if (area is FloorObject floor)
+                {
+                    form.Field("Diaphragm", "Rigid group", floor.Diaphragm ?? "");
+                }
                 form.Field("Membrane", "Membrane scale", area.MembraneScale);
                 form.Field("Bending", "Bending scale", area.BendingScale);
-                form.build = () => [
-                    new AssignShellSection(area.Id, form.Get<ShellSectionId>("Section")),
-                    new AssignShellModifiers(area.Id, form.Get<double>("Membrane"), form.Get<double>("Bending"))
-                ];
+                form.build = () =>
+                {
+                    string behavior = form.Get<string>("Modeling");
+                    var group = area is FloorObject ? form.Get<string>("Diaphragm").Trim() : "";
+                    return [
+                        new AssignAreaBehavior(area.Id, form.Get<ShellSectionId>("Section"),
+                            behavior == "Use section" ? null : Enum.Parse<ShellModelingType>(behavior),
+                            group.Length == 0 ? null : group),
+                        new AssignShellModifiers(area.Id, form.Get<double>("Membrane"), form.Get<double>("Bending"))
+                    ];
+                };
                 break;
         }
         return form;

@@ -10,4 +10,8 @@ public record BuildingResult(double WeightN, double[] MassKg, double[] U, double
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStore Store { get; init; } = new([], []);
 }
-public record Study(Building Model, BuildingResult Result, bool StoryPDelta);
+public record DirectionPeak(string Direction, double ParticipatingPercent, double ShearN, double AppliedScale, double[] AbsoluteDisplacements, double[] SignedAtPositiveShear);
+public record Study(Building Model, BuildingResult Result, bool StoryPDelta)
+{
+    public DirectionPeak[]? SpectrumPeaks { get; init; }
+}

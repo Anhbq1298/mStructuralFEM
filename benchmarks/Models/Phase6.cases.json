@@ -1,0 +1,16 @@
+{
+  "Cases": [
+    { "Type": "LinearStatic", "Name": "Dead" },
+    { "Type": "LinearStatic", "Name": "Lateral", "Gravity": 0, "Loads": [{ "Node": 15, "Fx": 1000 }] },
+    { "Type": "Modal", "Name": "Modes", "Modes": 6 },
+    { "Type": "PDelta", "Name": "Sway", "Modes": 6, "Stability": "StorySway" },
+    { "Type": "ResponseSpectrum", "Name": "Spectrum", "Modes": 6, "Function": {
+      "Periods": [0, 1], "Acceleration": [1, 1], "Damping": 0.05, "Scale": 1, "Combination": "CQC"
+    }}
+  ],
+  "Combinations": [
+    { "Name": "Service", "Method": "LinearAdd", "Terms": [
+      { "Case": "Dead", "Factor": 1 }, { "Case": "Lateral", "Factor": 1 }
+    ]}
+  ]
+}

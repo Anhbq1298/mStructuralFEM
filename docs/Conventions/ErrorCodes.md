@@ -34,5 +34,8 @@ Each Diagnostic contains a stable code, severity, ObjectRef and message. Use the
 | MS1301 | Error | Document changed while validating the proposed edit. Review the current version and submit again. |
 | MS1501 | Error | Release set allows internal rigid motion. Review the two ends together. |
 | MS1502 | Error | Invalid spring, offset, insertion, output count or version for frame settings. |
+| MS1601 | Error | Review diaphragm names, joint restraints, elevations and rectangular membrane supports. |
+| MS1602 | Error | Review MITC3 material, thickness and bending stiffness. |
+| MS1603 | Error | Check case names, terms, nodal indices, active equations, mode counts and factors. |
 
 Errors block Read, Save and strict classification within their respective scopes. Warnings mark members for review and never alter stiffness, load or mass. A malformed or untrusted envelope raises InvalidDataException with MS1000 before model checks. Missing prerequisite data can prevent dependent checks. Cancellation raises OperationCanceledException. File system errors keep their original exception types.

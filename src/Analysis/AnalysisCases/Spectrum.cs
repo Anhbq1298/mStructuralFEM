@@ -2,11 +2,11 @@ using Structural.Analysis.Results;
 namespace Structural.Analysis.AnalysisCases;
 
 public record Spectrum(double[] Periods, double[] Acceleration, double Damping, double Scale, string Combination, double MinimumBaseShearN = 0);
-public record DirectionPeak(string Direction, double ParticipatingPercent, double ShearN, double AppliedScale, double[] AbsoluteDisplacements, double[] SignedAtPositiveShear);
 public static class ResponseSpectrum
 {
-    public static DirectionPeak[] Analyze(BuildingResult result, Spectrum input)
+    public static DirectionPeak[] Analyze(BuildingResult result, Spectrum input, CancellationToken token = default)
     {
+        token.ThrowIfCancellationRequested();
         if (input.Periods is not { Length: >= 2 } t || input.Acceleration is not { } a || a.Length != t.Length ||
         !a.All(v => double.IsFinite(v) && v >= 0) || !t.All(v => double.IsFinite(v) && v >= 0) || t.Zip(t.Skip(1), (x, y) => y <= x).Any(v => v) ||
         !(input.Damping > 0 && input.Damping < 1 && input.Scale > 0 && input.MinimumBaseShearN >= 0 && double.IsFinite(input.Scale + input.MinimumBaseShearN)) ||
@@ -49,6 +49,7 @@ public static class ResponseSpectrum
             var peaks = new double[result.U.Length]; var signed = new double[peaks.Length];
             for (int d = 0; d < peaks.Length; d++)
             {
+                token.ThrowIfCancellationRequested();
                 var values = modes.Select((m, i) => m.Shape[d] * factors[i]).ToArray();
                 peaks[d] = Math.Sqrt(Cov(values, values)) * multiplier;
                 signed[d] = shear == 0 ? 0 : Cov(values, actions) / shear * multiplier;

@@ -1,3 +1,4 @@
+using Structural.Analysis.AnalysisCases;
 using Structural.Application.Interop;
 using Structural.Application.Sessions;
 using Structural.Core.Diagnostics;
@@ -216,7 +217,7 @@ public sealed partial class Shell
         try
         {
             vm.Report = "Running building analysis...";
-            var study = await Task.Run(() => buildingStudy.Read(input, pd, 6, source.Token));
+            var study = await Task.Run(() => buildingStudy.Read(input, CaseFactory.Study(6, pd ? Tangent.StoryMass : Tangent.Elastic), source.Token));
             source.Token.ThrowIfCancellationRequested();
             var window = new BuildingWindow(study, Path.GetFileName(input)) { Owner = this };
             window.Show();

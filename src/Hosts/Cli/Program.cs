@@ -58,12 +58,28 @@ internal static class Program
                 foreach (var group in members.GroupBy(m => (m.Family, m.Role, m.Validation))) Console.WriteLine($"{group.Key} {group.Count()} objects, {group.Sum(m => m.Elements)} elements");
                 return 0;
             }
-            if (args.Length < 2) throw new ArgumentException("Usage: mStructural.Cli <project.mstruct | model.e2k | file.mstructural | --sample> <result.json | sample.mstruct> [--results] [--mass] [--stability] [--modes N] [--limit-pa value] [--spectrum file.json]");
+            if (args.Length < 2) throw new ArgumentException("Usage: mStructural.Cli <project.mstruct | model.e2k | file.mstructural | --sample> <result.json | sample.mstruct> [--cases batch.json] [--results] [--mass] [--stability] [--modes N] [--limit-pa value] [--spectrum file.json]");
             if (args[0] == "--sample" && args.Length == 2) { ProjectFile.Save(args[1], Structure.Sample); return 0; }
             if (Path.GetFullPath(args[0]).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase) || !args[1].EndsWith(".json", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Choose a separate .json output.");
             object export;
             if (args[0].EndsWith(".e2k", StringComparison.OrdinalIgnoreCase) || args[0].EndsWith(".mstructural", StringComparison.OrdinalIgnoreCase))
             {
+                if (args.Length == 4 && args[2] == "--cases")
+                {
+                    if (Path.GetFullPath(args[3]).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidDataException("Choose a separate batch output.");
+                    }
+                    var options = SnapshotEncoding.CreateOptions();
+                    options.WriteIndented = true;
+                    var batch = JsonSerializer.Deserialize<CaseBatch>(File.ReadAllBytes(args[3]), options)
+                        ?? throw new InvalidDataException("Missing case batch.");
+                    var runner = new CaseRegistry(new BuildingAnalysis());
+                    var results = runner.Run(BuildingStudy.Load(args[0]), batch);
+
+                    File.WriteAllText(args[1], JsonSerializer.Serialize(results, options));
+                    return 0;
+                }
                 bool namedResults = false;
                 string? spectrum = null; int count = 6; bool pd = false, stability = false; double? limit = null;
                 for (int i = 2; i < args.Length; i++)
@@ -81,10 +97,23 @@ internal static class Program
                         default: throw new ArgumentException("Invalid building option: " + args[i]);
                     }
                 }
-                var study = new BuildingStudy(new BuildingAnalysis()).Read(args[0], pd, count, stability: stability);
-                var building = study.Model;
-                if (spectrum != null && Path.GetFullPath(spectrum).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Choose a separate output file.");
-                var peaks = spectrum == null ? null : ResponseSpectrum.Analyze(study.Result, JsonSerializer.Deserialize<Spectrum>(File.ReadAllText(spectrum), new JsonSerializerOptions { RespectRequiredConstructorParameters = true, UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow }) ?? throw new InvalidDataException("Missing spectrum."));
+                var building = BuildingStudy.Load(args[0]);
+                var stiffness = pd ? Tangent.StoryMass : Tangent.Elastic;
+                var check = stability ? StabilityCheck.StorySway : StabilityCheck.None;
+                IAnalysisCase selected = CaseFactory.Study(count, stiffness, check);
+                if (spectrum != null)
+                {
+                    if (Path.GetFullPath(spectrum).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidDataException("Choose a separate output file.");
+                    }
+                    var function = JsonSerializer.Deserialize<Spectrum>(File.ReadAllText(spectrum), SnapshotEncoding.CreateOptions())
+                        ?? throw new InvalidDataException("Missing spectrum.");
+                    selected = new ResponseSpectrumCase("Spectrum", count, function, stiffness, check);
+                }
+                var response = selected.Execute(new BuildingAnalysis(), building, default);
+                var study = new Structural.Analysis.Results.Study(building, response.Response, pd);
+                var peaks = response.Peaks;
                 export = new { Units = "N, m, kg, rad, s, percent, Pa", study.StoryPDelta, building.Input?.SourceHash, building.Input?.DiagonalRatio, building.Nodes, Frames = building.Frames.Length, Triangles = building.Panels.Length, response = study.Result, SpectrumPeaks = peaks, LimitPa = limit, ElasticEndChecks = limit is double value ? ElasticScreen.Check(study, value) : null };
                 if (namedResults)
                 {

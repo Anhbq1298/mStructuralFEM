@@ -19,8 +19,21 @@ public record Frame(string Id, int I, int J, Elastic Material, double Width, dou
     public FrameAssignments? Assignments { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
+    public double FloorLoadNPerM { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool UsesGeneralSection { get; init; }
 }
-public record WallTriangle(string Id, int I, int J, int K, Elastic Material, double Thickness, double MembraneScale = 1, double Bending = 0, string Section = "");
+public record WallTriangle(string Id, int I, int J, int K, Elastic Material, double Thickness, double MembraneScale = 1, double Bending = 0, string Section = "")
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Thick { get; init; }
+}
 public record Building(ImmutableArray<FloorNode> Nodes, ImmutableArray<Frame> Frames, ImmutableArray<WallTriangle> Panels, AnalysisInput? Input = null,
- [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<PhysicalObject> Members = default);
+ [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<PhysicalObject> Members = default)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ImmutableArray<RigidDiaphragm> Diaphragms { get; init; } = [];
+}
+
+public sealed record RigidDiaphragm(string Name, ImmutableArray<int> Nodes);

@@ -252,6 +252,30 @@ public sealed partial class PhysicalEditor
             window.Close();
             return;
         }
+        if (initial.Areas.Length > 0)
+        {
+            explorer.Select(initial.Areas[0].Id);
+            await Idle();
+            var behavior = Fields.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<ComboBox>())
+                .Single(box => AutomationProperties.GetAutomationId(box) == "Property.Modeling");
+            behavior.SelectedIndex = 3;
+            Fields.Children.OfType<Button>().Single().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Idle();
+            if (!session.Document.Areas[0].Section.Value.EndsWith("-ShellThick", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("Shell assignment failed: " + Status.Text);
+            }
+            if (file.Contains("Shell"))
+            {
+                Objects.Focus();
+                await Idle();
+                UiTestHarness.CaptureWindow(this, file);
+                return;
+            }
+            Navigate(false);
+            await Idle();
+            await RunAnalysis();
+        }
         explorer.Select(initial.Frames.Last().Id);
         Objects.Focus();
         await Idle();

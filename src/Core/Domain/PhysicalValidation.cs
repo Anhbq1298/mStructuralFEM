@@ -74,7 +74,7 @@ public static class PhysicalValidation
             {
                 bag.Error("MS1201", location, "Invalid shell definition. Decks require membrane behavior.");
             }
-            if (section.Modeling is not (ShellModelingType.Membrane or ShellModelingType.ShellThin))
+            if (section.Modeling is not (ShellModelingType.Membrane or ShellModelingType.ShellThin or ShellModelingType.ShellThick))
             {
                 bag.Error("MS1203", location, $"Unsupported shell formulation {section.Modeling}.");
             }
@@ -168,13 +168,19 @@ public static class PhysicalValidation
                     {
                         bag.Error("MS1202", at, "Require a convex planar triangle or quad, horizontal for a floor or vertical for a wall.");
                     }
-                    if (area is FloorObject && section.Modeling == ShellModelingType.Membrane &&
-                        model.Imported?.Input == null && gravity?.SelfWeightMultiplier > 0 &&
-                        materials.TryGetValue(section.Material, out var material) && material.WeightDensity > 0)
-                    {
-                        bag.Error("MS1203", at, "Membrane floor gravity requires resolved supporting-frame load transfer.");
-                    }
                     break;
+            }
+        }
+        if (!model.Points.Any(p => p == null) && !model.Areas.Any(a => a == null) &&
+            !model.Frames.Any(f => f == null))
+        {
+            try
+            {
+                FloorRules.Validate(model, points, token);
+            }
+            catch (InvalidDataException error)
+            {
+                bag.Error("MS1601", document, error.Message);
             }
         }
         return bag.Result();

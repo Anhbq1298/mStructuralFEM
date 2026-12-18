@@ -47,7 +47,7 @@ Select a row or pick an object in the view. Filter by label, story or type. Drag
 5. Choose gravity only, gravity with six modes, or story-mass P-Delta with six modes. **Run** analyzes the current revision. **Results** opens a snapshot of that analysis. Editing or navigating history invalidates it. Use gravity only for a model without six independent mass directions.
 6. **Save as** writes the current version 2 document. E2K sources remain unchanged. Close and choose No at the discard prompt to return to the editor and save.
 
-Results are previews. Section definition authoring, general end-release combinations, automatic membrane floor transfer and arbitrary planar meshing are outside this editor's scope.
+Results are previews. General section definition authoring and arbitrary planar meshing are outside this editor's scope.
 
 ## Frame assignments and results preview
 
@@ -59,4 +59,24 @@ Offsets in metres locate the clear faces. The rigid factor from 0 to 1 excludes 
 dotnet run --project src/Hosts/Cli -c Release -- benchmarks/Models/ThreeStory.e2k preview.json --results
 ```
 
-Read Analysis for the usual output and Results for gravity stations and triangle centroid values. Group by Owner and retain Element for jumps at mesh joints. Distances are in metres from object I. P, V2 and V3 are N. T, M2 and M3 are N m. Shell forces and transverse shear are N/m and shell moments are N m/m. DKT shear is estimated by moment equilibrium. Membrane plate components are zero. No distributed member loads or surface stresses are included.
+Read Analysis for the usual output and Results for gravity stations and triangle centroid values. Group by Owner and retain Element for jumps at mesh joints. Distances are in metres from object I. P, V2 and V3 are N. T, M2 and M3 are N m. Shell forces and transverse shear are N/m and shell moments are N m/m. DKT shear is estimated by moment equilibrium. Membrane plate components are zero. Transferred floor loads contribute to station forces. Surface stresses remain unavailable.
+
+## Platform 06 preview
+
+Select a wall or slab in the physical editor. Choose Behavior to change its formulation. Applying a change creates or reuses a section with a suffix such as -ShellThick. Other members retain their sections. MITC3 includes transverse shear. ShellThin uses DKT. Decks require Membrane. The shell elements supply no drilling stiffness.
+
+For a floor, enter a unique Rigid group name per level or leave it blank. Matching floor names tie their corner nodes. PointObject.Diaphragm can also assign individual points by API. Use at least two distinct coplanar points with free UX, UY and RZ. The vertical motion and tilts remain independent. Prepared imports are locked.
+
+A rectangular membrane with self weight needs two opposite edge beams or all four edges framed. Each supported pair receives equal total load. The two-way option splits equally between directions regardless of aspect ratio. Use one centered unreleased frame per edge with default axes and no offsets. This preview transfers self weight only. Mass stays with the floor.
+
+### Run a case batch
+
+In the published preview directory run
+
+```powershell
+./Cli/mStructural.Cli.exe ThreeStory.e2k MyCases.json --cases Phase6.cases.json
+```
+
+Use the sample as a separate case file for this exact model. Case names must be unique. Use a zero-based mesh Node index for each joint load. Fx, Fy and Fz are in N and Mx, My and Mz in N m, all global. Gravity scales the input vertical loads in LinearStatic. Use 0 for a lateral-only load. PDelta uses fixed story mass geometric stiffness with the reference gravity and optional joint loads. StorySway estimates the elastic sway multiplier. Modal and ResponseSpectrum include gravity results for the underlying study. Read Peaks for the spectrum estimates.
+
+Combinations reference distinct LinearStatic or PDelta responses from the same batch. Each term has a signed Factor. Lower and Upper are componentwise bounds. LinearAdd returns the same signed sum twice. Envelope takes the smallest and largest terms. Range sums negative and positive contributions separately, including zero. AbsAdd and SRSS return symmetric bounds on absolute sum and root sum of squares. Bounds need not occur simultaneously. Combining responses does not solve a new geometric state. No nested combinations or signed superposition of modal or spectrum peaks.

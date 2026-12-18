@@ -33,7 +33,7 @@ For ordinary models the selected gravity pattern scales nodal self-weight. Eleme
 
 General sections use an equal-area square as a calculation reference. Scale both inertias, the torsion constant and both shear areas by requested property divided by reference property before applying frame modifiers. The reference square has side √A, inertia A²/12, shear area 5A/6 and J = A²(1/3 − 0.21(1 − 1/12)) following the existing kernel. No physical corner stress can be recovered from that square. The rectangular stress screen rejects General sections.
 
-Slab and deck kinds are metadata for uniform equivalent properties. Decks require membrane behavior. Thin shells use the existing DKT triangle. Unsupported thick and layered formulations, unresolved membrane floor gravity and unsupported mass-source modes return diagnostics. No automatic floor transfer, stabilization, rigid diaphragm or general polygon meshing is introduced.
+Slab and deck kinds describe equivalent properties. Decks require membrane behavior. Thin shells use DKT and thick shells use MITC3. See [Phase 6](Phase6.md) for rectangular floor transfer and rigid diaphragm support. Layered shells, unsupported load paths and unsupported mass-source modes return diagnostics.
 
 ## Verification
 
