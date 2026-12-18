@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+.ruff_cache/
+*.py[cod]
+*.mstructural.json
+dist/
+
+desktop/bin/
+desktop/obj/
+desktop/check/
+desktop-tests/bin/
+desktop-tests/obj/
+
+bin/
+obj/
+.vs/
+TestResults/

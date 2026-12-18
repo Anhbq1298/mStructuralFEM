@@ -1,0 +1,2 @@
+﻿# Verification
+Run dotnet test mStructural.sln -c Release. Check residual, support balance and response independently. See BenchmarkRegistry.md and ../../benchmarks/Reports. Capture both themes by setting MSTRUCT_CAPTURE to a PNG path (include Dark for dark mode) before launching the desktop process. This exercises projection, selection, property apply and undo on the sample and then exits. Unset for normal use.

@@ -1,0 +1,136 @@
+﻿[
+  {
+    "id": "P0",
+    "phase": 0,
+    "title": "Foundation",
+    "dependencies": [],
+    "status": "reviewed",
+    "relatedFiles": [
+      "docs"
+    ],
+    "requiredTests": [
+      "Review references and build layers"
+    ],
+    "acceptanceCriteria": "Review references and build layers",
+    "knownLimitations": "Some licenses unresolved, excluded from runtime"
+  },
+  {
+    "id": "P1",
+    "phase": 1,
+    "title": "Desktop",
+    "dependencies": [
+      "P0"
+    ],
+    "status": "partial",
+    "relatedFiles": [
+      "src/mStructural.Desktop"
+    ],
+    "requiredTests": [
+      "Edit, undo, save, reopen and solve in both themes"
+    ],
+    "acceptanceCriteria": "Edit, undo, save, reopen and solve in both themes",
+    "knownLimitations": "Multi-edit, system theme, search, migration and accessibility audit pending"
+  },
+  {
+    "id": "P2",
+    "phase": 2,
+    "title": "Linear static",
+    "dependencies": [
+      "P1"
+    ],
+    "status": "partial",
+    "relatedFiles": [
+      "src/mStructural.Solver"
+    ],
+    "requiredTests": [
+      "Verify truss, beam, torsion and portal equilibrium"
+    ],
+    "acceptanceCriteria": "Verify truss, beam, torsion and portal equilibrium",
+    "knownLimitations": "Only trusses implemented"
+  },
+  {
+    "id": "P3",
+    "phase": 3,
+    "title": "Buildings",
+    "dependencies": [
+      "P2"
+    ],
+    "status": "planned",
+    "relatedFiles": [
+      "src/mStructural.ETABS"
+    ],
+    "requiredTests": [
+      "Compare story reactions and mode shapes"
+    ],
+    "acceptanceCriteria": "Compare story reactions and mode shapes",
+    "knownLimitations": "Importer and modal pending"
+  },
+  {
+    "id": "P4",
+    "phase": 4,
+    "title": "Surfaces",
+    "dependencies": [
+      "P3"
+    ],
+    "status": "planned",
+    "relatedFiles": [
+      "src/mStructural.Meshing"
+    ],
+    "requiredTests": [
+      "Patch and convergence tests"
+    ],
+    "acceptanceCriteria": "Patch and convergence tests",
+    "knownLimitations": "Shell elements pending"
+  },
+  {
+    "id": "P5",
+    "phase": 5,
+    "title": "Advanced analysis",
+    "dependencies": [
+      "P4"
+    ],
+    "status": "planned",
+    "relatedFiles": [
+      "src/mStructural.Analysis"
+    ],
+    "requiredTests": [
+      "Euler buckling and P-Delta tests"
+    ],
+    "acceptanceCriteria": "Euler buckling and P-Delta tests",
+    "knownLimitations": "Geometric stiffness pending"
+  },
+  {
+    "id": "P6",
+    "phase": 6,
+    "title": "Design",
+    "dependencies": [
+      "P5"
+    ],
+    "status": "planned",
+    "relatedFiles": [
+      "src/mStructural.Design"
+    ],
+    "requiredTests": [
+      "Independent code examples"
+    ],
+    "acceptanceCriteria": "Independent code examples",
+    "knownLimitations": "No design codes"
+  },
+  {
+    "id": "P7",
+    "phase": 7,
+    "title": "Release",
+    "dependencies": [
+      "P6"
+    ],
+    "status": "planned",
+    "relatedFiles": [
+      "benchmarks"
+    ],
+    "requiredTests": [
+      "Full regression and clean installation"
+    ],
+    "acceptanceCriteria": "Full regression and clean installation",
+    "knownLimitations": "No installer"
+  }
+]

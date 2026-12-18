@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/mStructural.Model/mStructural.Model.csproj" />
+  </ItemGroup>
+</Project>

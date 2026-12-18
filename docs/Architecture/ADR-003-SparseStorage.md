@@ -1,0 +1,2 @@
+﻿# Symmetric sparse storage
+For small systems accumulate one triangle in row dictionaries, eliminate prescribed translations directly, then use sparse LDLᵀ in input order. Store fill in active rows. Reuse the factor only for unchanged stiffness and restraint maps. Reject pivots at or below 1e-12 of their original diagonal. This heuristic does not estimate condition number. Dense fill can be expensive. Profile ordering and compressed storage before large-building use.
