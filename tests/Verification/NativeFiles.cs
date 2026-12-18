@@ -1,4 +1,9 @@
-﻿using Structural;
+using Structural.Analysis.AnalysisCases;
+using Structural.Analysis.Elements;
+using Structural.Application.Interop;
+using Structural.Application.Queries;
+using Structural.Core.Domain;
+using Structural.Core.Numerics;
 using Xunit;
 public class NativeFiles
 {

@@ -1,6 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="../../src/mStructural.Persistence/mStructural.Persistence.csproj" />
-    <ProjectReference Include="../../src/mStructural.Solver/mStructural.Solver.csproj" />
-  </ItemGroup>
-</Project>

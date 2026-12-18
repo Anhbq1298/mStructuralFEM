@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Structural.Design.DesignCodes</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Analysis/Results/mStructural.Results.csproj" />
+    <ProjectReference Include="../../Core/Domain/mStructural.Model.csproj" />
+  </ItemGroup>
+</Project>

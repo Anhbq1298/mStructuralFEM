@@ -38,10 +38,10 @@ The local Light.png and Dark.png captures under local/Phase1 exercised bar modul
 - `AGENTS.md` — Route work to applicable skills and verification gates.
 - `CLAUDE.md` — Import the same router.
 - `tasks.json` — Record Platform-01 evidence and limitations.
-- `src/mStructural.Model/Conventions.cs` — Define normalized orientation tests.
-- `src/mStructural.Model/MemberCatalog.cs` — Apply the shared threshold only to frame verticality.
-- `src/mStructural.Solver/Elements.cs` — Choose the frame reference vector with the shared rule.
-- `src/mStructural.Desktop/Shell.cs` — Use typed edits and exercise keyboard focus and undo during capture.
+- `src/Core/Domain/Conventions.cs` — Define normalized orientation tests.
+- `src/Core/Domain/MemberCatalog.cs` — Apply the shared threshold only to frame verticality.
+- `src/Analysis/Elements/Elements.cs` — Choose the frame reference vector with the shared rule.
+- `src/Hosts/Desktop/Shell.cs` — Use typed edits and exercise keyboard focus and undo during capture.
 - `tests/Architecture/Architecture.csproj` — Reference both hosts and copy project declarations for graph checks.
 - `tests/Architecture/LayerRules.cs` — Check direct references, assembly boundaries, UI isolation and desktop dialog use.
 - `tests/Verification/BrowserParity.cs` — Receive the optional report path from the test host.
@@ -60,12 +60,12 @@ The local Light.png and Dark.png captures under local/Phase1 exercised bar modul
 - `docs/Conventions/Tolerances.md` — Specify geometry thresholds and error budgets.
 - `docs/Conventions/Units.md` — List SI quantities and supported conversions.
 - `docs/Verification/Phase1.md` — Record preview evidence and the file inventory.
-- `src/mStructural.Application/AGENTS.md` — Route Application work and specify project dependencies, invariants, entry points and focused tests.
-- `src/mStructural.Cli/AGENTS.md` — Route Cli work and specify project dependencies, invariants, entry points and focused tests.
-- `src/mStructural.Desktop/AGENTS.md` — Route Desktop work and specify project dependencies, invariants, entry points and focused tests.
-- `src/mStructural.Model/AGENTS.md` — Route Model work and specify project dependencies, invariants, entry points and focused tests.
-- `src/mStructural.Numerics/AGENTS.md` — Route Numerics work and specify project dependencies, invariants, entry points and focused tests.
-- `src/mStructural.Persistence/AGENTS.md` — Route Persistence work and specify project dependencies, invariants, entry points and focused tests.
-- `src/mStructural.Solver/AGENTS.md` — Route Solver work and specify project dependencies, invariants, entry points and focused tests.
+- `src/Application/AGENTS.md` — Route Application work and specify project dependencies, invariants, entry points and focused tests.
+- `src/Hosts/Cli/AGENTS.md` — Route Cli work and specify project dependencies, invariants, entry points and focused tests.
+- `src/Hosts/Desktop/AGENTS.md` — Route Desktop work and specify project dependencies, invariants, entry points and focused tests.
+- `src/Core/Domain/AGENTS.md` — Route Model work and specify project dependencies, invariants, entry points and focused tests.
+- `src/Core/Numerics/AGENTS.md` — Route Numerics work and specify project dependencies, invariants, entry points and focused tests.
+- `src/Application/Interop/AGENTS.md` — Route Persistence work and specify project dependencies, invariants, entry points and focused tests.
+- `src/Analysis/AnalysisCases/AGENTS.md` — Route Solver work and specify project dependencies, invariants, entry points and focused tests.
 - `tests/Verification/AGENTS.md` — Route Verification work and specify project dependencies, invariants, entry points and focused tests.
 - `tests/Architecture/AGENTS.md` — Route Architecture work and specify project dependencies, invariants, entry points and focused tests.

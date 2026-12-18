@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Structural.Analysis.AnalysisCases</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Domain/mStructural.Model.csproj" />
+    <ProjectReference Include="../../Core/Numerics/mStructural.Numerics.csproj" />
+    <ProjectReference Include="../Elements/mStructural.Elements.csproj" />
+    <ProjectReference Include="../Results/mStructural.Results.csproj" />
+    <ProjectReference Include="../../Core/Units/mStructural.Units.csproj" />
+  </ItemGroup>
+</Project>

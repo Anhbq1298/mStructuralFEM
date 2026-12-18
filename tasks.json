@@ -23,7 +23,7 @@
     ],
     "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Desktop"
+      "src/Hosts/Desktop"
     ],
     "requiredTests": [
       "Edit, undo, save, reopen and solve in both themes"
@@ -41,7 +41,7 @@
     ],
     "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Solver/Elements.cs"
+      "src/Analysis/Elements/Elements.cs"
     ],
     "requiredTests": [
       "Verify truss, beam, torsion and portal equilibrium"
@@ -59,8 +59,8 @@
     ],
     "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Persistence/NativeBuilding.cs",
-      "src/mStructural.Persistence/ReferenceMesh.cs",
+      "src/Application/Interop/NativeBuilding.cs",
+      "src/Application/Interop/ReferenceMesh.cs",
       "docs/Verification/NativeSnapshot.md"
     ],
     "requiredTests": [
@@ -79,7 +79,7 @@
     ],
     "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Solver/Elements.cs"
+      "src/Analysis/Elements/Elements.cs"
     ],
     "requiredTests": [
       "Patch and convergence tests"
@@ -97,7 +97,7 @@
     ],
     "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Solver/BuildingAnalysis.cs"
+      "src/Analysis/AnalysisCases/BuildingAnalysis.cs"
     ],
     "requiredTests": [
       "Euler buckling and P-Delta tests"
@@ -115,7 +115,7 @@
     ],
     "status": "partial",
     "relatedFiles": [
-      "src/mStructural.Application/BuildingStudy.cs"
+      "src/Application/Queries/BuildingStudy.cs"
     ],
     "requiredTests": [
       "Independent code examples"
@@ -151,8 +151,8 @@
     ],
     "status": "complete",
     "relatedFiles": [
-      "src/mStructural.Model/MemberCatalog.cs",
-      "src/mStructural.Desktop/MemberPanel.cs",
+      "src/Core/Domain/MemberCatalog.cs",
+      "src/Hosts/Desktop/MemberPanel.cs",
       "tests/Verification/MemberChecks.cs"
     ],
     "requiredTests": [
@@ -181,7 +181,7 @@
     "dependencies": ["P0-Workspace"],
     "status": "complete",
     "implemented": ["Native warning and API policies", "Direct and compiled layer tests", "Shared vertical sine threshold", "Frame axes and end-action sign checks", "Project routing and MADR decisions"],
-    "relatedFiles": ["Directory.Build.props", "tests/Architecture/LayerRules.cs", "src/mStructural.Model/Conventions.cs", "tests/Verification/Conventions/FrameConventions.cs", "docs/Architecture/INDEX.md"],
+    "relatedFiles": ["Directory.Build.props", "tests/Architecture/LayerRules.cs", "src/Core/Domain/Conventions.cs", "tests/Verification/Conventions/FrameConventions.cs", "docs/Architecture/INDEX.md"],
     "requiredTests": ["dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Compare both ThreeStory reports before and after", "Light and dark editor capture including keyboard traversal"],
     "acceptanceCriteria": "All 35 previous tests, 7 new convention cases and 8 architecture checks pass. ThreeStory linear and mass P-Delta reports remain byte-identical. Maximum axis error 8.23e-14, maximum absolute action or reaction error 9.10e-13 in SI.",
     "knownLimitations": "Preview only. Section signs are checked at ends with lumped gravity. No station recovery or shell output changes. Existing compact code remains outside the formatting scope. The test host reads MSTRUCT_REPORT at a single analyzer exception. Near-vertical asymmetric sections may rotate relative to earlier builds."
@@ -193,7 +193,7 @@
     "dependencies": ["Platform-01"],
     "status": "complete",
     "implemented": ["Immutable diagnostic results with object locations", "ObjectId, DocVersion and MemberId", "NativeBuilding.Validate and MemberCatalog.Inspect", "Cancellable validation and compatible read, save and classify wrappers"],
-    "relatedFiles": ["src/mStructural.Diagnostics/Diagnostics.cs", "src/mStructural.Model/MemberCatalog.cs", "src/mStructural.Persistence/NativeBuilding.cs", "docs/Conventions/ErrorCodes.md", "tests/Verification/DiagnosticChecks.cs"],
+    "relatedFiles": ["src/Core/Diagnostics/Diagnostics.cs", "src/Core/Domain/MemberCatalog.cs", "src/Application/Interop/NativeBuilding.cs", "docs/Conventions/ErrorCodes.md", "tests/Verification/DiagnosticChecks.cs"],
     "requiredTests": ["DiagnosticChecks", "MemberChecks", "NativeFiles", "LayerRules", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release"],
     "acceptanceCriteria": "Collect independent failures with object locations. Preserve status strings, reject invalid writes and match the fixed compact v1 envelope byte for byte.",
     "knownLimitations": "V1 locations use existing labels and stories. Stable physical IDs are not backfilled. Broken envelopes stop before semantic validation. Review warnings remain non-blocking. No new UI or solver behavior."
@@ -205,7 +205,7 @@
     "dependencies": ["Platform-02"],
     "status": "complete",
     "implemented": ["Immutable typed definitions and physical objects", "Geometry-derived frame roles and overrides", "Rectangle and General stiffness mapping", "Floor and wall triangle generation", "Preserved prepared topology and resolved inputs", "Version 2 read, write, direct conversion and version 1 migration"],
-    "relatedFiles": ["src/mStructural.Model/PhysicalModel.cs", "src/mStructural.Model/PhysicalValidation.cs", "src/mStructural.Persistence/Meshing.cs", "src/mStructural.Persistence/PhysicalDocument.cs", "src/mStructural.Persistence/PhysicalMigration.cs", "tests/Verification/PhysicalChecks.cs", "docs/Verification/PhysicalV2.md"],
+    "relatedFiles": ["src/Core/Domain/PhysicalModel.cs", "src/Core/Domain/PhysicalValidation.cs", "src/Analysis/Meshing/Meshing.cs", "src/Application/Interop/PhysicalDocument.cs", "src/Application/Interop/PhysicalMigration.cs", "tests/Verification/PhysicalChecks.cs", "docs/Verification/PhysicalV2.md"],
     "requiredTests": ["PhysicalChecks", "DiagnosticChecks", "NativeFiles", "BrowserParity", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Compare CLI results for linear and mass P-Delta on ThreeStory.e2k"],
     "acceptanceCriteria": "Preserve v1 bytes and v2 round trips. Match all ThreeStory reactions within 1e-6 absolute plus 1e-6 relative and all six periods within 1e-6 relative. Verify General section compliance independently.",
     "knownLimitations": "Preview. Ordinary meshing supports straight frames and convex planar triangular or quadrilateral floors and walls. Prepared topology is locked. General sections exclude rectangular corner stress. Thick and layered shells, unresolved membrane floor gravity and other mass modes are rejected. Version 1 cannot recover missing source names."
@@ -217,9 +217,21 @@
     "dependencies": ["Platform-03"],
     "status": "complete",
     "implemented": ["Registered immutable edit commands", "Atomic property submissions and undo/redo", "Revision-checked asynchronous results", "Physical editor and four view models", "Shared metadata property editor", "Ordered viewport drawing and explorer selection", "Automation IDs and opt-in UI harness"],
-    "relatedFiles": ["src/mStructural.Application/ModelCommands.cs", "src/mStructural.Application/Session.cs", "src/mStructural.Desktop/PhysicalEditor.xaml", "src/mStructural.Desktop/EditorViewModels.cs", "src/mStructural.Desktop/PropertiesViewModel.cs", "src/mStructural.Desktop/UiTestHarness.cs", "tests/Verification/SessionChecks.cs"],
+    "relatedFiles": ["src/Application/Commands/ModelCommands.cs", "src/Application/Session/Session.cs", "src/Hosts/Desktop/PhysicalEditor.xaml", "src/Hosts/Desktop/EditorViewModels.cs", "src/Hosts/Desktop/PropertiesViewModel.cs", "src/Hosts/Desktop/UiTestHarness.cs", "tests/Verification/SessionChecks.cs"],
     "requiredTests": ["SessionChecks", "PhysicalChecks", "LayerRules", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Light and dark editor, truss and static results captures with keyboard and picking checks"],
     "acceptanceCriteria": "Invalid and cancelled edits leave history intact. One property form creates one undo entry. Edits, navigation and superseded solves cannot publish stale results.",
     "knownLimitations": "Preview. The editor assigns existing definitions and supports paired I-end bending release only. External prepared topology is locked. No freehand geometry, section designer, release springs or arbitrary polygons. Focus checks cover selected routes at the available display DPI."
+  },
+  {
+    "id": "Platform-04.5",
+    "phase": 4.5,
+    "title": "Align the source tree, namespaces and solution layers",
+    "dependencies": ["Platform-04"],
+    "status": "complete",
+    "implemented": ["Hosts, Application, Design, Analysis and Core folders", "Separate viewport, unit, element, meshing, result and design assemblies", "Namespace, project path, solution folder and dependency rules"],
+    "relatedFiles": ["mStructural.sln", "docs/Architecture/ADR-006-SourceLayout.md", "tests/Architecture/LayerRules.cs", "scripts/publish-preview.ps1"],
+    "requiredTests": ["Release build", "dotnet test mStructural.sln -c Release", "Compare pre-move v1 bytes and v2 linear and mass results", "Launch both preview themes and verify publishing"],
+    "acceptanceCriteria": "Keep all previous checks passing and preserve numerical outputs and document compatibility after relocating the native sources.",
+    "knownLimitations": "C# consumers must update namespace imports and recompile. Hosts/Mcp is planned only. DesignCodes contains the existing preview screen."
   }
 ]

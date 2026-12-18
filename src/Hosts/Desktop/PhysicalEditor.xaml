@@ -1,0 +1,57 @@
+<Window x:Class="Structural.Hosts.Desktop.PhysicalEditor"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="mStructural   /   Physical model" Width="1260" Height="800" MinWidth="1010" MinHeight="600"
+ WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13"
+ Background="{DynamicResource ApplicationBackgroundBrush}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+ AutomationProperties.AutomationId="Physical.Editor">
+ <Window.Resources>
+  <Style x:Key="Heading" TargetType="TextBlock">
+   <Setter Property="FontSize" Value="11"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Opacity" Value="0.75"/>
+   <Setter Property="Margin" Value="0,0,0,12"/>
+  </Style>
+ </Window.Resources>
+ <Grid Margin="20,14,20,12">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+   <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+  </Grid.RowDefinitions>
+  <DockPanel Margin="0,0,0,12">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+    <Button x:Name="Stop" Content="Cancel" Click="StopClick" AutomationProperties.AutomationId="Analysis.Cancel" Visibility="Collapsed"/>
+    <StackPanel x:Name="AnalysisTools" Orientation="Horizontal"/>
+   </StackPanel>
+   <StackPanel>
+    <TextBlock x:Name="Heading" FontSize="22" FontWeight="SemiBold"/>
+    <TextBlock x:Name="Counts" Margin="0,4,0,0" Opacity=".76"/>
+   </StackPanel>
+  </DockPanel>
+  <WrapPanel x:Name="Tools" Grid.Row="1" Margin="0,0,0,10"/>
+  <Grid x:Name="Body" Grid.Row="2">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="217"/><ColumnDefinition Width="*"/><ColumnDefinition Width="316"/>
+   </Grid.ColumnDefinitions>
+   <DockPanel Margin="0,12,14,0">
+    <TextBlock Text="MODEL EXPLORER   /   FILTER" Style="{StaticResource Heading}" DockPanel.Dock="Top"/>
+    <TextBox x:Name="Filter" DockPanel.Dock="Top" Margin="0,0,0,8" ToolTip="Filter by label, type or story"
+        AutomationProperties.Name="Filter objects" AutomationProperties.AutomationId="Explorer.Filter"/>
+    <ListBox x:Name="Objects" DisplayMemberPath="Caption" AutomationProperties.AutomationId="Explorer.Objects"
+        ScrollViewer.HorizontalScrollBarVisibility="Disabled" BorderThickness="0"/>
+   </DockPanel>
+   <Border x:Name="Drawing" Grid.Column="1" CornerRadius="8" ClipToBounds="True" Margin="0,0,0,0"/>
+   <DockPanel Grid.Column="2" Margin="18,12,0,0">
+    <TextBlock Text="PROPERTIES" Style="{StaticResource Heading}" DockPanel.Dock="Top"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel x:Name="Fields" Margin="0,0,9,12" AutomationProperties.AutomationId="Editor.Properties"/>
+    </ScrollViewer>
+   </DockPanel>
+  </Grid>
+  <StackPanel Grid.Row="3" Margin="0,12,0,0">
+   <TextBlock x:Name="Summary" FontWeight="SemiBold" AutomationProperties.AutomationId="Results.Summary"/>
+   <TextBox x:Name="Status" IsReadOnly="True" BorderThickness="0" Background="Transparent" Margin="0,3,0,0"
+       MaxHeight="80" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.AutomationId="Editor.Status"/>
+  </StackPanel>
+ </Grid>
+</Window>

@@ -1,9 +1,11 @@
-﻿$ErrorActionPreference = 'Stop'
+param([string]$Destination = 'dist/NativePreview')
+
+$ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot)
 try {
-    $dest = Join-Path $PWD 'dist/NativePreview'
+    $dest = $Destination
     foreach ($name in 'Desktop','Cli') {
-        dotnet publish "src/mStructural.$name" -c Release --no-restore --no-self-contained -o "$dest/$name"
+        dotnet publish "src/Hosts/$name" -c Release --no-restore --no-self-contained -o "$dest/$name"
         if ($LASTEXITCODE) { throw "Publish failed for $name" }
     }
     Copy-Item benchmarks/Models/ThreeStory.e2k,benchmarks/Models/Spectrum.json,docs/UserManual/README.md,docs/Packages.md,benchmarks/Reports/Comparison*.md -Destination $dest

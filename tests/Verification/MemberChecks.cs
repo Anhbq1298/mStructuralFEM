@@ -1,4 +1,5 @@
-﻿using Structural;
+using Structural.Application.Interop;
+using Structural.Core.Domain;
 using Xunit;
 public class MemberChecks
 {

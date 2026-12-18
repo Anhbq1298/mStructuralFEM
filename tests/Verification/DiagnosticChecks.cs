@@ -1,4 +1,6 @@
-using Structural;
+using Structural.Application.Interop;
+using Structural.Core.Diagnostics;
+using Structural.Core.Domain;
 using Xunit;
 
 namespace Verification;

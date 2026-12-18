@@ -12,6 +12,21 @@ Use **Physical model → Edit demo** to try physical editing, **Edit file** for 
 
 [Physical models and v2 migration](docs/Verification/PhysicalV2.md) | [Native project guide](docs/UserManual/README.md) | [Conversion and verification](docs/Verification/NativeSnapshot.md) | [Architecture](docs/Architecture/INDEX.md) | [Roadmap](ROADMAP.md) | [Dependencies](docs/Packages.md)
 
+## Source folders
+
+Open [src](src) on disk or expand **src** in mStructural.sln. The [project map](docs/Architecture/INDEX.md) lists each assembly and its source folder.
+
+- [Hosts](src/Hosts) — desktop, viewport and CLI
+- [Application](src/Application) — commands, queries, session and interop
+- [Design](src/Design) — elastic screening
+- [Analysis](src/Analysis) — meshing, elements, analysis cases and results
+- [Core](src/Core) — domain, units, diagnostics and numerics
+
+```powershell
+dotnet run --project src/Hosts/Desktop -c Release
+dotnet run --project src/Hosts/Cli -c Release -- benchmarks/Models/ThreeStory.e2k example.json
+```
+
 ## Reference material
 
 The active desktop, CLI and solver projects live in `src/`. Keep `tests/` and `benchmarks/` together for verification. The native build and runtime have no dependency on the [local archive](archive/README.md).

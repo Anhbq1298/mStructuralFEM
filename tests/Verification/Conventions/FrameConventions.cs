@@ -1,4 +1,6 @@
-using Structural;
+using Structural.Analysis.AnalysisCases;
+using Structural.Analysis.Elements;
+using Structural.Core.Domain;
 using Xunit;
 using Xunit.Abstractions;
 

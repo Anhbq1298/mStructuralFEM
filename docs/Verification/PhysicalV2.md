@@ -6,11 +6,11 @@ From the solution root, choose a new migration destination. Both version 1 and v
 
 ```powershell
 New-Item -ItemType Directory -Force local | Out-Null
-dotnet run --project src/mStructural.Cli -c Release -- --convert-v2 benchmarks/Models/ThreeStory.e2k local/direct-v2.mstructural
-dotnet run --project src/mStructural.Cli -c Release -- --convert benchmarks/Models/ThreeStory.e2k local/source-v1.mstructural
-dotnet run --project src/mStructural.Cli -c Release -- --migrate local/source-v1.mstructural local/migrated-v2.mstructural
-dotnet run --project src/mStructural.Cli -c Release -- local/migrated-v2.mstructural local/linear.json
-dotnet run --project src/mStructural.Cli -c Release -- local/migrated-v2.mstructural local/mass.json --mass
+dotnet run --project src/Hosts/Cli -c Release -- --convert-v2 benchmarks/Models/ThreeStory.e2k local/direct-v2.mstructural
+dotnet run --project src/Hosts/Cli -c Release -- --convert benchmarks/Models/ThreeStory.e2k local/source-v1.mstructural
+dotnet run --project src/Hosts/Cli -c Release -- --migrate local/source-v1.mstructural local/migrated-v2.mstructural
+dotnet run --project src/Hosts/Cli -c Release -- local/migrated-v2.mstructural local/linear.json
+dotnet run --project src/Hosts/Cli -c Release -- local/migrated-v2.mstructural local/mass.json --mass
 ```
 
 The explicit --convert-v2 route preserves definition names in the supported N–mm text subset. The optional prepared manifest route consumes resolved input as before. --convert continues to write version 1. Migration verifies the original checksum, creates new object IDs once and refuses to overwrite either the source or an existing destination. Independent conversions generate distinct IDs. Subsequent saves retain the IDs. A version 1 model without material names uses synthetic names grouped by elastic properties. Unknown material kinds use Other. Unmapped elements become individual members. Review ambiguous geometry or conflicting section assignments before migrating.

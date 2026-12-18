@@ -5,8 +5,8 @@ NativeBuilding stores versioned JSON in m, N and kg. Structural objects, finite 
 ## Direct small-model route
 ```powershell
 New-Item -ItemType Directory -Force local | Out-Null
-dotnet run --project src/mStructural.Cli -c Release -- --convert benchmarks/Models/ThreeStory.e2k local/example.mstructural
-dotnet run --project src/mStructural.Cli -c Release -- local/example.mstructural local/example.json
+dotnet run --project src/Hosts/Cli -c Release -- --convert benchmarks/Models/ThreeStory.e2k local/example.mstructural
+dotnet run --project src/Hosts/Cli -c Release -- local/example.mstructural local/example.json
 ```
 
 ## Reference preparation
@@ -15,7 +15,7 @@ Only work with authorized local copies. The following optional migration command
 ```powershell
 New-Item -ItemType Directory -Force local | Out-Null
 archive/development/.venv/Scripts/python.exe -B archive/verification/ExportInputs.py
-dotnet run --project src/mStructural.Cli -c Release -- --convert 'archive/development/examples/TTS_NSS.$et' local/TTS_NSS.mstructural archive/verification/local/preparation.json
+dotnet run --project src/Hosts/Cli -c Release -- --convert 'archive/development/examples/TTS_NSS.$et' local/TTS_NSS.mstructural archive/verification/local/preparation.json
 ```
 
 Conversion verifies the source hash, links each physical assignment to original joints and mesh elements and reads material properties, sections and modifiers directly from the source. Unused records are retained for traceability. Stiffness assumes rectangular frames, the supported I-end moment releases, uniform in-plane and bending modifiers, no offsets or MPC and thin DKT or membrane behavior. The resolved gravity vector and mass projection replace individual pattern generation. Source records for other procedures, including iterative P-Delta, do not activate them.

@@ -1,4 +1,5 @@
-﻿using Structural;
+using Structural.Analysis.AnalysisCases;
+using Structural.Core.Domain;
 using Xunit;
 using Xunit.Abstractions;
 using System.Diagnostics;

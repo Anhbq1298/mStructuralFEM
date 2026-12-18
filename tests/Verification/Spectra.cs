@@ -1,5 +1,6 @@
-﻿using Xunit;
-using Structural;
+using Structural.Analysis.AnalysisCases;
+using Structural.Analysis.Results;
+using Xunit;
 public class Spectra
 {
     static BuildingResult Pair()

@@ -1,5 +1,11 @@
+using Structural.Analysis.AnalysisCases;
+using Structural.Analysis.Elements;
+using Structural.Application.Interop;
+using Structural.Application.Queries;
+using Structural.Core.Domain;
+using Structural.Core.Numerics;
+using Structural.Design.DesignCodes;
 using Xunit;
-using Structural;
 public class BuildingChecks
 {
     static readonly Elastic Concrete = new(30e9, .2, 24000);

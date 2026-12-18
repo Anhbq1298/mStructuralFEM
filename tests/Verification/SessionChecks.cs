@@ -1,4 +1,11 @@
-using Structural;
+using Structural.Analysis.AnalysisCases;
+using Structural.Analysis.Meshing;
+using Structural.Analysis.Results;
+using Structural.Application.Commands;
+using Structural.Application.Interop;
+using Structural.Application.Sessions;
+using Structural.Core.Diagnostics;
+using Structural.Core.Domain;
 using Xunit;
 
 namespace Verification;

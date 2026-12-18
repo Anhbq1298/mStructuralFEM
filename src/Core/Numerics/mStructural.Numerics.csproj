@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Structural.Core.Numerics</RootNamespace>
+  </PropertyGroup>
+</Project>

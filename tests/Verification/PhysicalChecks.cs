@@ -1,4 +1,13 @@
-using Structural;
+using Structural.Analysis.AnalysisCases;
+using Structural.Analysis.Elements;
+using Structural.Analysis.Meshing;
+using Structural.Analysis.Results;
+using Structural.Application.Interop;
+using Structural.Application.Queries;
+using Structural.Core.Diagnostics;
+using Structural.Core.Domain;
+using Structural.Core.Numerics;
+using Structural.Design.DesignCodes;
 using Xunit;
 using Xunit.Abstractions;
 

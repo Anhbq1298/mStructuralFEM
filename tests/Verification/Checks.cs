@@ -1,4 +1,8 @@
-﻿using Structural;
+using Structural.Analysis.AnalysisCases;
+using Structural.Application.Interop;
+using Structural.Application.Sessions;
+using Structural.Core.Domain;
+using Structural.Core.Numerics;
 using Xunit;
 public class Checks
 {
