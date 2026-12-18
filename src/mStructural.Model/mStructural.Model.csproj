@@ -1,3 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup />
+  <ItemGroup>
+    <ProjectReference Include="../mStructural.Diagnostics/mStructural.Diagnostics.csproj" />
+  </ItemGroup>
 </Project>

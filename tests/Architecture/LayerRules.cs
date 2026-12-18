@@ -12,7 +12,8 @@ public class LayerRules
     {
         var graph = new Dictionary<string, string[]>
         {
-            ["Model"] = [],
+            ["Diagnostics"] = [],
+            ["Model"] = ["Diagnostics"],
             ["Numerics"] = [],
             ["Persistence"] = ["Model"],
             ["Solver"] = ["Model", "Numerics"],
@@ -35,15 +36,16 @@ public class LayerRules
         }
     }
 
-    // The seven projects share one namespace. Check compiled references, including transitive API use.
+    // The production projects share one namespace. Check compiled references, including transitive API use.
     [Theory]
-    [InlineData("Model", "")]
+    [InlineData("Diagnostics", "")]
+    [InlineData("Model", "Diagnostics")]
     [InlineData("Numerics", "")]
-    [InlineData("Persistence", "Model")]
-    [InlineData("Solver", "Model Numerics")]
-    [InlineData("Application", "Model Numerics Persistence Solver")]
-    [InlineData("Cli", "Application Model Numerics Persistence Solver")]
-    [InlineData("Desktop", "Application Model Numerics Persistence Solver")]
+    [InlineData("Persistence", "Diagnostics Model")]
+    [InlineData("Solver", "Diagnostics Model Numerics")]
+    [InlineData("Application", "Diagnostics Model Numerics Persistence Solver")]
+    [InlineData("Cli", "Diagnostics Application Model Numerics Persistence Solver")]
+    [InlineData("Desktop", "Diagnostics Application Model Numerics Persistence Solver")]
     public void DependenciesPointDownward(string project, string allowed)
     {
         const string prefix = "mStructural.";

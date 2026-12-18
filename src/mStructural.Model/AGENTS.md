@@ -2,7 +2,7 @@
 
 Immutable structural data and geometry.
 
-- Allowed direct dependencies — None.
+- Allowed direct dependencies — Diagnostics.
 - Invariants — Use SI and stable source links. Keep computed roles out of v1 digests.
 - Entry points — Building, Structure, MemberCatalog, Conventions.
 - Focused check from repository root — `dotnet test mStructural.sln -c Release --filter FullyQualifiedName~MemberChecks`.

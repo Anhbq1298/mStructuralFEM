@@ -185,5 +185,17 @@
     "requiredTests": ["dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Compare both ThreeStory reports before and after", "Light and dark editor capture including keyboard traversal"],
     "acceptanceCriteria": "All 35 previous tests, 7 new convention cases and 8 architecture checks pass. ThreeStory linear and mass P-Delta reports remain byte-identical. Maximum axis error 8.23e-14, maximum absolute action or reaction error 9.10e-13 in SI.",
     "knownLimitations": "Preview only. Section signs are checked at ends with lumped gravity. No station recovery or shell output changes. Existing compact code remains outside the formatting scope. The test host reads MSTRUCT_REPORT at a single analyzer exception. Near-vertical asymmetric sections may rotate relative to earlier builds."
+  },
+  {
+    "id": "Platform-02",
+    "phase": 2,
+    "title": "Diagnostics and typed IDs",
+    "dependencies": ["Platform-01"],
+    "status": "complete",
+    "implemented": ["Immutable diagnostic results with object locations", "ObjectId, DocVersion and MemberId", "NativeBuilding.Validate and MemberCatalog.Inspect", "Cancellable validation and compatible read, save and classify wrappers"],
+    "relatedFiles": ["src/mStructural.Diagnostics/Diagnostics.cs", "src/mStructural.Model/MemberCatalog.cs", "src/mStructural.Persistence/NativeBuilding.cs", "docs/Conventions/ErrorCodes.md", "tests/Verification/DiagnosticChecks.cs"],
+    "requiredTests": ["DiagnosticChecks", "MemberChecks", "NativeFiles", "LayerRules", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release"],
+    "acceptanceCriteria": "Collect independent failures with object locations. Preserve status strings, reject invalid writes and match the fixed compact v1 envelope byte for byte.",
+    "knownLimitations": "V1 locations use existing labels and stories. Stable physical IDs are not backfilled. Broken envelopes stop before semantic validation. Review warnings remain non-blocking. No new UI or solver behavior."
   }
 ]
