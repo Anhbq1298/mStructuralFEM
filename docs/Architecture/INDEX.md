@@ -1,3 +1,11 @@
-﻿# Native data flow
-Desktop (WPF) → Application → Solver → Model + Numerics. Persistence references Model. CLI shares the solver and persistence. Only add further assemblies when they have tested responsibilities. The old .slnx retains separate build settings and external preparation. No legacy files are required at runtime.
-See ADR-001 through ADR-003, ../Packages.md and ../References.md.
+# Native data flow
+
+Desktop and Cli reference Application. Application references Solver and Persistence. Solver references Model and Numerics. Persistence references Model. Model and Numerics are independent leaves. All use the Structural namespace. See tests/Architecture for executable rules.
+
+- [ADR-001 Solver boundary](ADR-001-SolverBoundary.md)
+- [ADR-002 Unit system](ADR-002-UnitSystem.md)
+- [ADR-003 Sparse storage](ADR-003-SparseStorage.md)
+- [ADR-004 Physical and analytical models](ADR-004-PhysicalAnalytical.md)
+- [ADR-005 Commands](ADR-005-Commands.md)
+- [Units](../Conventions/Units.md), [axes](../Conventions/LocalAxes.md), [signs](../Conventions/SignConventions.md), [labels](../Conventions/Labels.md), [tolerances](../Conventions/Tolerances.md)
+- [Packages](../Packages.md) and [references](../References.md)

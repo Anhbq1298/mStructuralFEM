@@ -1,6 +1,18 @@
-# Symmetric sparse storage
-Accumulate a single triangle and use a left-looking LDL factor with elimination-tree reach and sparse factor columns. The active order is natural for small models and supplied by a validated permutation for prepared models. Reuse factors for gravity and modal solves. Reject pivots at or below 1e-12 of the original diagonal. This check cannot estimate conditioning.
+# ADR-003 Symmetric sparse storage
 
-Resolved projects declare a diagonal correction and the massless directions to which it applies. The reference profile uses 1e-12 times the larger of 1 and the diagonal. Other models have no automatic stabilization. The reported free-equation residual includes this correction, while the support resultant excludes the artificial forces. The small resulting gravity imbalance is reported separately.
+## Status
+Accepted.
 
-For story drift solve a reduced system on B K^-1 B^T using the elastic factor. This avoids assembling all pairwise couplings on entire floors. The dense modal projection remains bounded to 72 vectors.
+## Context
+Global systems exceed dense storage budgets. Gravity, drift and eigenvalue iterations reuse stiffness information.
+
+## Decision
+Accumulate one triangle and use left-looking sparse LDLᵀ with elimination-tree reach and sparse factor columns. Use natural order on small models or a validated supplied permutation. Reject pivots at or below 10⁻¹² of the original diagonal. Reuse factors for gravity and modal solves.
+
+Prepared inputs must declare any diagonal correction and affected massless directions. The reference profile uses 10⁻¹² times max(1, diagonal). Never add automatic stabilization.
+
+## Consequences
+The pivot check cannot estimate conditioning. The free residual includes the declared correction. Support resultants exclude artificial forces, so report the gravity imbalance separately. Reduce story drift using B K⁻¹ Bᵀ and the elastic factor. Bound the dense modal projection to 72 vectors.
+
+## Alternatives
+Dense global matrices and pairwise coupling across entire floors consume excessive memory. Hidden diagonal corrections mask mechanisms.

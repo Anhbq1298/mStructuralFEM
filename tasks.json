@@ -173,5 +173,17 @@
     "requiredTests": ["Release build", "dotnet test mStructural.sln -c Release", "Verify archived file hashes"],
     "acceptanceCriteria": "The native solution builds and runs all verification tests without root-level browser or legacy solver files.",
     "knownLimitations": "Recreating offline fixtures requires the local archive. Normal builds and publishing can recreate output folders."
+  },
+  {
+    "id": "Platform-01",
+    "phase": 1,
+    "title": "Guardrails and engineering conventions",
+    "dependencies": ["P0-Workspace"],
+    "status": "complete",
+    "implemented": ["Native warning and API policies", "Direct and compiled layer tests", "Shared vertical sine threshold", "Frame axes and end-action sign checks", "Project routing and MADR decisions"],
+    "relatedFiles": ["Directory.Build.props", "tests/Architecture/LayerRules.cs", "src/mStructural.Model/Conventions.cs", "tests/Verification/Conventions/FrameConventions.cs", "docs/Architecture/INDEX.md"],
+    "requiredTests": ["dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Compare both ThreeStory reports before and after", "Light and dark editor capture including keyboard traversal"],
+    "acceptanceCriteria": "All 35 previous tests, 7 new convention cases and 8 architecture checks pass. ThreeStory linear and mass P-Delta reports remain byte-identical. Maximum axis error 8.23e-14, maximum absolute action or reaction error 9.10e-13 in SI.",
+    "knownLimitations": "Preview only. Section signs are checked at ends with lumped gravity. No station recovery or shell output changes. Existing compact code remains outside the formatting scope. The test host reads MSTRUCT_REPORT at a single analyzer exception. Near-vertical asymmetric sections may rotate relative to earlier builds."
   }
 ]

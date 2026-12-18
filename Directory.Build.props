@@ -2,6 +2,16 @@
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'mStructural' and '$(MSBuildProjectName)' != 'DesktopTests'">
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'mStructural' and '$(MSBuildProjectName)' != 'DesktopTests'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Environment.txt"
+                     Condition="'$(MSBuildProjectName)' != 'mStructural.Desktop' and '$(MSBuildProjectName)' != 'mStructural.Cli'" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Dialogs.txt"
+                     Condition="'$(MSBuildProjectName)' != 'mStructural.Desktop'" />
+  </ItemGroup>
 </Project>

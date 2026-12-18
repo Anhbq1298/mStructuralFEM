@@ -11,13 +11,23 @@ public record MemberInfo(MemberFamily Family, MemberRole Role, string Label, str
 public static class MemberCatalog
 {
     // Angular tolerance is a classification convention, not a modeling constraint.
-    const double Tolerance = 1e-5;
     static string Direction(V3 v, bool normal)
     {
         double length = v.Length();
         if (!double.IsFinite(length) || length < 1e-12) return "Degenerate";
-        if (Math.Abs(v.Z) <= Tolerance * length) return normal ? "Vertical" : "Horizontal";
-        if (double.Hypot(v.X, v.Y) <= Tolerance * length) return normal ? "Horizontal" : "Vertical";
+        var tolerance = normal ? Conventions.PanelOrientationTolerance : Conventions.HorizontalSineTolerance;
+        if (Math.Abs(v.Z) <= tolerance * length)
+        {
+            return normal ? "Vertical" : "Horizontal";
+        }
+        if (normal && double.Hypot(v.X, v.Y) <= Conventions.PanelOrientationTolerance * length)
+        {
+            return "Horizontal";
+        }
+        if (!normal && Conventions.IsVertical(v * (1 / length)))
+        {
+            return "Vertical";
+        }
         return "Inclined";
     }
     public static ImmutableArray<MemberInfo> Classify(Building b)

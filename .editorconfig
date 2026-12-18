@@ -1,0 +1,8 @@
+root = true
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_preserve_single_line_statements = false
+csharp_preserve_single_line_blocks = false
+csharp_prefer_braces = true:suggestion
+dotnet_diagnostic.RS0030.severity = error

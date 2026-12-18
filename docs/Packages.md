@@ -1,5 +1,8 @@
 Package | License metadata | Use
 ---|---|---
+[Microsoft.CodeAnalysis.BannedApiAnalyzers/3.3.4](https://www.nuget.org/packages/Microsoft.CodeAnalysis.BannedApiAnalyzers/3.3.4) | MIT | build only
+[NetArchTest.Rules/1.3.2](https://www.nuget.org/packages/NetArchTest.Rules/1.3.2) | Not declared in package metadata | architecture tests
+[Mono.Cecil/0.11.3](https://www.nuget.org/packages/Mono.Cecil/0.11.3) | MIT URL | architecture tests
 [CommunityToolkit.Mvvm/8.4.2](https://www.nuget.org/packages/CommunityToolkit.Mvvm/8.4.2) | MIT | desktop
 [ControlzEx/7.0.3](https://www.nuget.org/packages/ControlzEx/7.0.3) | MIT | desktop
 [Dirkster.AvalonDock/4.74.1](https://www.nuget.org/packages/Dirkster.AvalonDock/4.74.1) | LICENSE | desktop

@@ -1,0 +1,3 @@
+T:System.Windows.MessageBox;Use a Desktop view for dialogs.
+T:System.Windows.Forms.MessageBox;Use a Desktop view for dialogs.
+T:Wpf.Ui.Controls.MessageBox;Use a Desktop view for dialogs.

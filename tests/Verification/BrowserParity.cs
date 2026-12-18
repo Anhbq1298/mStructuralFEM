@@ -91,6 +91,9 @@ public class BrowserParity
         report.AppendLine($"\nSix-mode cumulative participation is {r.Modes.Sum(m => m.Participation[0]):F4}% UX and {r.Modes.Sum(m => m.Participation[1]):F4}% UY. Do not assume six modes are sufficient for spectral demand.");
         Assert.InRange(peak, 0, .001);
         report.AppendLine($"\nMaximum period difference {periodError:G5} s. Maximum participation difference {peak:G5} percentage points.\n\nRegression thresholds are 1e-6 absolute plus 1e-6 relative for reactions in SI, 1e-6 relative for periods, MAC ≥ 0.999999 and 0.001 percentage points for participation. This comparison covers one synthetic model and six distinct modes. It does not validate full building exports, nonlinear response or design codes.");
-        if (Environment.GetEnvironmentVariable("MSTRUCT_REPORT") is string file) File.WriteAllText(pd ? Path.ChangeExtension(file, "mass.md") : file, report.ToString());
+        if (Verification.TestHost.ReportPath is string file)
+        {
+            File.WriteAllText(pd ? Path.ChangeExtension(file, "mass.md") : file, report.ToString());
+        }
     }
 }

@@ -9,8 +9,11 @@ public static class Elements
     // Sum independent strain energies. Axes are local rows, external DOFs are global.
     public static V3[] Axes(V3 span, double angle = 0)
     {
-        var x = span.Unit(); var up = Math.Abs(x.Z) < .99 ? new V3(0, 0, 1) : new V3(1, 0, 0);
-        var y = (up - x * up.Dot(x)).Unit(); var z = x.Cross(y); return [x, y * Math.Cos(angle) - z * (-Math.Sin(angle)), z * Math.Cos(angle) - y * Math.Sin(angle)];
+        var x = span.Unit();
+        var up = Conventions.IsVertical(x) ? new V3(1, 0, 0) : new V3(0, 0, 1);
+        var y = (up - x * up.Dot(x)).Unit();
+        var z = x.Cross(y);
+        return [x, y * Math.Cos(angle) - z * (-Math.Sin(angle)), z * Math.Cos(angle) - y * Math.Sin(angle)];
     }
     public static double[,] Beam(V3 span, Elastic m, double b, double h, FrameFactors? factors = null)
     {

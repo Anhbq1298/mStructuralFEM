@@ -1,4 +1,16 @@
-# SI contract
-Coordinates and displacements use m, areas m², forces N and modulus Pa. Global XYZ are right-handed with Z upward. Positive axial force means tension. True restraint flags mean zero displacement. UI parsing uses local culture, files use JSON numbers. Alternative display units require dimension-checked adapters and round-trip tests before exposure.
+# ADR-002 SI contract
 
-ETABS profile uses N and mm. Convert lengths by 1e-3, modulus by 1e6 and weight density by 1e9. Building DOFs use UX UY UZ RX RY RZ, rotations in radians. Export reactions in N and N m. Browser summary kN and kN m require multiplication by 1000.
+## Status
+Accepted.
+
+## Context
+Input profiles, comparison reports and desktop fields use different scales.
+
+## Decision
+Store SI values and convert at import and display boundaries according to [Units](../Conventions/Units.md). Use right-handed XYZ with Z up, tension positive, and zero displacement for true restraints. Building DOFs are UX, UY, UZ, RX, RY, RZ.
+
+## Consequences
+Numeric JSON is culture independent. Localized UI values need explicit units. Alternative display units require dimension-checked adapters and round-trip tests.
+
+## Alternatives
+Per-project solver units would propagate conversions into element kernels and reaction recovery.

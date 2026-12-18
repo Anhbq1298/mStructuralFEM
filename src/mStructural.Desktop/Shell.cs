@@ -117,17 +117,40 @@ public sealed class Shell : FluentWindow
     }
     async void Capture(string file)
     {
-        await Task.Delay(700); Projection(true); Select(work.Model.Bars[0]); await Task.Delay(120); Projection(false); Select(work.Model.Joints[^1]);
-        var input = fields.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<TextBox>()).Last();
-        input.Text = "-60000";
+        await Task.Delay(700);
+        Projection(true);
+        Select(work.Model.Bars[0]);
+        await Task.Delay(120);
+        var modulus = fields.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<TextBox>()).Last();
+        modulus.Text = "180000000000";
         fields.Children.OfType<System.Windows.Controls.Button>().Single().RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        if (work.Model.Bars[0].E != 180e9)
+        {
+            throw new InvalidOperationException("Bar edit failed.");
+        }
+        Edit(work.Undo);
+        Projection(false);
+        Select(work.Model.Joints[^1]);
+        await Dispatcher.InvokeAsync(() => fields.UpdateLayout(), System.Windows.Threading.DispatcherPriority.Loaded);
+        var input = fields.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<TextBox>()).Last();
+        var apply = fields.Children.OfType<System.Windows.Controls.Button>().Single();
+        if (!input.Focus() || !input.MoveFocus(new(FocusNavigationDirection.Next)) || !apply.IsKeyboardFocused
+            || !apply.MoveFocus(new(FocusNavigationDirection.Previous)) || !input.IsKeyboardFocused)
+        {
+            throw new InvalidOperationException("Keyboard traversal between Fz and Apply failed.");
+        }
+        input.Text = "-60000";
+        apply.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
         if (work.Model.Joints[^1].Fz != -60000) throw new InvalidOperationException("Apply failed");
         Edit(work.Undo);
         if (work.Model.Joints[^1].Fz != -120000) throw new InvalidOperationException("Undo failed");
-        await work.Run(default); ShowResult();
+        await work.Run(default);
+        ShowResult();
         await Task.Delay(500);
         var bmp = new RenderTargetBitmap((int)ActualWidth, (int)ActualHeight, 96, 96, PixelFormats.Pbgra32);
-        bmp.Render(this); var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(bmp));
+        bmp.Render(this);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(bmp));
         using (var stream = File.Create(file)) png.Save(stream);
         Close();
     }
@@ -245,22 +268,59 @@ public sealed class Shell : FluentWindow
         foreach (TreeViewItem branch in tree.Items) foreach (TreeViewItem child in branch.Items) if (Equals(child.Tag, obj) && !child.IsSelected) { child.IsSelected = true; return; }
         var m = work.Model;
         fields.Children.Add(new TextBlock { Text = obj is Joint j ? $"Joint   {j.Id}" : $"Bar   {((Bar)obj).Id}", FontWeight = FontWeights.SemiBold, Margin = new(0, 0, 0, 10) });
-        var inputs = new List<Func<object>>();
+        var inputs = new Dictionary<string, Func<object>>();
+        T Read<T>(string name) => (T)inputs[name]();
         foreach (var prop in obj.GetType().GetProperties())
         {
             var v = prop.GetValue(obj)!;
-            if (prop.Name == "Id") { inputs.Add(() => v); continue; }
-            var row = new DockPanel { Margin = new(0, 2, 0, 2) }; fields.Children.Add(row);
+            if (prop.Name == "Id")
+            {
+                continue;
+            }
+            var row = new DockPanel { Margin = new(0, 2, 0, 2) };
+            fields.Children.Add(row);
             var label = prop.Name switch { "X" or "Y" or "Z" => prop.Name + "  (m)", "Fx" or "Fy" or "Fz" => prop.Name + "  (N)", "Area" => "Area  (m²)", "E" => "E  (Pa)", "UX" or "UY" or "UZ" => "Lock " + prop.Name, _ => prop.Name };
             row.Children.Add(new TextBlock { Text = label, Width = 88, VerticalAlignment = VerticalAlignment.Center });
-            if (v is bool flag) { var c = new System.Windows.Controls.CheckBox { IsChecked = flag }; inputs.Add(() => c.IsChecked == true); row.Children.Add(c); }
-            else { var box = new TextBox { Text = v.ToString(), MinWidth = 75 }; inputs.Add(() => Convert.ChangeType(box.Text, prop.PropertyType)!); row.Children.Add(box); }
+            if (v is bool flag)
+            {
+                var check = new System.Windows.Controls.CheckBox { IsChecked = flag };
+                inputs.Add(prop.Name, () => check.IsChecked == true);
+                row.Children.Add(check);
+            }
+            else
+            {
+                var box = new TextBox { Text = v.ToString(), MinWidth = 75 };
+                inputs.Add(prop.Name, () => Convert.ChangeType(box.Text, prop.PropertyType)!);
+                row.Children.Add(box);
+            }
         }
         var apply = new System.Windows.Controls.Button { Content = "Apply changes", Margin = new(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch };
         fields.Children.Add(apply);
         apply.Click += (_, _) => Guard(() =>
         {
-            var a = Activator.CreateInstance(obj.GetType(), inputs.Select(read => read()).ToArray())!;
+            object a = obj switch
+            {
+                Joint point => point with
+                {
+                    X = Read<double>(nameof(Joint.X)),
+                    Y = Read<double>(nameof(Joint.Y)),
+                    Z = Read<double>(nameof(Joint.Z)),
+                    UX = Read<bool>(nameof(Joint.UX)),
+                    UY = Read<bool>(nameof(Joint.UY)),
+                    UZ = Read<bool>(nameof(Joint.UZ)),
+                    Fx = Read<double>(nameof(Joint.Fx)),
+                    Fy = Read<double>(nameof(Joint.Fy)),
+                    Fz = Read<double>(nameof(Joint.Fz))
+                },
+                Bar bar => bar with
+                {
+                    I = Read<int>(nameof(Bar.I)),
+                    J = Read<int>(nameof(Bar.J)),
+                    Area = Read<double>(nameof(Bar.Area)),
+                    E = Read<double>(nameof(Bar.E))
+                },
+                _ => throw new InvalidOperationException("Unsupported editor selection.")
+            };
             Edit(() => work.Edit(obj is Joint joint ? m with { Joints = m.Joints.Replace(joint, (Joint)a) } : m with { Bars = m.Bars.Replace((Bar)obj, (Bar)a) }));
             Select(a);
         });
