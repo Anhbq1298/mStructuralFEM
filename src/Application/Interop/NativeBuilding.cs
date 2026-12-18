@@ -22,6 +22,7 @@ public static partial class NativeBuilding
         {
             throw new InvalidDataException("MS1203 General sections and explicit role overrides require a physical version 2 document.");
         }
+        RequireVersionOneFrames(b);
         Validate(b, token).ThrowIfInvalid();
         if (!path.EndsWith(".mstructural", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Expected .mstructural destination.");
         WriteFile(path, JsonSerializer.SerializeToUtf8Bytes(new Document(1, "m-N-kg", b, Digest(b)), Options), token);
@@ -66,6 +67,14 @@ public static partial class NativeBuilding
         }
     }
 
+    internal static void RequireVersionOneFrames(Building b)
+    {
+        if (!b.Frames.IsDefault && b.Frames.Any(f => f?.Assignments != null))
+        {
+            throw new InvalidDataException("MS1502 Frame assignments require a physical v2 document.");
+        }
+    }
+
     private static Building DecodeVersionOne(byte[] bytes, CancellationToken token)
     {
         var document = JsonSerializer.Deserialize<Document>(bytes, Options);
@@ -78,6 +87,7 @@ public static partial class NativeBuilding
         {
             throw new InvalidDataException("MS1000 Model checksum mismatch.");
         }
+        RequireVersionOneFrames(document.Model);
         Validate(document.Model, token).ThrowIfInvalid();
         return document.Model;
     }

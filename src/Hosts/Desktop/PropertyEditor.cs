@@ -20,6 +20,15 @@ internal static class PropertyEditor
         panel.Children.Add(heading);
         foreach (var field in form.Fields)
         {
+            if (field.Key == "IP")
+            {
+                panel.Children.Add(new TextBlock
+                {
+                    Text = "Enter Fixed, 0 for free, or a positive spring stiffness in the units shown.",
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new(0, 10, 0, 6)
+                });
+            }
             var row = new DockPanel { Margin = new(0, 3, 0, 3) };
             var label = new TextBlock
             {

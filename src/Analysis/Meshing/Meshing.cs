@@ -65,7 +65,8 @@ public static class Meshing
             Link(owner.Id, frames.Count);
             frames.Add(new Frame(label, i, j, elastic, rectangle.Width, rectangle.Depth, rectangle.Factors, section.Id.Value)
             {
-                UsesGeneralSection = section is GeneralSection
+                UsesGeneralSection = section is GeneralSection,
+                Assignments = owner.Assignments
             });
             Lump(material, rectangle.Width * rectangle.Depth * (nodes[j].Position - nodes[i].Position).Length(), i, j);
         }

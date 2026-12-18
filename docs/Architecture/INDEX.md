@@ -30,6 +30,7 @@ Inside mStructural.Application, [commands](../../src/Application/Commands/ModelC
 - [ADR-003 Sparse storage](ADR-003-SparseStorage.md)
 - [ADR-004 Physical and analytical models](ADR-004-PhysicalAnalytical.md)
 - [ADR-005 Commands](ADR-005-Commands.md)
+- [ADR-007 Frame and shell results](ADR-007-ElementResults.md)
 - [Diagnostic codes](../Conventions/ErrorCodes.md)
 - [Units](../Conventions/Units.md), [axes](../Conventions/LocalAxes.md), [signs](../Conventions/SignConventions.md), [labels](../Conventions/Labels.md), [tolerances](../Conventions/Tolerances.md)
 - [Packages](../Packages.md) and [references](../References.md)

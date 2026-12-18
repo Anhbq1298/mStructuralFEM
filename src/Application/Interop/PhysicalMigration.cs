@@ -10,6 +10,7 @@ public static class PhysicalMigration
     public static PhysicalModel FromVersionOne(Building source, CancellationToken token = default)
     {
         NativeBuilding.Validate(source, token).ThrowIfInvalid();
+        NativeBuilding.RequireVersionOneFrames(source);
         var stories = source.Input?.Stories ?? [.. source.Nodes.GroupBy(n => n.Story)
             .Select(group => new Story(group.Key, group.Min(n => n.Position.Z))).OrderBy(s => s.Elevation)];
         var levels = stories.Select((story, index) => new StoryDefinition(new(story.Name), story.Elevation,

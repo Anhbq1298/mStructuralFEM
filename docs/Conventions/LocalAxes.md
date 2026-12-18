@@ -9,4 +9,4 @@ Global XYZ are right-handed with Z up. Frame axis 1 points from I to J. Project 
 
 Frame depth t3 runs along 2 and width t2 along 3. For a deeper than wide rectangle, I33 is major and I22 minor. As2 and As3 apply to shear in directions 2 and 3.
 
-For shell reporting, use the normalized cross product of j1→j2 and j1→j3 as axis 3. Project +Z into the plane for 2, using +Y on horizontal faces. Axis 1 is 2 × 3. Reversing corner order reverses the positive face. This reporting convention is prospective. The current triangle uses an edge basis internally.
+For shell reporting, use the normalized cross product of j1→j2 and j1→j3 as axis 3. Project +Z into the plane for 2, using +Y on horizontal faces. Axis 1 is 2 × 3. Reversing corner order reverses the positive face. The triangle rotates its internal edge-basis resultants into these reporting axes.

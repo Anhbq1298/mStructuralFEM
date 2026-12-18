@@ -10,6 +10,15 @@ namespace Structural.Analysis.AnalysisCases;
 public interface IBuildingSolver { BuildingResult Solve(Building building, int modes, CancellationToken token = default, bool storyPDelta = false, bool stability = false); }
 public sealed class BuildingAnalysis : IBuildingSolver
 {
+    private readonly ElementRegistry registry;
+
+    public BuildingAnalysis() : this(ElementRegistry.Default) { }
+
+    public BuildingAnalysis(ElementRegistry registry)
+    {
+        this.registry = registry ?? throw new ArgumentNullException(nameof(registry));
+    }
+
     public BuildingResult Solve(Building building, int modes, CancellationToken token = default, bool storyPDelta = false, bool stability = false)
     {
         token.ThrowIfCancellationRequested();
@@ -29,11 +38,15 @@ public sealed class BuildingAnalysis : IBuildingSolver
         var k = new Sparse(free);
         var parts = new List<(int[] ids, double[,] matrix)>();
         var weights = new double[nodes.Length];
-        void Add(int[] joints, double[,] element, double weight)
+        void Add(int[] joints, double[,] element, int width, double weight)
         {
             token.ThrowIfCancellationRequested();
             if (!double.IsFinite(weight)) throw new InvalidDataException("Invalid weight.");
-            int width = element.GetLength(0) / joints.Length;
+            int size = width * joints.Length;
+            if (element.GetLength(0) != size || element.GetLength(1) != size)
+            {
+                throw new InvalidDataException("Unexpected formulation matrix size.");
+            }
             var ids = joints.SelectMany(j => Enumerable.Range(6 * j, width)).ToArray();
             foreach (int j in joints) weights[j] += weight / joints.Length;
             parts.Add((ids, element));
@@ -47,12 +60,12 @@ public sealed class BuildingAnalysis : IBuildingSolver
         foreach (var f in building.Frames)
         {
             var span = Pos(f.J) - Pos(f.I);
-            Add([f.I, f.J], FrameElements.Beam(span, f.Material, f.Width, f.Depth, f.Factors), f.Material.WeightDensity * f.Width * f.Depth * span.Length());
+            Add([f.I, f.J], registry.Frame.Matrix(f, span), 6, f.Material.WeightDensity * f.Width * f.Depth * span.Length());
         }
         foreach (var p in building.Panels)
         {
             var a = Pos(p.J) - Pos(p.I); var b = Pos(p.K) - Pos(p.I);
-            Add([p.I, p.J, p.K], ThinShell.Matrix(a, b, p), a.Cross(b).Length() * .5 * p.Thickness * p.Material.WeightDensity);
+            Add([p.I, p.J, p.K], registry.For(p).Matrix(p, a, b), p.Bending == 0 ? 3 : 6, a.Cross(b).Length() * .5 * p.Thickness * p.Material.WeightDensity);
         }
         var mass = prepared?.Mass.ToArray() ?? weights.Select(w => w / SiUnits.StandardGravity).ToArray();
         var correction = new double[n];
@@ -188,12 +201,16 @@ public sealed class BuildingAnalysis : IBuildingSolver
         Mode[] results = modes == 0 ? [] : Eigen.Lowest(factor, diagonal, modes, token).Select(Recover).ToArray();
         var actions = building.Frames.Select((f, index) =>
         {
+            token.ThrowIfCancellationRequested();
             var (ids, element) = parts[index];
             var axes = FrameElements.Axes(Pos(f.J) - Pos(f.I), f.Factors?.Angle ?? 0); var local = new double[12];
             for (int i = 0; i < 12; i++) for (int j = 0; j < 12; j++) for (int d = 0; d < 3; d++)
                 local[i] += axes[i % 3][d] * element[i - i % 3 + d, j] * displacement[ids[j]];
             return new FrameAction(f.Id, local);
         }).ToArray();
-        return new(weights.Sum(), mass, displacement, reactions, total, residual, results, actions, stability ? Critical() : null);
+        return new(weights.Sum(), mass, displacement, reactions, total, residual, results, actions, stability ? Critical() : null)
+        {
+            Store = Recovery.Build(building, actions, displacement, registry, token)
+        };
     }
 }

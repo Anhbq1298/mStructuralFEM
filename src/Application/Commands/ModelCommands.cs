@@ -129,8 +129,26 @@ public sealed record AssignSection(ObjectId Member, FrameSectionId Section) : Fr
 public sealed record AssignReleases(ObjectId Member, bool ReleaseI) : FrameAssignment(Member)
 {
     public override string Name => nameof(AssignReleases);
-    protected override FrameObject Update(FrameObject frame) =>
-        frame with { Factors = (frame.Factors ?? new FrameFactors()) with { ReleaseI = ReleaseI } };
+    protected override FrameObject Update(FrameObject frame)
+    {
+        if (frame.Assignments is not { } settings)
+        {
+            return frame with { Factors = (frame.Factors ?? new FrameFactors()) with { ReleaseI = ReleaseI } };
+        }
+        double? stiffness = ReleaseI ? 0 : null;
+        var end = settings.Releases.I with { M2 = stiffness, M3 = stiffness };
+        return frame with { Assignments = settings with { Releases = settings.Releases with { I = end } } };
+    }
+}
+
+public sealed record AssignFrameSettings(ObjectId Member, FrameAssignments Settings) : FrameAssignment(Member)
+{
+    public override string Name => nameof(AssignFrameSettings);
+    protected override FrameObject Update(FrameObject frame) => frame with
+    {
+        Factors = frame.Factors is { } f ? f with { ReleaseI = false } : null,
+        Assignments = Settings == new FrameAssignments() ? null : Settings
+    };
 }
 
 public sealed record AssignModifiers(ObjectId Member, FrameFactors Factors) : FrameAssignment(Member)

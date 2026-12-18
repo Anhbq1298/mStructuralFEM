@@ -118,6 +118,40 @@ internal sealed class PropertiesViewModel
     private Restraint Locks() => Directions.Where(d => Get<bool>(d.ToString()))
         .Aggregate(Restraint.Free, (mask, direction) => mask | direction);
 
+    private void FrameSettings(FrameAssignments settings)
+    {
+        string[] labels = ["Bottom left", "Bottom center", "Bottom right", "Middle left", "Middle center",
+            "Middle right", "Top left", "Top center", "Top right", "Centroid", "Shear center"];
+        Choose("Cardinal", "Insertion", labels.Select((name, i) => new Option($"{i + 1} {name}", i + 1)), settings.CardinalPoint);
+        Field("OffsetI", "Offset I (m)", settings.Offsets.I);
+        Field("OffsetJ", "Offset J (m)", settings.Offsets.J);
+        Field("Rigid", "Rigid factor", settings.Offsets.RigidZoneFactor);
+        Field("Stations", "Stations", settings.Stations?.Count ?? 2);
+        void End(string end, EndFixity fixity)
+        {
+            string[] components = ["P", "V2", "V3", "T", "M2", "M3"];
+            var values = fixity.Components();
+            for (int i = 0; i < components.Length; i++)
+            {
+                string unit = i < 3 ? "N/m" : "Nm/rad";
+                Field(end + components[i], $"{end} {components[i]} ({unit})", values[i]?.ToString(CultureInfo.CurrentCulture) ?? "Fixed");
+            }
+        }
+        End("I", settings.Releases.I);
+        End("J", settings.Releases.J);
+    }
+
+    private FrameAssignments ReadSettings()
+    {
+        double? Spring(string key) => string.Equals(Get<string>(key).Trim(), "Fixed", StringComparison.OrdinalIgnoreCase)
+            ? null : Get<double>(key);
+        EndFixity End(string key) => new(Spring(key + "P"), Spring(key + "V2"), Spring(key + "V3"),
+            Spring(key + "T"), Spring(key + "M2"), Spring(key + "M3"));
+        int count = Get<int>("Stations");
+        return new(new(End("I"), End("J")), new(Get<double>("OffsetI"), Get<double>("OffsetJ"), Get<double>("Rigid")),
+            Get<int>("Cardinal"), count == 2 ? null : new OutputStations(count));
+    }
+
     private void FrameSection(PhysicalModel model, FrameSectionId? current = null) =>
         Choose("Section", "Frame section", model.Definitions.FrameSections.Select(s => new Option(s.Id.Value, s.Id)), current);
 
@@ -139,7 +173,7 @@ internal sealed class PropertiesViewModel
                 var f = frame.Factors ?? new FrameFactors();
                 form.Choose("Role", "Design role", new[] { "Automatic", "Beam", "Column", "Brace", "Null" }
                     .Select(name => new Option(name, name)), frame.RoleOverride?.ToString() ?? "Automatic");
-                form.Field("ReleaseI", "Release I · M2/M3", f.ReleaseI);
+                form.FrameSettings(frame.Assignments ?? new(f.ReleaseI ? EndReleases.PinnedI : default));
                 form.Field("Angle", "Axis angle (rad)", f.Angle);
                 form.Field("Axial", "Axial A", f.Axial);
                 form.Field("ShearY", "Shear As2", f.ShearY);
@@ -155,7 +189,7 @@ internal sealed class PropertiesViewModel
                         form.Get<double>("ShearZ"), form.Get<double>("Angle"));
                     return [
                         new AssignSection(frame.Id, form.Get<FrameSectionId>("Section")),
-                        new AssignReleases(frame.Id, form.Get<bool>("ReleaseI")),
+                        new AssignFrameSettings(frame.Id, form.ReadSettings()),
                         new AssignModifiers(frame.Id, factors),
                         new AssignRole(frame.Id, role == "Automatic" ? null : Enum.Parse<FrameRole>(role))
                     ];

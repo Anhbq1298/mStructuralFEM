@@ -43,7 +43,7 @@
    <Border x:Name="Drawing" Grid.Column="1" CornerRadius="8" ClipToBounds="True" Margin="0,0,0,0"/>
    <DockPanel Grid.Column="2" Margin="18,12,0,0">
     <TextBlock Text="PROPERTIES" Style="{StaticResource Heading}" DockPanel.Dock="Top"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer x:Name="PropertyScroll" VerticalScrollBarVisibility="Auto">
      <StackPanel x:Name="Fields" Margin="0,0,9,12" AutomationProperties.AutomationId="Editor.Properties"/>
     </ScrollViewer>
    </DockPanel>

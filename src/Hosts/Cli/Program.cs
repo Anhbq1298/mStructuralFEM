@@ -58,12 +58,13 @@ internal static class Program
                 foreach (var group in members.GroupBy(m => (m.Family, m.Role, m.Validation))) Console.WriteLine($"{group.Key} {group.Count()} objects, {group.Sum(m => m.Elements)} elements");
                 return 0;
             }
-            if (args.Length < 2) throw new ArgumentException("Usage: mStructural.Cli <project.mstruct | model.e2k | file.mstructural | --sample> <result.json | sample.mstruct> [--mass] [--stability] [--modes N] [--limit-pa value] [--spectrum file.json]");
+            if (args.Length < 2) throw new ArgumentException("Usage: mStructural.Cli <project.mstruct | model.e2k | file.mstructural | --sample> <result.json | sample.mstruct> [--results] [--mass] [--stability] [--modes N] [--limit-pa value] [--spectrum file.json]");
             if (args[0] == "--sample" && args.Length == 2) { ProjectFile.Save(args[1], Structure.Sample); return 0; }
             if (Path.GetFullPath(args[0]).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase) || !args[1].EndsWith(".json", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Choose a separate .json output.");
             object export;
             if (args[0].EndsWith(".e2k", StringComparison.OrdinalIgnoreCase) || args[0].EndsWith(".mstructural", StringComparison.OrdinalIgnoreCase))
             {
+                bool namedResults = false;
                 string? spectrum = null; int count = 6; bool pd = false, stability = false; double? limit = null;
                 for (int i = 2; i < args.Length; i++)
                 {
@@ -71,6 +72,9 @@ internal static class Program
                     {
                         case "--spectrum" when i + 1 < args.Length: spectrum = args[++i]; break;
                         case "--stability": stability = true; break;
+                        case "--results":
+                            namedResults = true;
+                            break;
                         case "--mass": pd = true; break;
                         case "--modes" when i + 1 < args.Length: count = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
                         case "--limit-pa" when i + 1 < args.Length: limit = double.Parse(args[++i], CultureInfo.InvariantCulture); break;
@@ -82,6 +86,10 @@ internal static class Program
                 if (spectrum != null && Path.GetFullPath(spectrum).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Choose a separate output file.");
                 var peaks = spectrum == null ? null : ResponseSpectrum.Analyze(study.Result, JsonSerializer.Deserialize<Spectrum>(File.ReadAllText(spectrum), new JsonSerializerOptions { RespectRequiredConstructorParameters = true, UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow }) ?? throw new InvalidDataException("Missing spectrum."));
                 export = new { Units = "N, m, kg, rad, s, percent, Pa", study.StoryPDelta, building.Input?.SourceHash, building.Input?.DiagonalRatio, building.Nodes, Frames = building.Frames.Length, Triangles = building.Panels.Length, response = study.Result, SpectrumPeaks = peaks, LimitPa = limit, ElasticEndChecks = limit is double value ? ElasticScreen.Check(study, value) : null };
+                if (namedResults)
+                {
+                    export = new { Analysis = export, Results = study.Result.Store };
+                }
             }
             else
             {

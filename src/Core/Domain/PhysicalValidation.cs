@@ -137,6 +137,18 @@ public static class PhysicalValidation
                     {
                         bag.Error("MS1202", at, "Invalid frame endpoints, section or role.");
                     }
+                    else if (frame.Assignments is { } assignment)
+                    {
+                        var error = assignment.Error((end.Position - start.Position).Length(), frames[frame.Section] is GeneralSection);
+                        if (model.Imported != null || frame.Factors?.ReleaseI == true)
+                        {
+                            error = "MS1502 Cannot combine assignments with locked topology or legacy releases.";
+                        }
+                        if (error != null)
+                        {
+                            bag.Error(error[..6], at, error[7..]);
+                        }
+                    }
                     if (frame.Factors is { } f && (!double.IsFinite(f.Angle) || !Positive(f.Axial) ||
                         !Positive(f.Torsion) || !Positive(f.Iy) || !Positive(f.Iz) || !Positive(f.ShearY) || !Positive(f.ShearZ)))
                     {

@@ -203,6 +203,18 @@ public sealed partial class PhysicalEditor
         {
             throw new InvalidOperationException("Editor keyboard traversal failed.");
         }
+        Field("IP").Text = "0";
+        Field("JP").Text = "0";
+        apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Idle();
+        if (Dirty || !Status.Text.Contains("MS1501"))
+        {
+            throw new InvalidOperationException("Unstable releases were not rejected: " + Status.Text);
+        }
+        Field("IP").Text = "Fixed";
+        Field("JP").Text = "Fixed";
+        Field("JM2").Text = "3000";
+        Field("Stations").Text = "5";
         last.Text = "-1";
         apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Idle();
@@ -213,7 +225,8 @@ public sealed partial class PhysicalEditor
         last.Text = 0.8.ToString(System.Globalization.CultureInfo.CurrentCulture);
         apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Idle();
-        if (session.Document.Frames.First().Factors?.Iz != 0.8)
+        if (session.Document.Frames.First().Factors?.Iz != 0.8 ||
+            session.Document.Frames.First().Assignments is not { Stations.Count: 5, Releases.J.M2: 3000 })
         {
             throw new InvalidOperationException("Modifier edit failed: " + Status.Text);
         }

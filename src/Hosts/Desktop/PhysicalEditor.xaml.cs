@@ -248,6 +248,7 @@ public sealed partial class PhysicalEditor : Window
     private void ShowForm(PropertiesViewModel form)
     {
         PropertyEditor.Render(Fields, form, () => Guard(() => _ = Commit(form.Commands())));
+        PropertyScroll.ScrollToTop();
         Fields.IsEnabled = !locked;
     }
 

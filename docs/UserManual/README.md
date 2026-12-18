@@ -42,9 +42,21 @@ Select a row or pick an object in the view. Filter by label, story or type. Drag
 
 1. Choose **Point**, give it a unique label on its story, enter global X, Y and Z in meters, set any translation and rotation locks and apply. The story does not set the Z coordinate.
 2. Choose **Frame** and pick I and J in order. For **Floor** or **Wall**, pick three or four corners around the perimeter. You can also select the point labels and stories from the property fields. Leave L at Triangle for a three-corner area. Choose the object story and a compatible section, enter a label and apply. Esc returns to selection. The chosen model must already define the required section family.
-3. Select a frame to edit its section, design role, local angle in radians, stiffness multipliers or paired M2/M3 release at I. Select an area to assign a shell section and uniform membrane and bending modifiers. A membrane has no bending stiffness. Apply validates the whole submission. Changing selection discards unapplied values.
+3. Select a frame to edit its section, design role, local angle in radians, stiffness multipliers or frame assignments described below. Select an area to assign a shell section and uniform membrane and bending modifiers. A membrane has no bending stiffness. Apply validates the whole submission. Changing selection discards unapplied values.
 4. Use **Undo** or **Redo** for a whole applied edit. Ctrl+Z and Ctrl+Y operate on document history outside text fields. Delete incident objects before deleting a connected point. A failed submission leaves the document, history and existing results intact.
 5. Choose gravity only, gravity with six modes, or story-mass P-Delta with six modes. **Run** analyzes the current revision. **Results** opens a snapshot of that analysis. Editing or navigating history invalidates it. Use gravity only for a model without six independent mass directions.
 6. **Save as** writes the current version 2 document. E2K sources remain unchanged. Close and choose No at the discard prompt to return to the editor and save.
 
 Results are previews. Section definition authoring, general end-release combinations, automatic membrane floor transfer and arbitrary planar meshing are outside this editor's scope.
+
+## Frame assignments and results preview
+
+Open Physical model > Edit demo and select a frame. Use Fixed for a tied component, 0 for free, or a positive stiffness in N/m or N m/rad. I and J refer to drawing order. Review both ends together. A free joint degree of freedom still needs structural support. Apply commits one undo step. Save as a physical v2 document.
+
+Offsets in metres locate the clear faces. The rigid factor from 0 to 1 excludes that fraction of the offsets from bending and shear deformation. For rectangles, insertion points run across each row from bottom left (1) through top right (9), with local 2 up and local 3 right. Centroid (10) and shear center (11) coincide. General sections accept 10 only. Stations range from 2 to 10001 and include both clear faces.
+
+```powershell
+dotnet run --project src/Hosts/Cli -c Release -- benchmarks/Models/ThreeStory.e2k preview.json --results
+```
+
+Read Analysis for the usual output and Results for gravity stations and triangle centroid values. Group by Owner and retain Element for jumps at mesh joints. Distances are in metres from object I. P, V2 and V3 are N. T, M2 and M3 are N m. Shell forces and transverse shear are N/m and shell moments are N m/m. DKT shear is estimated by moment equilibrium. Membrane plate components are zero. No distributed member loads or surface stresses are included.

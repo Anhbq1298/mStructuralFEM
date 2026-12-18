@@ -75,6 +75,9 @@ public sealed record FrameObject(ObjectId Id, string Label, StoryId Story, Objec
     FrameSectionId Section, FrameRole? RoleOverride = null, FrameFactors? Factors = null)
     : LineObject(Id, Label, Story, I, J)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FrameAssignments? Assignments { get; init; }
+
     public FrameRole Role(IReadOnlyDictionary<ObjectId, PointObject> points)
     {
         if (!points.TryGetValue(I, out var start) || !points.TryGetValue(J, out var end))

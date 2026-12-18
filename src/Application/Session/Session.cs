@@ -22,6 +22,7 @@ public sealed class CommandRegistry
         Register<DrawFrame>();
         Register<AssignSection>();
         Register<AssignReleases>();
+        Register<AssignFrameSettings>();
         Register<AssignModifiers>();
         Register<AssignRole>();
         Register<DrawFloor>();

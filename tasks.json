@@ -233,5 +233,17 @@
     "requiredTests": ["Release build", "dotnet test mStructural.sln -c Release", "Compare pre-move v1 bytes and v2 linear and mass results", "Launch both preview themes and verify publishing"],
     "acceptanceCriteria": "Keep all previous checks passing and preserve numerical outputs and document compatibility after relocating the native sources.",
     "knownLimitations": "C# consumers must update namespace imports and recompile. Hosts/Mcp is planned only. DesignCodes contains the existing preview screen."
+  },
+  {
+    "id": "Platform-05",
+    "phase": 5,
+    "title": "Frame assignments and element plugins",
+    "dependencies": ["Platform-04.5"],
+    "status": "complete",
+    "implemented": ["Injectable frame, T3 and DKT registry", "Two-end releases, springs, offsets, rigid factor, cardinal insertion and stations", "Physical editor and v2 persistence", "Object station and shell result store with optional CLI export"],
+    "relatedFiles": ["src/Core/Domain/FrameAssignments.cs", "src/Analysis/Elements/Formulations.cs", "src/Analysis/Elements/AssignedFrame.cs", "src/Analysis/AnalysisCases/Recovery.cs", "src/Analysis/Results/ResultStore.cs", "docs/Verification/Phase5.md"],
+    "requiredTests": ["AssignmentChecks", "BrowserParity", "NativeFiles", "Release build and full solution tests", "Both editor themes and keyboard traversal"],
+    "acceptanceCriteria": "Reject unstable end sets. Pass the analytical tolerances in docs/Verification/Phase5.md and preserve previous document and solver baselines.",
+    "knownLimitations": "Preview. General sections require centroid insertion. Imported preparations remain locked. Axial and torsional stiffness use full length. Loads remain nodal. DKT shear is estimated. Global mechanisms still require restraints. No surface stresses or pier resultants."
   }
 ]
