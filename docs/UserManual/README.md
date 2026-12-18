@@ -1,4 +1,13 @@
 # Native preview
+
+## Blank startup and drawing
+
+Start with an empty plan at Base and 1 m snap. There are no joints, members, supports or applied loads. The starter has three 3 m stories with concrete, two rectangular frame sections, a slab, a wall and self-weight definitions. Choose New to set the number and uniform height of stories in a separate window. Open accepts physical v2 and supported E2K files. Examples opens the truss and study workspace.
+
+Choose a level and snap increment in metres. Point takes one click. Frame takes two endpoints. Column goes up one story from a single click. Floor uses opposite corners of an axis-aligned rectangle. Wall uses two base endpoints and rises one story. Coordinates snap to the global XY grid, even when zoomed out and only major grid lines are visible. All stories are shown together. Switch to 3D or use Explorer to distinguish overlapping objects. Esc exits plan drawing. Use the coordinate and ID tools for other positions, sloping members and polygon corners.
+
+The drawing command creates missing joints and reuses unambiguous joints within 1e-9 m on the same story. It does not split crossings or mesh intersections. One undo removes the whole new member and its new joints. Review assigned sections in Properties. New joints start free. Specify supports and review analysis assumptions before running the preview. Empty documents can be saved and reopened without analysis.
+
 Use .NET 10 Desktop Runtime on Windows. Run mStructural.Desktop.exe from the Release folder with all neighboring libraries. Select Run to analyze the pyramid. The bottom pane lists joint displacement in m and reactions in N. Shape toggles dashed displacement with an adaptive scale. Drag to orbit, Shift-drag to pan, wheel to zoom.
 
 New starts empty. Joint adds a point at the origin. Select each object, enter coordinates, lock translations and enter signed loads, then **Apply changes** before changing selection or running. Bar initially connects the first available pair. Edit I and J to change endpoints. Use positive E in Pa and area in m². Delete incident bars before removing a joint. For a 2 m test bar lock XYZ at the origin and YZ at the far end. With default properties and Fx = 10000 N expect UX = 0.00005 m. No bending, rotational restraints or self weight.

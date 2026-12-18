@@ -13,3 +13,9 @@ Accepted. Supersedes physical project paths and the embedded API decision in ADR
 ## Verification
 
 Run dotnet build mStructural.sln -c Release and dotnet test mStructural.sln -c Release. The axial test fixes the I end of a 4 m horizontal cantilever and applies 10000 N along positive global X at J with zero gravity. Section equilibrium requires +10000 N at 0, 2 and 4 m. Absolute force tolerance is 1e-8 N plus relative 1e-10. Stations, identities, event counts and area membrane factors require exact equality. The migration comparison uses identical prepared inputs, six modes, linear and story P-Delta JSON and a separate property export. Require zero byte differences. Observed axial force error was 0 N at each location. All three files matched the immediate pre-migration PointApi22 build byte-for-byte. The earlier pre-point export has fewer fields and is unsuitable as the property baseline. These preview checks establish native regression coverage only.
+
+## Blank startup
+
+App composes a fresh physical Session directly. The truss host is resolved on demand under Examples. The default empty model is independent of demo files. Grid projection and picking share a single pan, scale and origin. PlanDrawing constructs an atomic command batch with SI coordinates. Point identity is reused only for a single coincident match on the requested story. Physical validation still applies to empty drafts. Only native zero-point drafts skip the analytical mesh requirement in v2 storage.
+
+BlankModelChecks expects zero objects on startup, exact versioned round trips, a 3.5 m first level, six shared joints, two frames and four triangles from the combined fixture. All discrete and representable coordinate comparisons use zero absolute and relative tolerance. Interaction uses a separate 1e-9 m joint match tolerance. This preview does not split crossings or automatically assign supports.

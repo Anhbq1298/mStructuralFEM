@@ -28,7 +28,18 @@
     <TextBlock x:Name="Counts" Margin="0,4,0,0" Opacity=".76"/>
    </StackPanel>
   </DockPanel>
-  <WrapPanel x:Name="Tools" Grid.Row="1" Margin="0,0,0,10"/>
+  <StackPanel Grid.Row="1">
+   <WrapPanel x:Name="Tools" Margin="0,0,0,4"/>
+   <WrapPanel x:Name="PlanTools" Margin="0,0,0,8" Visibility="Collapsed">
+    <TextBlock Text="DRAW ON PLAN" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+    <ComboBox x:Name="DrawMode" Width="115" AutomationProperties.Name="Plan drawing tool"/>
+    <TextBlock Text="Level" VerticalAlignment="Center" Margin="16,0,6,0"/>
+    <ComboBox x:Name="ActiveLevel" Width="146" AutomationProperties.Name="Drawing level"/>
+    <TextBlock Text="Snap (m)" VerticalAlignment="Center" Margin="16,0,6,0"/>
+    <ComboBox x:Name="GridSnap" Width="84" AutomationProperties.Name="Grid snap in metres"/>
+    <TextBlock Text="Esc to select" VerticalAlignment="Center" Margin="16,0,0,0" Opacity=".72"/>
+   </WrapPanel>
+  </StackPanel>
   <Grid x:Name="Body" Grid.Row="2">
    <Grid.ColumnDefinitions>
     <ColumnDefinition Width="217"/><ColumnDefinition Width="*"/><ColumnDefinition Width="316"/>

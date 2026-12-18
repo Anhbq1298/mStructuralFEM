@@ -317,5 +317,17 @@
     "requiredTests": ["Release solution build and tests", "Headless graph and namespace checks", "StaticApiReturnsRevisionBoundPhysicalStations", "AreaAssignmentsFlowFromApiThroughCommandsToMesh", "ObserversSeeOnlyCommittedBatchesAndHistoryMoves", "Light and dark editor, source and truss harnesses", "Three CLI byte comparisons"],
     "acceptanceCriteria": "Preserve document versions and numerical behavior. Verify independent 10 kN tension at 0, 2 and 4 m and invalidate results on edits.",
     "knownLimitations": "Preview. Compatibility namespace for BuildingStudy in Persistence. Shared mesh records in Domain. Existing WPF code-behind remains. ETABS parity, unsupported elements, general load editing and production qualification remain open."
+  },
+  {
+    "id": "Blank-Plan-Startup",
+    "phase": 6,
+    "title": "Start in an empty physical plan and draw on a snapped grid",
+    "dependencies": ["Architecture-011"],
+    "status": "complete",
+    "implemented": ["Independent blank documents", "Configurable uniform stories", "Atomic placement and joint reuse", "XY snap with preview", "Empty v2 save and reopen", "Optional truss workspace"],
+    "relatedFiles": ["src/Domain/Model/BlankModel.cs", "src/Application/Commands/PlanDrawing.cs", "src/Presentation/Desktop/PhysicalEditor.Plan.cs", "src/Rendering/Viewport/PhysicalViewport.Grid.cs", "tests/Verification/BlankModelChecks.cs"],
+    "requiredTests": ["Release solution and tests", "BlankModelChecks", "Blank light and dark keyboard and placement checks"],
+    "acceptanceCriteria": "Start with no objects, save a blank file, draw connected objects, undo and redo whole members and preserve previous previews.",
+    "knownLimitations": "Plan shows all levels. Rectangular quick floors. No crossing splits. Supports must be assigned explicitly."
   }
 ]

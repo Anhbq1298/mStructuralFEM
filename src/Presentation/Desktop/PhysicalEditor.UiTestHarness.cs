@@ -20,6 +20,45 @@ public sealed partial class PhysicalEditor
         await Task.Delay(150, timeout.Token);
     }
 
+    internal async Task ExerciseBlank(string file)
+    {
+        await Idle();
+        if (session.Document.Points.Length != 0 || !viewport.Camera.Plan || runButton.IsEnabled ||
+            !DrawMode.Focus() || !DrawMode.MoveFocus(new(FocusNavigationDirection.Next)) || !ActiveLevel.IsKeyboardFocusWithin)
+        {
+            throw new InvalidOperationException("Blank startup or keyboard traversal failed.");
+        }
+        viewport.Focus();
+        await Idle();
+        UiTestHarness.CaptureWindow(this, file);
+        var center = new Point(viewport.ActualWidth / 2, viewport.ActualHeight / 2);
+        viewport.Pick(center);
+        viewport.Pick(center + new Vector(144, 0));
+        await Idle();
+        if (session.Document.Frames.Length != 1 || session.Document.Points.Length != 2)
+        {
+            throw new InvalidOperationException(Status.Text);
+        }
+        Navigate(false);
+        await Idle();
+        if (!session.Document.Points.IsEmpty) throw new InvalidOperationException("Undo failed.");
+        Navigate(true);
+        await Idle();
+        DrawMode.SelectedIndex = 3;
+        viewport.Pick(center);
+        await Idle();
+        if (session.Document.Frames.Length != 2 || session.Document.Points.Length != 3)
+        {
+            throw new InvalidOperationException(Status.Text);
+        }
+        Project(false);
+        await Idle();
+        if (viewport.Camera.Plan || viewport.FirstPick != null || viewport.PlanPick != null)
+        {
+            throw new InvalidOperationException("Drawing was not cancelled in 3D.");
+        }
+    }
+
     internal async Task Exercise(string file)
     {
         await Idle();

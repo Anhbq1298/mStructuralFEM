@@ -8,7 +8,9 @@ dotnet test mStructural.sln -c Release
 ./scripts/publish-preview.ps1
 ```
 
-Use **Physical model → Edit demo** to try physical editing, **Edit file** for a version 2 or supported E2K file, or **New model** for an empty three-story template. See [editing and analysis](docs/UserManual/README.md#physical-model-editor).
+Startup opens an empty XY plan. Click twice for a frame or choose Point, Column, Floor or Wall in **Draw on plan**. **New** configures levels in a new window. **Examples** opens the truss and study workspace.
+
+In **Examples**, use **Physical model → Edit demo** to try physical editing, **Edit file** for a version 2 or supported E2K file, or **New model** for an empty three-story template. See [editing and analysis](docs/UserManual/README.md#physical-model-editor).
 
 [Physical models and v2 migration](docs/Verification/PhysicalV2.md) | [Native project guide](docs/UserManual/README.md) | [Conversion and verification](docs/Verification/NativeSnapshot.md) | [Architecture](docs/Architecture/INDEX.md) | [Roadmap](ROADMAP.md) | [Dependencies](docs/Packages.md)
 

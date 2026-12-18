@@ -93,29 +93,17 @@ public sealed partial class Shell
         {
             var session = await Task.Run(() =>
             {
+                if (mode == "New")
+                {
+                    return new Session(BlankModel.Create(), token: source.Token);
+                }
                 var model = file.EndsWith(".e2k", StringComparison.OrdinalIgnoreCase)
                     ? BuildingText.ParsePhysical(File.ReadLines(file), source.Token)
                     : NativeBuilding.ReadPhysical(file, source.Token);
-                if (mode == "New")
-                {
-                    var defs = model.Definitions;
-                    var slab = new SlabSection(new("Slab 150"), defs.Materials.First().Id, 0.15);
-                    model = model with
-                    {
-                        Version = DocVersion.New(),
-                        Points = [],
-                        Frames = [],
-                        Areas = [],
-                        Definitions = defs with
-                        {
-                            ShellSections = [.. defs.ShellSections, slab]
-                        }
-                    };
-                }
                 return new Session(model, token: source.Token);
             }, source.Token);
             source.Token.ThrowIfCancellationRequested();
-            var name = mode == "New" ? "Untitled · Three-story template" : Path.GetFileName(file);
+            var name = mode == "New" ? "Untitled" : Path.GetFileName(file);
             var editor = new PhysicalEditor(session, name, dark, buildingSolver) { Owner = this };
             AttachHarness(editor);
             editor.ShowDialog();

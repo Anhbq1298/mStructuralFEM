@@ -6,6 +6,41 @@ namespace Structural.Hosts.Viewport;
 
 public sealed class ViewportViewModel
 {
+    public bool GridEnabled { get; set; }
+    public double GridStep { get; set; } = 1;
+    private double scale = 36;
+    private V3 focus;
+
+    public void FitGrid(PhysicalModel model, Size size)
+    {
+        Fit();
+        if (model.Points.IsEmpty)
+        {
+            scale = 36;
+            focus = default;
+            return;
+        }
+        var points = model.Points;
+        double xmin = points.Min(p => p.Position.X);
+        double xmax = points.Max(p => p.Position.X);
+        double ymin = points.Min(p => p.Position.Y);
+        double ymax = points.Max(p => p.Position.Y);
+        focus = new((xmin + xmax) / 2, (ymin + ymax) / 2, 0);
+        scale = Math.Min(Math.Max(1, size.Width - 120) / Math.Max(8, xmax - xmin),
+            Math.Max(1, size.Height - 120) / Math.Max(8, ymax - ymin));
+    }
+
+    public double PixelsPerMetre => Zoom * scale;
+
+    public Point Screen(V3 p, Size size) => new(size.Width / 2 + Pan.X + (p.X - focus.X) * PixelsPerMetre,
+        size.Height / 2 + Pan.Y - (p.Y - focus.Y) * PixelsPerMetre);
+
+    public V3 Snap(Point point, Size size)
+    {
+        var offset = (point - Screen(default, size)) / PixelsPerMetre;
+        return new(Math.Round(offset.X / GridStep) * GridStep, -Math.Round(offset.Y / GridStep) * GridStep, 0);
+    }
+
     public bool Plan { get; set; }
     public double Angle { get; private set; } = 0.52;
     public double Elevation { get; private set; } = 0.43;
@@ -40,6 +75,10 @@ public sealed class ViewportViewModel
 
     public Dictionary<ObjectId, Point> Project(PhysicalModel model, Size size)
     {
+        if (Plan && GridEnabled)
+        {
+            return model.Points.ToDictionary(p => p.Id, p => Screen(p.Position, size));
+        }
         Point ProjectPoint(V3 point) => Plan ? new(point.X, -point.Y) : new(
             point.X * Math.Cos(Angle) + point.Y * Math.Sin(Angle),
             (point.X * Math.Sin(Angle) - point.Y * Math.Cos(Angle)) * Math.Sin(Elevation) - point.Z * Math.Cos(Elevation));

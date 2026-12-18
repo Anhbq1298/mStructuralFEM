@@ -35,6 +35,16 @@ public static partial class NativeBuilding
     public static void SavePhysical(string path, PhysicalModel model, CancellationToken token = default) =>
         WritePhysical(path, model, token, replace: true);
 
+    private static void ValidateDocument(PhysicalModel model, CancellationToken token)
+    {
+        if (model.Imported == null && model.Points.IsDefaultOrEmpty)
+        {
+            model.Validate(token).ThrowIfInvalid();
+            return;
+        }
+        Meshing.Build(model, token);
+    }
+
     private static void WritePhysical(string path, PhysicalModel model, CancellationToken token, bool replace)
     {
         token.ThrowIfCancellationRequested();
@@ -42,7 +52,7 @@ public static partial class NativeBuilding
         {
             throw new ArgumentException("Expected .mstructural destination.");
         }
-        Meshing.Build(model, token);
+        ValidateDocument(model, token);
         var envelope = new PhysicalEnvelope(2, "m-N-kg", model, SnapshotEncoding.PhysicalDigest(model));
         WriteFile(path, JsonSerializer.SerializeToUtf8Bytes(envelope, PhysicalOptions), token, replace);
     }
@@ -54,7 +64,7 @@ public static partial class NativeBuilding
         try
         {
             var model = DecodePhysical(bytes, token);
-            Meshing.Build(model, token);
+            ValidateDocument(model, token);
             return model;
         }
         catch (JsonException ex)

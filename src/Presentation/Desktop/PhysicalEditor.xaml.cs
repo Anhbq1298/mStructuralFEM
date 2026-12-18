@@ -42,7 +42,7 @@ public sealed partial class PhysicalEditor : Window
     private bool syncing;
     private bool Dirty => saved != session.Document.Version;
 
-    internal PhysicalEditor(Session session, string name, bool dark, IBuildingSolver solver)
+    internal PhysicalEditor(Session session, string name, bool dark, IBuildingSolver solver, Action? examples = null)
     {
         InitializeComponent();
         this.session = session;
@@ -62,6 +62,7 @@ public sealed partial class PhysicalEditor : Window
         {
             if (!syncing && Objects.SelectedItem is ModelRow row)
             {
+                if (DrawMode.SelectedIndex > 0) DrawMode.SelectedIndex = 0;
                 explorer.Select(row.Item.Id);
             }
         };
@@ -91,10 +92,18 @@ public sealed partial class PhysicalEditor : Window
             panel.Children.Add(button);
             return button;
         }
+        if (examples != null)
+        {
+            Tool(Tools, "New", () => NewDocument(examples));
+            Tool(Tools, "Open", () => OpenDocument(examples));
+            Tool(Tools, "Examples", examples);
+        }
         Tool(Tools, "Save as", SaveAs);
         undo = Tool(Tools, "Undo", () => Navigate(false));
         redo = Tool(Tools, "Redo", () => Navigate(true));
         remove = Tool(Tools, "Delete", Delete);
+        Tools.Children.Add(new TextBlock { Text = "By coordinates / ID", VerticalAlignment = VerticalAlignment.Center,
+            Margin = new(8, 0, 8, 4), Opacity = .75 });
         foreach (var kind in new[] { "Point", "Frame", "Floor", "Wall" })
         {
             Tool(Tools, kind, () => BeginDraw(kind)).IsEnabled = !locked;
@@ -107,8 +116,9 @@ public sealed partial class PhysicalEditor : Window
         analysis.Margin = new(0, 0, 8, 4);
         AutomationProperties.SetAutomationId(analysis, "Analysis.Case");
         AnalysisTools.Children.Add(analysis);
-        Tool(AnalysisTools, "Run", () => _ = RunAnalysis(), true);
+        runButton = Tool(AnalysisTools, "Run", () => _ = RunAnalysis(), true);
         details = Tool(AnalysisTools, "Results", ShowResults);
+        if (!locked && (examples != null || session.Document.Points.IsEmpty)) ConfigurePlan();
         Closing += (_, e) =>
         {
             if (operation != null)
@@ -126,6 +136,12 @@ public sealed partial class PhysicalEditor : Window
         Loaded += async (_, _) => await Busy(token => RefreshAsync(null, token));
         PreviewKeyDown += (_, e) =>
         {
+            if (operation == null && e.Key == Key.Escape && DrawMode.SelectedIndex > 0)
+            {
+                DrawMode.SelectedIndex = 0;
+                e.Handled = true;
+                return;
+            }
             if (operation == null && e.Key == Key.Escape && selection == null && explorer.Rows.Length > 0)
             {
                 explorer.Select(explorer.Rows.FirstOrDefault(row => row.Item.Id == viewport.Selected)?.Item.Id ?? explorer.Rows.First().Item.Id);
@@ -146,8 +162,10 @@ public sealed partial class PhysicalEditor : Window
 
     private void Project(bool plan)
     {
+        if (!plan && DrawMode.SelectedIndex > 0) DrawMode.SelectedIndex = 0;
         viewport.Camera.Plan = plan;
-        viewport.Camera.Fit();
+        if (plan && viewport.Camera.GridEnabled) viewport.Camera.FitGrid(session.Document, viewport.RenderSize);
+        else viewport.Camera.Fit();
         viewport.InvalidateVisual();
     }
 
@@ -173,6 +191,7 @@ public sealed partial class PhysicalEditor : Window
         }
         using var source = new CancellationTokenSource();
         operation = source;
+        PlanTools.IsEnabled = false;
         Tools.IsEnabled = false;
         AnalysisTools.IsEnabled = false;
         Body.IsEnabled = false;
@@ -192,6 +211,7 @@ public sealed partial class PhysicalEditor : Window
         finally
         {
             operation = null;
+            PlanTools.IsEnabled = true;
             Tools.IsEnabled = true;
             AnalysisTools.IsEnabled = true;
             Body.IsEnabled = true;
@@ -210,6 +230,7 @@ public sealed partial class PhysicalEditor : Window
 
     private async Task RefreshAsync(ObjectId? preferred, CancellationToken token)
     {
+        viewport.FirstPick = null;
         var model = session.Document;
         await Task.Run(() => explorer.Refresh(model, token), token);
         if (inspector == null && model.Imported?.Input is { } input &&
@@ -234,16 +255,25 @@ public sealed partial class PhysicalEditor : Window
         undo.IsEnabled = session.History.CanUndo;
         redo.IsEnabled = session.History.CanRedo;
         var row = explorer.Rows.FirstOrDefault(r => r.Item.Id == preferred) ?? explorer.Rows.FirstOrDefault();
+        runButton.IsEnabled = model.Frames.Length + model.Areas.Length > 0;
+        runButton.ToolTip = runButton.IsEnabled ? null : "Draw a member or area before analysis.";
+        ToolTipService.SetShowOnDisabled(runButton, true);
         if (row == null)
         {
             viewport.ClearDraft();
             Fields.Children.Clear();
+            if (viewport.Camera.GridEnabled) ShowDrawingHelp();
             selection = null;
             remove.IsEnabled = false;
         }
         else
         {
             explorer.Select(row.Item.Id);
+        }
+        if (viewport.PlanPick != null)
+        {
+            Status.Text = DrawHint();
+            return;
         }
         Status.Text = sourceError ?? (locked ? "Imported mesh locked. Regenerate its preparation to change geometry." :
             "Select an object to edit. Drag to orbit, Shift-drag to pan, wheel to zoom. Preview results.");
@@ -291,6 +321,7 @@ public sealed partial class PhysicalEditor : Window
 
     private void BeginDraw(string kind)
     {
+        if (DrawMode.SelectedIndex > 0) DrawMode.SelectedIndex = 0;
         var form = PropertiesViewModel.Draw(session.Document, kind);
         ShowForm(form);
         selection = null;

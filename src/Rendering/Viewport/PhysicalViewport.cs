@@ -8,7 +8,7 @@ using System.Windows.Media;
 
 namespace Structural.Hosts.Viewport;
 
-public sealed class PhysicalViewport : FrameworkElement
+public sealed partial class PhysicalViewport : FrameworkElement
 {
     private readonly IMessenger messenger;
     private readonly List<(ObjectId Id, Geometry Shape)> hits = [];
@@ -45,6 +45,19 @@ public sealed class PhysicalViewport : FrameworkElement
             Camera.Wheel(e.Delta);
             InvalidateVisual();
         };
+        MouseMove += (_, e) =>
+        {
+            if (PlanPick != null && !IsMouseCaptured)
+            {
+                hover = Camera.Snap(e.GetPosition(this), RenderSize);
+                InvalidateVisual();
+            }
+        };
+        MouseLeave += (_, _) =>
+        {
+            hover = null;
+            InvalidateVisual();
+        };
         MouseLeftButtonDown += (_, e) =>
         {
             start = e.GetPosition(this);
@@ -78,6 +91,11 @@ public sealed class PhysicalViewport : FrameworkElement
 
     public void Pick(Point point)
     {
+        if (Camera.Plan && PlanPick != null)
+        {
+            PlanPick(Camera.Snap(point, RenderSize));
+            return;
+        }
         var pointPen = new Pen(Brushes.Black, Dense ? 3 : 10);
         var edgePen = new Pen(Brushes.Black, Dense ? 5 : 10);
         foreach (var hit in hits.AsEnumerable().Reverse())
@@ -119,6 +137,7 @@ public sealed class PhysicalViewport : FrameworkElement
                 new Typeface("Segoe UI Semibold"), size, ink, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             dc.DrawText(formatted, point);
         }
+        if (Camera.Plan && Camera.GridEnabled) DrawGrid(dc, foreground, accent);
         foreach (var area in Model.Areas)
         {
             var shape = new StreamGeometry();
@@ -173,7 +192,11 @@ public sealed class PhysicalViewport : FrameworkElement
             }
         }
         Label(Camera.Plan ? "XY   /   PLAN" : "XYZ   /   ORTHOGRAPHIC", new(18, 15), foreground);
-        if (points.Count == 0)
+        if (Camera.Plan && Camera.GridEnabled)
+        {
+            DrawCursor(dc, accent, foreground);
+        }
+        else if (points.Count == 0)
         {
             Label("Add a point to start the model", new(24, 72), foreground, 16);
         }
