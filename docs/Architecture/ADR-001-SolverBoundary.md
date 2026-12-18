@@ -6,3 +6,6 @@ BuildingStudy dispatches immutable Building data through IBuildingSolver. This s
 
 ## Resolved building snapshot
 The optional AnalysisInput is an immutable conversion boundary. Keep physical object labels, story and section assignments, original joint indices and analytical element indices with the source digest. Resolve gravity and mass separately. An external preparation manifest is accepted only during conversion. After loading the native file, the same managed solver computes stiffness, equilibrium, reaction recovery, P-Delta drift terms and modal response without the reference implementations. The archived application and test adapter remain outside the solution.
+
+## Member classification
+MemberCatalog derives roles from physical assignments, available section types and every linked element. Preserve source labels and avoid persisting duplicate computed classifications. Newly imported small models retain optional physical links in Members. The field is omitted when absent to preserve existing document digests. Each mesh index must have one owner per family. A direction or normal is axial or horizontal within a normalized component tolerance of 1e-5. A horizontal normal indicates a vertical panel. Use Review for conflicting evidence. These checks describe modeling roles and never change stiffness, mass or loads.

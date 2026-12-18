@@ -1,4 +1,4 @@
-using Structural;
+﻿using Structural;
 using System.Globalization;
 using System.Text.Json;
 try
@@ -9,6 +9,18 @@ try
         NativeBuilding.Save(args[2], b);
         var loaded = NativeBuilding.Read(args[2]);
         Console.WriteLine($"Converted {loaded.Nodes.Length} nodes, {loaded.Frames.Length} frames, {loaded.Panels.Length} triangles.");
+        return 0;
+    }
+    if (args.Length == 3 && args[0] == "--members")
+    {
+        if (!args[2].EndsWith(".csv", StringComparison.OrdinalIgnoreCase) || Path.GetFullPath(args[1]).Equals(Path.GetFullPath(args[2]), StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Choose a separate CSV file.");
+        var building = args[1].EndsWith(".e2k", StringComparison.OrdinalIgnoreCase) ? BuildingText.Parse(File.ReadLines(args[1])) : NativeBuilding.Read(args[1]);
+        var members = MemberCatalog.Classify(building);
+        using var output = new StreamWriter(args[2], false, new System.Text.UTF8Encoding(true));
+        string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
+        output.WriteLine("Family,Role,Label,Story,Section,SourceType,Orientation,Validation,Elements,ElementIndicesZeroBased");
+        foreach (var m in members) output.WriteLine($"{m.Family},{m.Role},{Quote(m.Label)},{Quote(m.Story)},{Quote(m.Section)},{Quote(m.SourceType)},{m.Orientation},{m.Validation},{m.Elements},{Quote(string.Join(" ", m.ElementIndices))}");
+        foreach (var group in members.GroupBy(m => (m.Family, m.Role, m.Validation))) Console.WriteLine($"{group.Key} {group.Count()} objects, {group.Sum(m => m.Elements)} elements");
         return 0;
     }
     if (args.Length < 2) throw new ArgumentException("Usage: mStructural.Cli <project.mstruct | model.e2k | file.mstructural | --sample> <result.json | sample.mstruct> [--mass] [--stability] [--modes N] [--limit-pa value] [--spectrum file.json]");

@@ -5,7 +5,7 @@ using System.Windows.Media.Imaging;
 using System.IO;
 namespace Structural;
 
-public sealed class BuildingWindow : Window
+public sealed partial class BuildingWindow : Window
 {
     readonly Canvas plot = new() { ClipToBounds = true };
     readonly Study study;
@@ -28,9 +28,14 @@ public sealed class BuildingWindow : Window
         var diagram = new DockPanel { Margin = new(0, 0, 18, 0) };
         body.Children.Add(diagram);
         DockPanel.SetDock(caption, Dock.Top); diagram.Children.Add(caption);
-        var note = new TextBlock { Text = "Solid   Original      /      Dashed   Amplified mode", Margin = new(12) };
+
         DockPanel.SetDock(note, Dock.Bottom); diagram.Children.Add(note); diagram.Children.Add(plot);
-        var tables = new Grid(); Grid.SetColumn(tables, 1); body.Children.Add(tables);
+        var tables = new Grid();
+        var tabs = new TabControl();
+        tabs.Items.Add(new TabItem { Header = "Analysis", Content = tables });
+        tabs.Items.Add(memberTab);
+        Grid.SetColumn(tabs, 1); body.Children.Add(tabs);
+        SetupMembers(); tabs.SelectionChanged += (_, e) => { if (e.Source == tabs) Draw(); };
         tables.RowDefinitions.Add(new() { Height = new GridLength(1.22, GridUnitType.Star) }); tables.RowDefinitions.Add(new());
         void Table(string title, DataGrid grid, int index)
         {
@@ -62,6 +67,8 @@ public sealed class BuildingWindow : Window
         double scale = .74 * Math.Min(plot.ActualWidth / Math.Max(box.Width, .001), plot.ActualHeight / Math.Max(box.Height, .001));
         var offset = new Point(plot.ActualWidth / 2, plot.ActualHeight / 2) - (box.TopLeft + (box.BottomRight - box.TopLeft) * .5);
         var center = new Point(plot.ActualWidth / 2, plot.ActualHeight / 2);
+        if (memberTab.IsSelected) { DrawMembers(i => center + (pts[i] + offset - center) * scale); return; }
+        note.Text = "Solid   Original      /      Dashed   Amplified mode";
         var shift = Enumerable.Range(0, pts.Length).Select(i => (Vector)Project(new(mode.Shape[6 * i], mode.Shape[6 * i + 1], mode.Shape[6 * i + 2]))).ToArray();
         double amp = plot.ActualWidth * .09 / Math.Max(1e-30, shift.Max(v => v.Length));
         Point At(int i, bool moved = false) => center + (pts[i] + offset - center) * scale + (moved ? shift[i] * amp : default);
@@ -102,6 +109,13 @@ public sealed class BuildingWindow : Window
     {
         await Task.Delay(350); modes.Focus(); modes.SelectedIndex = 1; await Task.Delay(150);
         modes.SelectedIndex = 0; await Task.Delay(250);
+        if (file.Contains("Members"))
+        {
+            memberTab.IsSelected = true;
+            await Task.Delay(180); groups.Focus(); groups.SelectedIndex = 2; await Task.Delay(120);
+            groups.SelectedIndex = file.Contains("Wall") ? 7 : file.Contains("Floor") ? 6 : 0;
+            groups.ScrollIntoView(groups.SelectedItem); await Task.Delay(300);
+        }
         var bmp = new RenderTargetBitmap((int)((FrameworkElement)Content).ActualWidth + 36, (int)((FrameworkElement)Content).ActualHeight + 36, 96, 96, PixelFormats.Pbgra32); bmp.Render(this);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var stream = File.Create(file); encoder.Save(stream);

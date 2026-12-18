@@ -1,4 +1,4 @@
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -37,6 +37,8 @@ public static class NativeBuilding
         b.Panels.Any(p => Bad(p.I) || Bad(p.J) || Bad(p.K) || p.Thickness <= 0 || p.Bending < 0 || p.MembraneScale <= 0) ||
         b.Frames.Select(f => f.Id).Distinct().Count() != b.Frames.Length || b.Panels.Select(p => p.Id).Distinct().Count() != b.Panels.Length)
             throw new InvalidDataException("Invalid identity, geometry or connectivity.");
+        if (!b.Members.IsDefaultOrEmpty && b.Input != null) throw new InvalidDataException("Ambiguous physical member mapping.");
+        if (!b.Members.IsDefaultOrEmpty || b.Input != null) MemberCatalog.Classify(b);
         if (b.Input is not { } a) return;
         if (a.Objects.IsDefaultOrEmpty || a.Stories.IsDefaultOrEmpty || a.Objects.Any(o => o.Joints.Any(Bad) || o.ElementIndices.IsDefaultOrEmpty ||
         !o.ElementIndices.All(i => i >= 0 && (o.Joints.Length == 2 ? i < b.Frames.Length : i < b.Panels.Length))) ||

@@ -1,4 +1,4 @@
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 namespace Structural;
 
 public readonly record struct V3(double X, double Y, double Z)
@@ -15,4 +15,5 @@ public record FloorNode(string Point, string Story, V3 Position, int Restraints 
 public record Elastic(double E, double Nu, double WeightDensity);
 public record Frame(string Id, int I, int J, Elastic Material, double Width, double Depth, FrameFactors? Factors = null, string Section = "");
 public record WallTriangle(string Id, int I, int J, int K, Elastic Material, double Thickness, double MembraneScale = 1, double Bending = 0, string Section = "");
-public record Building(ImmutableArray<FloorNode> Nodes, ImmutableArray<Frame> Frames, ImmutableArray<WallTriangle> Panels, AnalysisInput? Input = null);
+public record Building(ImmutableArray<FloorNode> Nodes, ImmutableArray<Frame> Frames, ImmutableArray<WallTriangle> Panels, AnalysisInput? Input = null,
+ [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<PhysicalObject> Members = default);

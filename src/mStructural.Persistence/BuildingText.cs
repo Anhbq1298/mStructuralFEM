@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 namespace Structural;
 
 public static class BuildingText
@@ -11,7 +11,7 @@ public static class BuildingText
         var materials = new Dictionary<string, Elastic>();
         var sections = new Dictionary<string, (string material, double b, double h)>();
         var walls = new Dictionary<string, (string material, double t)>();
-        var members = new Dictionary<string, (string i, string j, int drop)>();
+        var members = new Dictionary<string, (string i, string j, int drop, string type)>();
         var areas = new Dictionary<string, (string i, string j)>();
         var supports = new Dictionary<(string, string), int>();
         var assignments = new List<(int line, string[] fields)>();
@@ -44,7 +44,7 @@ public static class BuildingText
                     case ["MATERIAL", var mat, "E", var e, "U", var u, "WEIGHTPERVOLUME", var w]: materials.Add(mat, new(Value(e) * 1e6, Value(u), Value(w) * 1e9)); break;
                     case ["FRAMESECTION", var sec, "MATERIAL", var m, "B", var b, "D", var h]: sections.Add(sec, (m, Value(b) / 1000, Value(h) / 1000)); break;
                     case ["SHELLPROP", var wall, "MATERIAL", var wm, "PROPTYPE", "Wall", "MODELINGTYPE", "Membrane", "WALLTHICKNESS", var t]: walls.Add(wall, (wm, Value(t) / 1000)); break;
-                    case ["LINE", var member, "COLUMN" or "BEAM", var i, var j, "0" or "1"]: members.Add(member, (i, j, int.Parse(a[5]))); break;
+                    case ["LINE", var member, "COLUMN" or "BEAM" or "BRACE", var i, var j, "0" or "1"]: members.Add(member, (i, j, int.Parse(a[5]), a[2])); break;
                     case ["AREA", var area, "WALL", "4", var left, var right, var r, var l, "1", "1", "0", "0"] when left == l && right == r: areas.Add(area, (left, right)); break;
                     case ["POINTASSIGN", var p, var story, "RESTRAINT", ..] when a.Length > 4:
                         int mask = 0; foreach (var dof in a.Skip(4))
@@ -63,7 +63,7 @@ public static class BuildingText
             var levels = new Dictionary<string, int>(); var elevations = new List<double>();
             foreach (var s in stories) { levels.Add(s.name, levels.Count); elevations.Add(z += s.dz); }
             var nodes = new List<FloorNode>(); var ids = new Dictionary<(string, string), int>();
-            var frames = new List<Frame>(); var panels = new List<WallTriangle>(); var seen = new HashSet<(string, string, string)>();
+            var objects = new List<PhysicalObject>(); var frames = new List<Frame>(); var panels = new List<WallTriangle>(); var seen = new HashSet<(string, string, string)>();
             int Node(string p, int s)
             {
                 if (s < 0) throw new InvalidDataException("Below base.");
@@ -83,18 +83,20 @@ public static class BuildingText
                 if (a[0] == "LINEASSIGN")
                 {
                     var f = members[a[1]]; var section = sections[a[4]];
-                    frames.Add(new(label, Node(f.i, s - f.drop), Node(f.j, s), materials[section.material], section.b, section.h));
+                    frames.Add(new(label, Node(f.i, s - f.drop), Node(f.j, s), materials[section.material], section.b, section.h, Section: a[4]));
+                    objects.Add(new(a[1], a[2], f.type, a[4], [frames[^1].I, frames[^1].J], [frames.Count - 1], line));
                 }
                 else
                 {
                     var wall = walls[a[4]]; var area = areas[a[1]];
                     int i = Node(area.i, s - 1), j = Node(area.j, s - 1), k = Node(area.j, s), l = Node(area.i, s);
-                    panels.Add(new(label + "/1", i, j, k, materials[wall.material], wall.t));
-                    panels.Add(new(label + "/2", i, k, l, materials[wall.material], wall.t));
+                    objects.Add(new(a[1], a[2], "WALL", a[4], [i, j, k, l], [panels.Count, panels.Count + 1], line));
+                    panels.Add(new(label + "/1", i, j, k, materials[wall.material], wall.t, Section: a[4]));
+                    panels.Add(new(label + "/2", i, k, l, materials[wall.material], wall.t, Section: a[4]));
                 }
             }
             if (nodes.Count == 0 || supports.Keys.Any(k => !ids.ContainsKey(k))) throw new InvalidDataException("Empty structure or unconnected restraint.");
-            return new([.. nodes], [.. frames], [.. panels]);
+            return new([.. nodes], [.. frames], [.. panels], Members: [.. objects]);
         }
         catch (Exception ex) when (ex is InvalidDataException or KeyNotFoundException or FormatException or ArgumentException or OverflowException)
         {

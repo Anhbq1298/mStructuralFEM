@@ -141,5 +141,26 @@
     "acceptanceCriteria": "Full regression and clean installation",
     "knownLimitations": "No installer, broad profiling, clean-machine audit or release approval",
     "implemented": "Local publish, ordered sparse factorization, low-rank drift correction and regression checks"
+  },
+  {
+    "id": "P3-Members",
+    "phase": 3,
+    "title": "Physical member classification",
+    "dependencies": [
+      "P1"
+    ],
+    "status": "complete",
+    "relatedFiles": [
+      "src/mStructural.Model/MemberCatalog.cs",
+      "src/mStructural.Desktop/MemberPanel.cs",
+      "tests/Verification/MemberChecks.cs"
+    ],
+    "requiredTests": [
+      "MemberChecks",
+      "NativeFiles",
+      "Export and inspect the local member inventory"
+    ],
+    "acceptanceCriteria": "Every linked element belongs to one object. Check frames and shell roles against orientation and report conflicts.",
+    "knownLimitations": "Unlabeled diagonal lines are inferred braces. Inclined shell use requires review. Files without source mappings count mesh elements."
   }
 ]
