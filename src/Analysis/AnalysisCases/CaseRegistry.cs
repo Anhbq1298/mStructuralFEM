@@ -4,17 +4,6 @@ using Structural.Core.Domain;
 
 namespace Structural.Analysis.AnalysisCases;
 
-public enum CombinationMethod { LinearAdd, Envelope, AbsAdd, SRSS, Range }
-public sealed record CaseTerm(string Case, double Factor);
-public sealed record LoadCombination(string Name, CombinationMethod Method, ImmutableArray<CaseTerm> Terms);
-public sealed record CaseBatch(ImmutableArray<IAnalysisCase> Cases, ImmutableArray<LoadCombination> Combinations);
-public sealed record CombinedResponse(double[] U, double[] Reactions, double[] Base, ResultStore Results);
-public sealed record Bounds(CombinedResponse Lower, CombinedResponse Upper);
-public sealed record BatchOutput(ImmutableDictionary<string, CaseOutput> Cases, ImmutableDictionary<string, Bounds> Combinations)
-{
-    public string Status => "Preview";
-}
-
 public sealed class CaseRegistry(IBuildingSolver solver)
 {
     public BatchOutput Run(Building model, CaseBatch batch, CancellationToken token = default)

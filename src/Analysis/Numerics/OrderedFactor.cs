@@ -1,6 +1,5 @@
 namespace Structural.Core.Numerics;
 
-public interface ILinearFactor { double[] Solve(double[] rhs); }
 // Left-looking LDL in the supplied symmetric equation order.
 // A row reaches only ancestors of its lower-triangular entries.
 public sealed class OrderedFactor : ILinearFactor

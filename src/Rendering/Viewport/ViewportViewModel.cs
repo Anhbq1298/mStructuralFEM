@@ -4,8 +4,6 @@ using System.Windows;
 
 namespace Structural.Hosts.Viewport;
 
-public sealed record SelectionChanged(ObjectId Id);
-
 public sealed class ViewportViewModel
 {
     public bool Plan { get; set; }

@@ -39,7 +39,7 @@ The local Light.png and Dark.png captures under local/Phase1 exercised bar modul
 - `CLAUDE.md` — Import the same router.
 - `tasks.json` — Record Platform-01 evidence and limitations.
 - `src/Domain/Model/Conventions.cs` — Define normalized orientation tests.
-- `src/Domain/Model/MemberCatalog.cs` — Apply the shared threshold only to frame verticality.
+- `src/Domain/Model/Catalog/MemberCatalog.cs` — Apply the shared threshold only to frame verticality.
 - `src/Analysis/Elements/Elements.cs` — Choose the frame reference vector with the shared rule.
 - `src/Presentation/Desktop/Shell.cs` — Use typed edits and exercise keyboard focus and undo during capture.
 - `tests/Architecture/Architecture.csproj` — Reference both hosts and copy project declarations for graph checks.

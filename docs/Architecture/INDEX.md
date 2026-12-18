@@ -19,9 +19,20 @@ Open [mStructural.sln](../../mStructural.sln) and expand **src**. The ten soluti
 | [Domain/Diagnostics](../../src/Domain/Diagnostics/mStructural.Diagnostics.csproj) | mStructural.Diagnostics | Structural.Core.Diagnostics | None |
 | [Analysis/Numerics](../../src/Analysis/Numerics/mStructural.Numerics.csproj) | mStructural.Numerics | Structural.Core.Numerics | None |
 
-The [StructuralModel API](../../src/Application/StructuralAPI/StructuralModel.cs) shares a session with the physical editor. Inside mStructural.Application, [commands](../../src/Application/Commands/ModelCommands.cs) produce immutable edits, [session](../../src/Application/Session/Session.cs) owns history and result publication, and [queries](../../src/Application/Queries/BuildingStudy.cs) run building studies. Their namespaces end in Commands, Sessions and Queries. Interop is compiled separately. [App/Mcp](../../src/App/Mcp/README.md) is a planning note.
+The [StructuralModel API](../../src/Application/StructuralAPI/StructuralModel.cs) shares a session with the physical editor. Inside mStructural.Application, [commands](../../src/Application/Commands/ModelCommand.cs) produce immutable edits, [session](../../src/Application/Session/Session.cs) owns history and result publication, and [queries](../../src/Application/Queries/BuildingStudy.cs) run building studies. Their namespaces end in Commands, Sessions and Queries. Interop is compiled separately. [App/Mcp](../../src/App/Mcp/README.md) is a planning note.
 
 [LayerRules](../../tests/Architecture/LayerRules.cs) checks source paths, solution nesting, project references, compiled dependencies and namespaces. WPF is confined to Desktop and Viewport. See [ADR-006](ADR-006-SourceLayout.md) for migration notes.
+
+## Object and result folders
+
+| Family | Physical object | Commands | API | Results |
+|---|---|---|---|---|
+| Point | [PointObject](../../src/Domain/Model/Objects/Points/PointObject.cs) | [Points](../../src/Application/Commands/Points) | [PointObjects](../../src/Application/StructuralAPI/Points/PointObjects.cs) | [BuildingResult](../../src/Results/Recovery/Building/BuildingResult.cs) displacement and reaction arrays |
+| Frame | [FrameObject](../../src/Domain/Model/Objects/Frames/FrameObject.cs) | [Frames](../../src/Application/Commands/Frames) | [FrameObjects](../../src/Application/StructuralAPI/Frames/FrameObjects.cs) | [Actions and stations](../../src/Results/Recovery/Frames) |
+| Area | [AreaObject](../../src/Domain/Model/Objects/Areas/AreaObject.cs) | [Areas](../../src/Application/Commands/Areas) | [AreaObjects](../../src/Application/StructuralAPI/Areas/AreaObjects.cs) | [Shell forces](../../src/Results/Recovery/Areas) |
+| Link | [LinkObject](../../src/Domain/Model/Objects/Links/LinkObject.cs) | Unsupported | Unsupported | Validation blocks analysis |
+
+See [definitions](../../src/Domain/Model/Definitions), [analytical records](../../src/Domain/Model/Analytical), [element formulations](../../src/Analysis/Elements), [all results](../../src/Results/Recovery) and [desktop ViewModels](../../src/Presentation/Desktop/ViewModels).
 
 ## Decisions and conventions
 - [ADR-010 C# layout and shared editing API](ADR-010-CSharpLayout.md)

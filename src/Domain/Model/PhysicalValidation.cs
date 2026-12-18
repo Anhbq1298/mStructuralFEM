@@ -107,7 +107,12 @@ public static class PhysicalValidation
         var ids = new HashSet<ObjectId>();
         var names = new HashSet<(StoryId, string)>();
         var points = new Dictionary<ObjectId, PointObject>();
-        foreach (var obj in model.Points.Cast<StructuralObject>().Concat(model.Frames).Concat(model.Areas))
+        var objects = model.Points.Cast<StructuralObject>().Concat(model.Frames).Concat(model.Areas);
+        if (!model.Links.IsDefaultOrEmpty)
+        {
+            objects = objects.Concat(model.Links);
+        }
+        foreach (var obj in objects)
         {
             token.ThrowIfCancellationRequested();
             if (obj == null)
@@ -129,6 +134,14 @@ public static class PhysicalValidation
                     {
                         bag.Error("MS1202", at, "Invalid position or restraint.");
                     }
+                    break;
+                case LinkObject link:
+                    if (link.I == link.J || !points.ContainsKey(link.I) || !points.ContainsKey(link.J) ||
+                        string.IsNullOrWhiteSpace(link.Property))
+                    {
+                        bag.Error("MS1202", at, "A link requires two distinct point IDs and a property name.");
+                    }
+                    bag.Error("MS1203", at, "Link analysis is unsupported. Remove the link before solving.");
                     break;
                 case FrameObject frame:
                     if (!frames.ContainsKey(frame.Section) || !points.TryGetValue(frame.I, out var start) ||

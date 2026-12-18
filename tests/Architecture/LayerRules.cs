@@ -66,6 +66,27 @@ public class LayerRules
         }
     }
 
+    [Theory]
+    [InlineData("Desktop")]
+    [InlineData("Viewport")]
+    public void PresentationCannotCallElementOrNumericalKernels(string project)
+    {
+        var assembly = Assembly.Load(Prefix + project);
+        var result = Types.InAssembly(assembly).ShouldNot().HaveDependencyOnAny(
+            "Structural.Analysis.Elements", "Structural.Core.Numerics").GetResult();
+        Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
+    [Fact]
+    public void ViewModelsCannotConstructWindowsOrControls()
+    {
+        var assembly = Assembly.Load(Prefix + "Desktop");
+        var result = Types.InAssembly(assembly).That().HaveNameEndingWith("ViewModel")
+            .ShouldNot().HaveDependencyOnAny("System.Windows.Window", "System.Windows.Controls",
+                "Wpf.Ui.Controls", "Fluent.Ribbon").GetResult();
+        Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
     public static IEnumerable<object[]> Assemblies => Projects.Keys.Select(name => new object[] { name });
 
     [Theory]

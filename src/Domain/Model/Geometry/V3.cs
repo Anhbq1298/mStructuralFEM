@@ -1,0 +1,12 @@
+namespace Structural.Core.Domain;
+
+public readonly record struct V3(double X, double Y, double Z)
+{
+    public static V3 operator -(V3 a, V3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+    public static V3 operator *(V3 a, double t) => new(a.X * t, a.Y * t, a.Z * t);
+    public double Dot(V3 b) => X * b.X + Y * b.Y + Z * b.Z;
+    public V3 Cross(V3 b) => new(Y * b.Z - Z * b.Y, Z * b.X - X * b.Z, X * b.Y - Y * b.X);
+    public double Length() => Math.Sqrt(Dot(this));
+    public V3 Unit() => Length() > 1e-10 ? this * (1 / Length()) : throw new InvalidDataException("Degenerate geometry.");
+    public double this[int i] => i switch { 0 => X, 1 => Y, 2 => Z, _ => throw new IndexOutOfRangeException() };
+}

@@ -2,7 +2,6 @@ using Structural.Analysis.Results;
 using Structural.Core.Domain;
 namespace Structural.Design.DesignCodes;
 
-public record StressCheck(string Frame, string End, double PeakNormalPa, double Ratio);
 public static class ElasticScreen
 {
     // User-supplied symmetric elastic stress limit, no code resistance model.

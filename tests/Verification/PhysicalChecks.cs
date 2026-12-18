@@ -30,6 +30,21 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
     }
 
     [Fact]
+    public void LinksCannotDisappearFromTheAnalyticalModel()
+    {
+        var model = Beam();
+        var frame = model.Frames.Single();
+        var link = new LinkObject(ObjectId.New(), "L1", frame.Story, frame.I, frame.J, "Spring");
+        var linked = model with { Links = [link] };
+        var error = Assert.Single(linked.Validate().Diagnostics, d => d.Code == "MS1203");
+        Assert.Equal(link.Id, error.ObjectRef.Id);
+        Assert.Contains("MS1203", Assert.Throws<InvalidDataException>(() => Meshing.Build(linked)).Message);
+        var invalid = model with { Links = [link with { J = frame.I }] };
+        Assert.Contains(invalid.Validate().Diagnostics, d => d.Code == "MS1202");
+        Assert.NotEqual(SnapshotEncoding.PhysicalDigest(model), SnapshotEncoding.PhysicalDigest(linked));
+    }
+
+    [Fact]
     public void DirectImportKeepsNamedDefinitionsAndUnusedMaterials()
     {
         var lines = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k"))

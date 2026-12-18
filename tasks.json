@@ -151,7 +151,7 @@
     ],
     "status": "complete",
     "relatedFiles": [
-      "src/Domain/Model/MemberCatalog.cs",
+      "src/Domain/Model/Catalog/MemberCatalog.cs",
       "src/Presentation/Desktop/MemberPanel.cs",
       "tests/Verification/MemberChecks.cs"
     ],
@@ -193,7 +193,7 @@
     "dependencies": ["Platform-01"],
     "status": "complete",
     "implemented": ["Immutable diagnostic results with object locations", "ObjectId, DocVersion and MemberId", "NativeBuilding.Validate and MemberCatalog.Inspect", "Cancellable validation and compatible read, save and classify wrappers"],
-    "relatedFiles": ["src/Domain/Diagnostics/Diagnostics.cs", "src/Domain/Model/MemberCatalog.cs", "src/Infrastructure/Interop/NativeBuilding.cs", "docs/Conventions/ErrorCodes.md", "tests/Verification/DiagnosticChecks.cs"],
+    "relatedFiles": ["src/Domain/Diagnostics/Diagnostic.cs", "src/Domain/Model/Catalog/MemberCatalog.cs", "src/Infrastructure/Interop/NativeBuilding.cs", "docs/Conventions/ErrorCodes.md", "tests/Verification/DiagnosticChecks.cs"],
     "requiredTests": ["DiagnosticChecks", "MemberChecks", "NativeFiles", "LayerRules", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release"],
     "acceptanceCriteria": "Collect independent failures with object locations. Preserve status strings, reject invalid writes and match the fixed compact v1 envelope byte for byte.",
     "knownLimitations": "V1 locations use existing labels and stories. Stable physical IDs are not backfilled. Broken envelopes stop before semantic validation. Review warnings remain non-blocking. No new UI or solver behavior."
@@ -217,7 +217,7 @@
     "dependencies": ["Platform-03"],
     "status": "complete",
     "implemented": ["Registered immutable edit commands", "Atomic property submissions and undo/redo", "Revision-checked asynchronous results", "Physical editor and four view models", "Shared metadata property editor", "Ordered viewport drawing and explorer selection", "Automation IDs and opt-in UI harness"],
-    "relatedFiles": ["src/Application/Commands/ModelCommands.cs", "src/Application/Session/Session.cs", "src/Presentation/Desktop/PhysicalEditor.xaml", "src/Presentation/Desktop/EditorViewModels.cs", "src/Presentation/Desktop/PropertiesViewModel.cs", "src/Presentation/Desktop/UiTestHarness.cs", "tests/Verification/SessionChecks.cs"],
+    "relatedFiles": ["src/Application/Commands/ModelCommand.cs", "src/Application/Session/Session.cs", "src/Presentation/Desktop/PhysicalEditor.xaml", "src/Presentation/Desktop/ViewModels/ModelExplorerViewModel.cs", "src/Presentation/Desktop/ViewModels/PropertiesViewModel.cs", "src/Presentation/Desktop/UiTestHarness.cs", "tests/Verification/SessionChecks.cs"],
     "requiredTests": ["SessionChecks", "PhysicalChecks", "LayerRules", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Light and dark editor, truss and static results captures with keyboard and picking checks"],
     "acceptanceCriteria": "Invalid and cancelled edits leave history intact. One property form creates one undo entry. Edits, navigation and superseded solves cannot publish stale results.",
     "knownLimitations": "Preview. The editor assigns existing definitions and supports paired I-end bending release only. External prepared topology is locked. No freehand geometry, section designer, release springs or arbitrary polygons. Focus checks cover selected routes at the available display DPI."
@@ -241,7 +241,7 @@
     "dependencies": ["Platform-04.5"],
     "status": "complete",
     "implemented": ["Injectable frame, T3 and DKT registry", "Two-end releases, springs, offsets, rigid factor, cardinal insertion and stations", "Physical editor and v2 persistence", "Object station and shell result store with optional CLI export"],
-    "relatedFiles": ["src/Domain/Model/FrameAssignments.cs", "src/Analysis/Elements/Formulations.cs", "src/Analysis/Elements/AssignedFrame.cs", "src/Analysis/AnalysisCases/Recovery.cs", "src/Results/Recovery/ResultStore.cs", "docs/Verification/Phase5.md"],
+    "relatedFiles": ["src/Domain/Model/Objects/Frames/FrameAssignments.cs", "src/Analysis/Elements/IElementFormulation.cs", "src/Analysis/Elements/AssignedFrame.cs", "src/Analysis/AnalysisCases/Recovery.cs", "src/Results/Recovery/ResultStore.cs", "docs/Verification/Phase5.md"],
     "requiredTests": ["AssignmentChecks", "BrowserParity", "NativeFiles", "Release build and full solution tests", "Both editor themes and keyboard traversal"],
     "acceptanceCriteria": "Reject unstable end sets. Pass the analytical tolerances in docs/Verification/Phase5.md and preserve previous document and solver baselines.",
     "knownLimitations": "Preview. General sections require centroid insertion. Imported preparations remain locked. Axial and torsional stiffness use full length. Loads remain nodal. DKT shear is estimated. Global mechanisms still require restraints. No surface stresses or pier resultants."
@@ -253,7 +253,7 @@
     "dependencies": ["Platform-05"],
     "status": "complete",
     "implemented": ["Typed IAnalysisCase execution for linear static, modal, story P-Delta and response spectrum", "CLI batch registry, SI joint loads and five signed-response combination methods", "MITC3 stiffness and centroid recovery", "One-way and equal-split two-way membrane self-weight transfer", "Sparse rigid diaphragm projection for stiffness, loads, mass, drift and residuals", "Physical editor shell and floor assignments with v2 persistence"],
-    "relatedFiles": ["src/Analysis/AnalysisCases/AnalysisCases.cs", "src/Analysis/AnalysisCases/CaseRegistry.cs", "src/Analysis/AnalysisCases/DiaphragmMap.cs", "src/Analysis/Elements/Mitc3.cs", "src/Domain/Model/FloorRules.cs", "benchmarks/Models/Phase6.cases.json", "tests/Verification/Phase6Checks.cs", "docs/Verification/Phase6.md"],
+    "relatedFiles": ["src/Analysis/AnalysisCases/IAnalysisCase.cs", "src/Analysis/AnalysisCases/CaseRegistry.cs", "src/Analysis/AnalysisCases/DiaphragmMap.cs", "src/Analysis/Elements/Mitc3.cs", "src/Domain/Model/Objects/Areas/FloorRules.cs", "benchmarks/Models/Phase6.cases.json", "tests/Verification/Phase6Checks.cs", "docs/Verification/Phase6.md"],
     "requiredTests": ["Phase6Checks", "BrowserParity", "SessionChecks", "PhysicalChecks", "Release build and full solution tests", "Both editor themes and keyboard checks", "Publish CLI batch and 24-mode spectrum smoke tests"],
     "acceptanceCriteria": "Pass analytical patches, strip convergence and thin limit, support balance, diaphragm kinematics, modal mass, frequency shift, combinations and v2 round trip. Preserve the existing browser comparisons and v1 document.",
     "knownLimitations": "Preview. MITC3 has no drilling stiffness. Rectangular membrane self weight only on two opposite or four simple perimeter frames. Free in-plane diaphragm DOFs required. P-Delta uses fixed story mass. Combinations use signed static and P-Delta responses only. Case batches are separate JSON files. Compatibility overloads remain."
@@ -265,7 +265,7 @@
     "dependencies": ["Platform-06"],
     "status": "partial",
     "implemented": ["Hash-checked v2 attachment", "Typed objects and definitions", "Sparse API field export", "Read-only desktop inspection"],
-    "relatedFiles": ["src/Domain/Model/SourceProperties.cs", "src/Infrastructure/Interop/EtabsSource.cs", "src/Infrastructure/Interop/EtabsCatalog.cs", "src/Infrastructure/Interop/Etabs22.cs", "docs/Architecture/ADR-009-SourceProperties.md"],
+    "relatedFiles": ["src/Domain/Model/Imported/SourceObject.cs", "src/Infrastructure/Interop/EtabsSource.cs", "src/Infrastructure/Interop/EtabsCatalog.cs", "src/Infrastructure/Interop/Etabs22.cs", "docs/Architecture/ADR-009-SourceProperties.md"],
     "requiredTests": ["EtabsPropertyChecks", "Release solution build and tests", "Both themes and keyboard traversal", "Native linear and story P-Delta regression"],
     "acceptanceCriteria": "Retain explicit values and repeated contributions, reject mismatched sources and preserve prepared numerical results exactly.",
     "knownLimitations": "Preview. Matching prepared document and UTF-8 N/mm text required. Partial API projection. No runtime defaults or live ETABS validation."
@@ -281,5 +281,17 @@
     "requiredTests": ["Release build and solution tests", "Editor keyboard and both themes", "Published CLI numerical and property regression"],
     "acceptanceCriteria": "Preserve project identities, transactions and deterministic CLI results.",
     "knownLimitations": "Preview API subset. Existing WPF view code remains. No additional solver or ETABS capabilities."
+  },
+  {
+    "id": "CSharp-ObjectFamilies",
+    "phase": 6,
+    "title": "Group object and result types and enforce presentation boundaries",
+    "dependencies": ["CSharp-Layout"],
+    "status": "complete",
+    "implemented": ["One top-level type per source file", "Point, frame, area, link and result folders", "Unsupported link diagnostics", "Presentation dependency rules"],
+    "relatedFiles": ["AGENTS.md", "docs/Architecture/INDEX.md", "src/Domain/Model/Objects/Links/LinkObject.cs", "tests/Architecture/LayerRules.cs", "tests/Verification/PhysicalChecks.cs"],
+    "requiredTests": ["Release solution build and tests", "Link rejection before meshing", "Keyboard and both themes", "CLI output comparisons"],
+    "acceptanceCriteria": "Preserve native snapshots and prior results exactly. Report MS1203 on unsupported active links.",
+    "knownLimitations": "Link input validation only. Partial classes and nested helpers remain. SOLID and MVVM require review beyond dependency checks."
   }
 ]

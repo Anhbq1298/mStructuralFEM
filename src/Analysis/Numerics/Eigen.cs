@@ -1,6 +1,5 @@
 namespace Structural.Core.Numerics;
 
-public record Eigenpair(double Lambda, double[] Vector);
 public static class Eigen
 {
     static double Dot(double[] x, double[] y)

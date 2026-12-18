@@ -16,6 +16,14 @@ Read only applicable .agents/skills/<area>/SKILL.md and its linked references.
 - Profiling → performance
 - Tests and benchmarks → verification and docs/Verification/INDEX.md
 
+## Mandatory C# architecture rules
+- Follow SOLID and MVVM. Give each class or ViewModel a single, clear responsibility. Split unrelated concerns and avoid all-purpose coordinators.
+- Use one top-level type per C# source file. Group files by responsibility and structural object family. Keep generated code, private implementation types and WPF partial files with their owners.
+- Prefer composition to inheritance. Inject dependencies at boundaries that need substitution or independent testing. Avoid speculative abstractions and unnecessary interfaces.
+- Views and ViewModels handle presentation and user input. Keep engineering calculations outside the UI and rendering outside Domain. Keep the solver independent of presentation. Reject circular dependencies.
+- Route edits through validated commands with shared undo and redo. Preserve history on failure.
+- Each finite element formulation must be independently unit-testable without a window or a full model. Verify new formulations against independent expectations.
+
 ## Invariants
 Keep dependencies downward. Preserve v1 digests unless a versioned migration is requested.
 Use immutable snapshots, named quantities, file-scoped namespaces and one statement per line.
