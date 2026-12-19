@@ -24,16 +24,7 @@ public sealed record ReverseFrame(ObjectId Member) : FrameAssignment(Member)
                 Releases = new(settings.Releases.J, settings.Releases.I),
                 Offsets = settings.Offsets with { I = settings.Offsets.J, J = settings.Offsets.I },
                 // Local axis 3 flips, so left and right swap.
-                CardinalPoint = settings.CardinalPoint switch
-                {
-                    1 => 3,
-                    3 => 1,
-                    4 => 6,
-                    6 => 4,
-                    7 => 9,
-                    9 => 7,
-                    var point => point
-                }
+                CardinalPoint = InsertionPoint.Mirror(settings.CardinalPoint)
             };
         }
         return frame with { I = frame.J, J = frame.I, Factors = factors, Assignments = settings };

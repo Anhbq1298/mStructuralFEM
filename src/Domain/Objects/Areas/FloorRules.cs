@@ -76,6 +76,16 @@ public static class FloorRules
             }
             transferred.Add(floor.Id);
         }
+        // One name can cover several floors. Each level is then its own rigid body.
+        foreach (var name in groups.GroupBy(item => item.Value).ToArray())
+        {
+            var levels = name.GroupBy(item => Math.Round(points[item.Key].Position.Z / 1e-6)).ToArray();
+            if (levels.Length == 1) continue;
+            foreach (var level in levels)
+            {
+                foreach (var item in level) groups[item.Key] = $"{name.Key} @ {points[level.First().Key].Story.Value}";
+            }
+        }
         foreach (var group in groups.GroupBy(item => item.Value))
         {
             var first = points[group.First().Key];

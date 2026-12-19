@@ -34,6 +34,9 @@ Reference target ETABS 22 OAPI. Names describe comparable workflows. The C# surf
 | ETABS text exchange | Integrated for stories, materials, rectangular sections, shells, diaphragms, joints, frames, areas, patterns and mass source | E2kExporter and E2kImporter in Persistence. Units N or kN with m or mm | File menu, report window and CLI `--export-e2k`, `--import-e2k` | E2kChecks covers round trip, units, reports and rejections. Never opened in ETABS 22. Grids, loads, openings, groups, springs, offsets and partial fixity do not transfer |
 | Geometry editing: merge, align, divide, join, extend, trim, reverse, split, chamfer | Integrated as commands in global m | Execute with the matching command | No forms. Results save in version 2 or 3 files | GeometryEditChecks covers undo, repeatability, closed-form areas, a cantilever period and rejected edits. Areas hold at most four corners. Dividing a column creates joints between stories, which text export rejects |
 | GeometryCheck and ObjectFilter | Implemented | Application queries | No forms | GeometryEditChecks |
+| Replicate (linear, radial, mirror, stories), extrude, draw on grid, building template | Integrated as commands in global m and degrees | Execute with the matching command. BuildingTemplate.Create | No forms | ModellingHelperChecks compares periods of five rigid copies with the original to 1e-7 relative, and checks skips, weights and counts. Not compared with ETABS |
+| Object stack and similar stories | Implemented as queries | ObjectStack.Below, SimilarStories | No forms | ModellingHelperChecks. An edit repeats only when the caller applies it to each counterpart |
+| One diaphragm name on several floors | Verified | Same name on points or floors | v2 point and floor | Each level acts as its own rigid body. ModellingHelperChecks compares with separate names |
 
 ## Using the native workflow
 

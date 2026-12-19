@@ -42,6 +42,8 @@ internal sealed class GeometryEdit
         }
     }
 
+    public bool TakeLabel(string label, StoryId story) => labels.Add((story, label));
+
     public string NextLabel(string prefix, StoryId story)
     {
         int n = 1;

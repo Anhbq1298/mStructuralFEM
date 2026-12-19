@@ -42,6 +42,10 @@ Two differences from the class map:
 
 PhysicalSchema writes version 2 unless the model uses a field that version 2 lacks. Both versions open. A version 2 file that contains version 3 fields is rejected, so an old reader never drops them silently.
 
+## Diaphragm names across floors
+
+FloorRules used to reject a name used on more than one level. It now treats each level as a separate rigid body, which is the ETABS convention. Models that were valid before give the same results.
+
 ## E2K exchange
 
 E2kExporter writes the physical model and E2kImporter reads it back with a report. BuildingText stays as the strict reader for the regression models. The exporter writes only keywords the repository's readers already know, and these come from synthetic samples. No exported file has been opened in ETABS 22, so checks R7 and R8 of the export design are open.

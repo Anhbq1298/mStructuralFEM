@@ -51,6 +51,13 @@ public sealed class CommandRegistry
         Register<DrawOpening>();
         Register<AssignGroups>();
         Register<MergePoints>();
+        Register<ReplicateLinear>();
+        Register<ReplicateRadial>();
+        Register<ReplicateMirror>();
+        Register<ReplicateToStories>();
+        Register<ExtrudePoints>();
+        Register<ExtrudeFrames>();
+        Register<DrawOnGrid>();
         Register<AlignPoints>();
         Register<AlignPointsToCoordinate>();
         Register<DivideFrame>();

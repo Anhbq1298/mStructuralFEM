@@ -454,5 +454,30 @@
     ],
     "acceptanceCriteria": "Every command undoes, repeats and saves.",
     "knownLimitations": "No forms or window selection in the viewport. Areas hold at most four corners."
+  },
+  {
+    "id": "MP-P4",
+    "phase": 4,
+    "title": "Modelling helpers",
+    "dependencies": [
+      "MP-P3"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Replicate with the duplicate rule",
+      "Extrude",
+      "Draw on grid and building template",
+      "Stack and similar-story queries"
+    ],
+    "relatedFiles": [
+      "src/Application/Commands/Replicate",
+      "src/Application/Commands/DrawOnGrid.cs",
+      "tests/Verification/ModellingHelperChecks.cs"
+    ],
+    "requiredTests": [
+      "ModellingHelperChecks"
+    ],
+    "acceptanceCriteria": "Each helper gives the same model as ETABS for a scripted sequence.",
+    "knownLimitations": "No forms or snaps. The ETABS comparison has not been run."
   }
 ]
