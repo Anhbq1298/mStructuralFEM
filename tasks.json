@@ -341,5 +341,38 @@
     "requiredTests": ["Release solution build and tests", "Light and dark blank, editable and imported model harnesses", "Keyboard traversal and drawing by icon"],
     "acceptanceCriteria": "Select plan tools from the left, draw shared objects and preserve precise entry and read-only source inspection.",
     "knownLimitations": "A single viewport switches projections. Prepared imports remain locked. Display uses projected lines and surfaces."
+  },
+  {
+    "id": "MP-P0",
+    "phase": 0,
+    "title": "Master plan baseline and regression outputs",
+    "dependencies": [],
+    "status": "complete",
+    "relatedFiles": [
+      "scripts/regression.ps1",
+      "benchmarks/ExpectedResults/Regression",
+      "docs/Architecture/ADR-012-Composition.md"
+    ],
+    "requiredTests": [
+      "Release build and tests",
+      "scripts/regression.ps1"
+    ],
+    "acceptanceCriteria": "Eight CLI outputs repeat byte for byte.",
+    "knownLimitations": "Byte equality is tied to the recording runtime and processor."
+  },
+  {
+    "id": "MP-P0b",
+    "phase": 0,
+    "title": "UI inventory and gap list",
+    "dependencies": [],
+    "status": "complete",
+    "relatedFiles": [
+      "docs/UI/INVENTORY.md"
+    ],
+    "requiredTests": [
+      "Document review"
+    ],
+    "acceptanceCriteria": "List every gap in the main window and the three load forms.",
+    "knownLimitations": "Text layouts only. The owner waived separate approval."
   }
 ]

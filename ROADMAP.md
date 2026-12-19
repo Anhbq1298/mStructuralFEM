@@ -24,6 +24,16 @@ These P00 through P16 labels map existing work into the expanded specification. 
 | P15 | Partial | Elastic screening only. Code design pending. |
 | P16 | Partial | Publish checks and regression tests. Production qualification pending. |
 
+# Master plan phases
+
+The refactor follows [todo/MASTER_PROMPT.md](todo/MASTER_PROMPT.md). These phases carry an MP prefix, because P0 to P12 there differ from the milestones below.
+
+| Phase | State |
+|---|---|
+| MP-P0 Baseline | Complete. [ADR-012](docs/Architecture/ADR-012-Composition.md) |
+| MP-P0b UI re-analysis | Complete. [Gap list](docs/UI/INVENTORY.md). Separate approval waived by the owner |
+| MP-P1 to MP-P12 | Planned |
+
 # Native milestones
 
 - P0 Foundation (reviewed) Reference inventory. Some licenses unresolved, excluded from runtime
