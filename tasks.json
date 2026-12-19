@@ -507,5 +507,35 @@
     ],
     "acceptanceCriteria": "Every field survives a file. Edits act only on their own pattern and kind. ETABS opens the export with the same cases.",
     "knownLimitations": "No forms. Analysis rejects assigned loads. The ETABS check has not been run."
+  },
+  {
+    "id": "MP-P6",
+    "phase": 6,
+    "title": "Forms and viewer",
+    "dependencies": [
+      "MP-P3",
+      "MP-P4",
+      "MP-P5"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Form framework, registry, units and one undo step per commit",
+      "Define, Edit, Draw, Select and Assign forms",
+      "Model lock and multiple selection",
+      "Colour-by, grid lines and support symbols"
+    ],
+    "relatedFiles": [
+      "src/Presentation/Desktop/Framework",
+      "src/Presentation/Desktop/Views",
+      "src/Rendering/Viewport",
+      "docs/Architecture/ADR-013-Forms.md"
+    ],
+    "requiredTests": [
+      "FormChecks",
+      "DefinitionFormChecks",
+      "EditFormChecks"
+    ],
+    "acceptanceCriteria": "Every form edits through commands with undo, rejects bad input, follows display units and is reachable by keyboard in both themes.",
+    "knownLimitations": "No information, template, snap or lateral load forms. Mouse selection with Ctrl was not exercised."
   }
 ]

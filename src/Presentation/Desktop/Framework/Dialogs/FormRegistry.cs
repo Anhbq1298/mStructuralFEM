@@ -5,6 +5,7 @@ internal static class FormRegistry
 {
     public static IReadOnlyList<FormDescriptor> All { get; } =
     [
+        new("Stories", "Stories", "Define", () => new StoriesView(), c => new StoriesViewModel(c), true, 620),
         Manager("Grids", "Grid Systems", DefinitionFamilies.Grids),
         Manager("Materials", "Material Properties", DefinitionFamilies.Materials),
         Manager("FrameSections", "Frame Sections", DefinitionFamilies.FrameSections),

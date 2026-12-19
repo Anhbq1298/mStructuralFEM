@@ -176,6 +176,51 @@ public sealed class DefinitionFormChecks
     }
 
     [Fact]
+    public async Task StoryTableMovesJointsRenamesAndAddsInOneStep()
+    {
+        var context = Open();
+        var before = context.Model;
+        using (var idle = new StoriesViewModel(context))
+        {
+            Assert.True(await idle.Commit());
+            Assert.Same(before, context.Model);
+        }
+        var form = new StoriesViewModel(context);
+        var top = form.Rows[0];
+        double oldTop = before.Definitions.Stories.Max(s => s.Elevation);
+        double lowest = before.Definitions.Stories.Min(s => s.Elevation);
+        top.Height.Text = "4.5";
+        top.Name.Text = "Roof";
+        top.Master.IsChecked = true;
+        form.AddCommand.Execute(null);
+        Assert.Equal("4.5", form.Rows[0].Height.Text);
+        form.Rows[0].Similar.Selected = form.Rows[0].Similar.Options.Single(o => Equals(o.Value, top.Own!.Id.Value));
+        await Commit(form);
+        var stories = context.Model.Definitions.Stories.OrderBy(s => s.Elevation).ToArray();
+        Assert.Equal([lowest, lowest + 4.5, lowest + 9], stories.Select(s => s.Elevation));
+        Assert.Equal(("Roof", new StoryId("Roof")), (stories[1].Id.Value, stories[2].SimilarTo));
+        Assert.All(before.Points.Zip(context.Model.Points), p =>
+            Assert.Equal(p.First.Position.Z == oldTop ? lowest + 4.5 : p.First.Position.Z, p.Second.Position.Z));
+        context.Session.Undo();
+        Assert.Same(before, context.Model);
+    }
+
+    [Fact]
+    public async Task StoryWithObjectsCannotBeRemoved()
+    {
+        var context = Open();
+        var before = context.Model;
+        using var form = new StoriesViewModel(context);
+        form.RemoveCommand.Execute(form.Rows[0]);
+        Assert.False(await form.Commit());
+        Assert.True(form.Failed);
+        Assert.Same(before, context.Model);
+        form.Reset();
+        Assert.Equal(before.Definitions.Stories.Length, form.Rows.Length);
+        Assert.Null(form.Blocked);
+    }
+
+    [Fact]
     public async Task GridEditorKeepsHiddenLinesAndRejectsHalfRows()
     {
         var context = Open();
