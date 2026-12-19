@@ -29,6 +29,8 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
     }
 
     public event Action? CloseRequested;
+    /// <summary>Asks the window to show another form on top and to wait for it.</summary>
+    public event Action<FormDescriptor>? FormRequested;
     public FormContext Context { get; }
     public IAsyncRelayCommand OkCommand { get; }
     public IAsyncRelayCommand ApplyCommand { get; }
@@ -52,6 +54,9 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
 
     /// <summary>Why OK and Apply are disabled, or null.</summary>
     public virtual string? Blocked => Context.LockReason ?? (fields.Any(f => f.IsEnabled && f.Error != null) ? "Correct the marked fields." : null);
+
+    /// <summary>False for a list that opens other forms and has nothing to commit itself.</summary>
+    public virtual bool HasDraft => true;
 
     protected bool Busy => busy;
 
@@ -86,6 +91,8 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
         Say("");
         Update();
     }
+
+    protected void Show(FormDescriptor form) => FormRequested?.Invoke(form);
 
     protected void Say(string text, bool error = false)
     {

@@ -77,17 +77,9 @@ public sealed partial class PhysicalEditor
             Filter.Focus();
         }, "Ctrl+F");
         Pending(edit, "Replicate...", "Extrude...", "Merge Joints...", "Align Objects...");
-        Entry(define, "Material Properties", () => Reveal("Properties", "Materials"));
-        var sections = new MenuItem { Header = "Section Properties" };
-        define.Items.Add(sections);
-        Entry(sections, "Frame Sections", () => Reveal("Properties", "Frame sections"));
-        Entry(sections, "Area Sections", () => Reveal("Properties", "Area sections"));
         Entry(define, "Stories", () => Reveal("Structure layout"));
-        Pending(define, "Spring Properties", "Diaphragms...", "Group Definitions...");
+        Pending(define, "Spring Properties");
         define.Items.Add(new Separator());
-        Entry(define, "Mass Source", () => Reveal("Mass source"));
-        Entry(define, "Load Patterns", () => Reveal("Load patterns"));
-        Pending(define, "Load Cases...", "Load Combinations...");
         draw.Items.Add(new Separator());
         Pending(draw, "Draw Links", "Draw Tendons", "Draw Slab Rebar", "Draw Design Strips");
         Entry(draw, "Snap Options", () => GridSnap.IsDropDownOpen = true).IsEnabled = !locked;

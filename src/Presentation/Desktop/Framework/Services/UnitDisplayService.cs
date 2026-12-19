@@ -6,7 +6,7 @@ namespace Structural.Hosts.Desktop;
 internal sealed class UnitDisplayService
 {
     public static IReadOnlyList<UnitSet> Sets { get; } =
-        [new("kN", 1000, "m", 1), new("N", 1, "m", 1), new("kN", 1000, "mm", 0.001), new("N", 1, "mm", 0.001)];
+        [new("kN", 3, "m", 0), new("N", 0, "m", 0), new("kN", 3, "mm", -3), new("N", 0, "mm", -3)];
 
     private UnitSet current = Sets[0];
     public event Action? Changed;
@@ -22,8 +22,15 @@ internal sealed class UnitDisplayService
         }
     }
 
-    public double Factor(Dimension d) =>
-        d.Angle ? Math.PI / 180 : Math.Pow(current.Force, d.Force) * Math.Pow(current.Length, d.Length);
+    // Multiplying or dividing by a whole power of ten rounds once, so 700 mm is stored as 0.7 m exactly.
+    private double Scale(double value, Dimension d, int way)
+    {
+        if (d.Angle) return way > 0 ? value * Math.PI / 180 : value * 180 / Math.PI;
+        int exponent = way * (current.ForceExponent * d.Force + current.LengthExponent * d.Length);
+        double power = 1;
+        for (int i = 0; i < Math.Abs(exponent); i++) power *= 10;
+        return exponent < 0 ? value / power : value * power;
+    }
 
     public string Symbol(Dimension d)
     {
@@ -45,8 +52,8 @@ internal sealed class UnitDisplayService
         };
     }
 
-    public string Format(double si, Dimension d) => (si / Factor(d)).ToString("G10", CultureInfo.CurrentCulture);
+    public string Format(double si, Dimension d) => Scale(si, d, -1).ToString("G10", CultureInfo.CurrentCulture);
 
     public double? Parse(string text, Dimension d) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out double value) && double.IsFinite(value) ? value * Factor(d) : null;
+        double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out double value) && double.IsFinite(Scale(value, d, 1)) ? Scale(value, d, 1) : null;
 }

@@ -1,0 +1,192 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Structural.Application.Commands;
+using Structural.Application.Sessions;
+using Structural.Core.Domain;
+using Structural.Hosts.Desktop;
+using Xunit;
+
+namespace Architecture;
+
+/// <summary>Managers and editors of definitions, without a window.</summary>
+public sealed class DefinitionFormChecks
+{
+    private static FormContext Open() =>
+        new(new Session(BuildingTemplate.Create([6], [4], 1, 3)), new(new WeakReferenceMessenger()), new());
+
+    private static async Task Commit(DialogViewModelBase form)
+    {
+        using (form) Assert.True(await form.Commit(), form.Blocked + form.Message);
+    }
+
+    [Fact]
+    public async Task RenamingASectionMovesItsFramesInOneStep()
+    {
+        var context = Open();
+        var before = context.Model;
+        var form = new FrameSectionEditorViewModel(context, "B300x500", "B300x500");
+        Assert.Equal(("0.5", "0.3"), (form.Sizes[0].Text, form.Sizes[1].Text));
+        form.Name.Text = "B300x700";
+        context.Units.Current = UnitDisplayService.Sets.Single(s => s.Title == "N, mm");
+        Assert.Equal("500", form.Sizes[0].Text);
+        form.Sizes[0].Text = "700";
+        form.Modifiers[4].Text = "0.35";
+        await Commit(form);
+        var section = Assert.IsType<RectangleSection>(context.Model.Definitions.FrameSections.Single(s => s.Id.Value == "B300x700"));
+        Assert.Equal((0.7, 0.3, 0.35), (section.Depth, section.Width, section.Modifiers!.I22));
+        Assert.Equal(4, context.Model.Frames.Count(f => f.Section == section.Id));
+        context.Session.Undo();
+        Assert.Same(before, context.Model);
+    }
+
+    [Fact]
+    public async Task CopiesGetANewNameAndLeaveTheOriginal()
+    {
+        var context = Open();
+        var form = new FrameSectionEditorViewModel(context, null, "B300x500");
+        Assert.Equal("B300x500-2", form.Name.Text);
+        form.Name.Text = "C400x400";
+        Assert.Contains("already exists", form.Blocked);
+        form.Name.Text = " ";
+        Assert.False(form.CanCommit);
+        form.Name.Text = "Copy";
+        await Commit(form);
+        Assert.DoesNotContain(context.Model.Frames, f => f.Section.Value == "Copy");
+        Assert.Contains(context.Model.Definitions.FrameSections, s => s.Id.Value == "B300x500");
+    }
+
+    [Fact]
+    public async Task MaterialKeepsASeparateMassDensityUntilTheWeightChanges()
+    {
+        var context = Open();
+        var steel = new Material(new("Steel"), MaterialKind.Steel, 210e9, 0.3, 78500, 5000);
+        context.Session.Execute(new DefineMaterial(steel));
+        var form = new MaterialViewModel(context, "Steel", "Steel");
+        form.Fy.Text = "355000";
+        await Commit(form);
+        var after = context.Model.Definitions.Materials.Single(m => m.Id.Value == "Steel");
+        Assert.Equal((5000d, 355e6), (after.MassDensity, after.Fy));
+        form = new MaterialViewModel(context, "Steel", "Steel");
+        form.Weight.Text = "98.0665";
+        await Commit(form);
+        Assert.Equal(10000, context.Model.Definitions.Materials.Single(m => m.Id.Value == "Steel").MassDensity, 1e-9);
+    }
+
+    [Fact]
+    public async Task DeleteNamesTheUsersAndAsksOnce()
+    {
+        var context = Open();
+        context.Session.Execute(new DefineFrameSection(new RectangleSection(new("Spare"), new("Concrete"), 0.2, 0.2)));
+        using var manager = new DefinitionManagerViewModel(context, DefinitionFamilies.FrameSections);
+        manager.Selected = manager.Rows.Single(r => r.Name == "B300x500");
+        await manager.DeleteCommand.ExecuteAsync(null);
+        Assert.True(manager.Failed);
+        Assert.Contains("is used by 4", manager.Message);
+        manager.Selected = manager.Rows.Single(r => r.Name == "Spare");
+        await manager.DeleteCommand.ExecuteAsync(null);
+        Assert.Contains(context.Model.Definitions.FrameSections, s => s.Id.Value == "Spare");
+        await manager.DeleteCommand.ExecuteAsync(null);
+        Assert.DoesNotContain(context.Model.Definitions.FrameSections, s => s.Id.Value == "Spare");
+        Assert.DoesNotContain(manager.Rows, r => r.Name == "Spare");
+    }
+
+    [Fact]
+    public async Task PatternsCasesAndCombinationsBuildOnEachOther()
+    {
+        var context = Open();
+        string dead = context.Model.Definitions.LoadPatterns.Single().Id.Value;
+        var pattern = new LoadPatternEditorViewModel(context, null, null);
+        pattern.SelfWeight.Text = "1";
+        Assert.Contains("already carries self-weight", pattern.Blocked);
+        pattern.SelfWeight.Text = "0";
+        await Commit(pattern);
+        var set = new LoadSetEditorViewModel(context, null, null);
+        Assert.NotNull(set.Blocked);
+        set.Rows.Single(r => r.Name == "LIVE").Amount.Text = "3";
+        await Commit(set);
+        Assert.Equal(3000, context.Model.Definitions.LoadSets.Single().Rows.Single().Value);
+
+        var load = new LoadCaseEditorViewModel(context, null, null);
+        foreach (var row in load.Rows) row.Amount.Text = row.Name == dead ? "1" : "0.5";
+        load.Stiffness.Selected = load.Stiffness.Options[1];
+        Assert.Equal("Define the P-Delta options first.", load.Blocked);
+        load.Stiffness.Selected = load.Stiffness.Options[0];
+        await Commit(load);
+        var combination = new CombinationEditorViewModel(context, null, null);
+        combination.Name.Text = "ULS";
+        combination.Rows.Single().Amount.Text = "1.35";
+        await Commit(combination);
+        var envelope = new CombinationEditorViewModel(context, null, null);
+        envelope.Kind.Selected = envelope.Kind.Options[1];
+        envelope.Rows.Single(r => r.Nested).Amount.Text = "1";
+        await Commit(envelope);
+        Assert.Equal([new CombinationTerm("ULS", 1, true)], context.Model.Definitions.Combinations.Single(c => c.Kind == CombinationKind.Envelope).Terms.ToArray());
+
+        // ULS may not use the envelope that uses it.
+        var loop = new CombinationEditorViewModel(context, "ULS", "ULS");
+        loop.Rows.Single(r => r.Nested).Amount.Text = "1";
+        Assert.False(await loop.Commit());
+        Assert.True(loop.Failed);
+        loop.Dispose();
+
+        var rename = new LoadPatternEditorViewModel(context, "LIVE", "LIVE");
+        rename.Name.Text = "Office";
+        await Commit(rename);
+        Assert.Contains(context.Model.Definitions.Cases.Single().Loads.OfType<PatternCaseLoad>(), l => l.Pattern.Value == "Office");
+        Assert.Equal("Office", context.Model.Definitions.LoadSets.Single().Rows.Single().Pattern.Value);
+    }
+
+    [Fact]
+    public async Task MassSourceAndPDeltaKeepOnlyWhatApplies()
+    {
+        var context = Open();
+        await Commit(new LoadPatternEditorViewModel(context, null, null));
+        var mass = new MassSourceViewModel(context);
+        Assert.Equal("LIVE", Assert.Single(mass.Rows).Name);
+        mass.Rows[0].Amount.Text = "0.3";
+        await Commit(mass);
+        Assert.Equal(0.3, context.Model.Definitions.MassSource.Loads.Single().Factor);
+        mass = new MassSourceViewModel(context);
+        mass.Rows[0].Amount.Text = "";
+        await Commit(mass);
+        Assert.True(context.Model.Definitions.MassSource.Loads.IsDefault);
+
+        var delta = new PDeltaViewModel(context);
+        Assert.False(delta.Rows[0].Amount.IsEnabled);
+        delta.Method.Selected = delta.Method.Options[2];
+        Assert.NotNull(delta.Blocked);
+        delta.Rows[0].Amount.Text = "1.35";
+        await Commit(delta);
+        Assert.Equal(PDeltaMethod.IterativeLoads, context.Model.Definitions.PDelta!.Method);
+    }
+
+    [Fact]
+    public void ACaseTheEditorCannotHoldIsRefused()
+    {
+        var context = Open();
+        context.Session.Execute(new DefineLoadCase(new("Modes", new(), [], new ModalOptions(6))));
+        using var manager = new DefinitionManagerViewModel(context, DefinitionFamilies.LoadCases);
+        bool opened = false;
+        manager.FormRequested += _ => opened = true;
+        manager.ModifyCommand.Execute(null);
+        Assert.False(opened);
+        Assert.Contains("linear static", manager.Message);
+        manager.AddCommand.Execute(null);
+        Assert.True(opened);
+    }
+
+    [Fact]
+    public async Task EveryEditorSavesItsCopyUnchanged()
+    {
+        var context = Open();
+        var d = context.Model.Definitions;
+        var slab = new SlabSection(new("Plank"), d.Materials[0].Id, 0.2, ShellModelingType.Membrane) { Distribution = GravityDistribution.OneWay, Color = "#336699", Modifiers = new(F11: 0.5, Weight: 0) };
+        var general = new GeneralSection(new("Tie"), d.Materials[0].Id, 0.01, 0.008, 0.007, 1e-5, 2e-5, 3e-5) { Modifiers = new(As2: 0.4) };
+        context.Session.Execute([new DefineShellSection(slab), new DefineFrameSection(general), new DefineDiaphragm(new("Soft", DiaphragmRigidity.SemiRigid))]);
+        await Commit(new ShellSectionEditorViewModel(context, "Plank", "Plank"));
+        await Commit(new FrameSectionEditorViewModel(context, "Tie", "Tie"));
+        await Commit(new DiaphragmViewModel(context, "Soft", "Soft"));
+        Assert.Equal(slab, context.Model.Definitions.ShellSections.Single(s => s.Id == slab.Id));
+        Assert.Equal(general, context.Model.Definitions.FrameSections.Single(s => s.Id == general.Id));
+        Assert.Equal(DiaphragmRigidity.SemiRigid, context.Model.Definitions.Diaphragms.Single(x => x.Name == "Soft").Rigidity);
+    }
+}

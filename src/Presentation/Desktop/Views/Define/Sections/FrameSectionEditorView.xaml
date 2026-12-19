@@ -1,0 +1,26 @@
+<UserControl x:Class="Structural.Hosts.Desktop.FrameSectionEditorView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
+ <UserControl.Resources><BooleanToVisibilityConverter x:Key="ShownWhen"/></UserControl.Resources>
+ <StackPanel>
+  <ContentControl Content="{Binding Name}" Focusable="False"/>
+  <ContentControl Content="{Binding Material}" Focusable="False"/>
+  <ContentControl Content="{Binding Shape}" Focusable="False"/>
+  <StackPanel Visibility="{Binding IsRectangle, Converter={StaticResource ShownWhen}}">
+  <ItemsControl ItemsSource="{Binding Sizes}" Focusable="False">
+   <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+   <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="Margin" Value="0,0,10,0"/></Style></ItemsControl.ItemContainerStyle>
+  </ItemsControl>
+  </StackPanel>
+  <StackPanel Visibility="{Binding IsGeneral, Converter={StaticResource ShownWhen}}">
+  <ItemsControl ItemsSource="{Binding Properties}" Focusable="False">
+   <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+   <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="Margin" Value="0,0,10,0"/></Style></ItemsControl.ItemContainerStyle>
+  </ItemsControl>
+  </StackPanel>
+  <TextBlock Text="Section modifiers" Style="{DynamicResource Section}"/>
+  <ItemsControl ItemsSource="{Binding Modifiers}" Focusable="False">
+   <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+   <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="Margin" Value="0,0,10,0"/></Style></ItemsControl.ItemContainerStyle>
+  </ItemsControl>
+  <ContentControl Content="{Binding Color}" Focusable="False"/>
+ </StackPanel>
+</UserControl>

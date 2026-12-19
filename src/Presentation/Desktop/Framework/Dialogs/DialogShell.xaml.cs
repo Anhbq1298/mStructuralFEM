@@ -24,8 +24,15 @@ internal sealed partial class DialogShell : Window
         SummaryPane.Visibility = assigns ? Visibility.Visible : Visibility.Collapsed;
         if (assigns) SummaryText.SetBinding(TextBlock.TextProperty, new Binding("Summary") { Mode = BindingMode.OneWay });
         if (form.Modal) ApplyKey.Visibility = Visibility.Collapsed;
+        if (!model.HasDraft)
+        {
+            OkKey.Visibility = Visibility.Collapsed;
+            ResetKey.Visibility = Visibility.Collapsed;
+            Note.Visibility = Visibility.Collapsed;
+        }
+        model.FormRequested += next => new DialogShell(next, next.ViewModel(model.Context), theme) { Owner = this }.ShowDialog();
         Body.Content = form.View();
-        Hide(Note);
+        if (model.HasDraft) Hide(Note);
         Hide(Outcome);
         model.CloseRequested += Close;
         Closed += (_, _) => model.Dispose();

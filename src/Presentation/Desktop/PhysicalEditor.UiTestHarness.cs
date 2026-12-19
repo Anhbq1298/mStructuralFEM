@@ -41,11 +41,11 @@ public sealed partial class PhysicalEditor
         await Idle();
         viewport.Selection.Set(explorer.Rows.Select(r => r.Item.Id));
         var menus = MainMenu.Items.OfType<MenuItem>().ToArray();
-        foreach (var form in FormRegistry.All)
+        foreach (var form in FormRegistry.All.Concat(DefinitionFamilies.Every.Select(f => f.Editor(null, null))))
         {
-            var parent = menus.Single(m => m.Header.ToString()!.Replace("_", "") == form.Menu.Split('/')[0]);
-            foreach (var part in form.Menu.Split('/').Skip(1)) parent = parent.Items.OfType<MenuItem>().Single(m => Equals(m.Header, part));
-            if (!parent.Items.OfType<MenuItem>().Any(m => Equals(m.Header, form.Title + "..."))) throw new InvalidOperationException(form.Id + " has no menu item.");
+            var parent = form.Menu.Length == 0 ? null : menus.Single(m => m.Header.ToString()!.Replace("_", "") == form.Menu.Split('/')[0]);
+            foreach (var part in form.Menu.Split('/').Skip(1)) parent = parent!.Items.OfType<MenuItem>().Single(m => Equals(m.Header, part));
+            if (parent != null && !parent.Items.OfType<MenuItem>().Any(m => Equals(m.Header, form.Title + "..."))) throw new InvalidOperationException(form.Id + " has no menu item.");
             var window = dialogs.Create(form);
             window.Show();
             window.Activate();
