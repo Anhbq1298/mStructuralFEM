@@ -1,5 +1,6 @@
 using Structural.Analysis.AnalysisCases;
 using Structural.Application.Interop;
+using Structural.Application.Interop.E2k;
 using Structural.Application.Queries;
 using Structural.Core.Domain;
 using Structural.Design.DesignCodes;
@@ -10,6 +11,13 @@ namespace Structural.Hosts.Cli;
 
 internal static class Program
 {
+    private static void WriteNew(string path, string text)
+    {
+        using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+        using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
+        writer.Write(text);
+    }
+
     public static int Main(string[] args)
     {
         try
@@ -18,6 +26,24 @@ internal static class Program
             {
                 NativeBuilding.AttachSource(args[1], args[2], args[3]);
                 Console.WriteLine("Attached ETABS source properties to a new physical model.");
+                return 0;
+            }
+            if (args.Length is 3 or 5 && args[0] == "--export-e2k")
+            {
+                if (!args[2].EndsWith(".e2k", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Choose a new .e2k destination.");
+                var units = args.Length == 5 ? E2kUnits.Find(args[3].ToUpperInvariant(), args[4].ToUpperInvariant()) : E2kUnits.NewtonMetre;
+                var e2k = E2kExporter.Export(NativeBuilding.ReadPhysical(args[1]), units);
+                WriteNew(args[2], e2k.Text);
+                WriteNew(Path.ChangeExtension(args[2], ".export.txt"), e2k.Report.ToString());
+                Console.Write(e2k.Report);
+                return 0;
+            }
+            if (args.Length == 3 && args[0] == "--import-e2k")
+            {
+                if (File.Exists(args[2])) throw new ArgumentException("Choose a new destination.");
+                var import = E2kImporter.Import(File.ReadLines(args[1]));
+                NativeBuilding.SavePhysical(args[2], import.Model);
+                Console.Write(import.Report);
                 return 0;
             }
             if (args.Length == 3 && args[0] == "--properties")

@@ -382,22 +382,27 @@
     "dependencies": [
       "MP-P0"
     ],
-    "status": "partial",
+    "status": "complete",
     "implemented": [
       "Sealed object records with IStructuralObject",
       "Floor and wall roles on AreaObject",
-      "Stored version 2 files"
+      "Stored version 2 files",
+      "Shared definitions with rename and delete",
+      "Section and object modifiers",
+      "Joint springs and mass, openings, shell axes"
     ],
     "relatedFiles": [
       "src/Domain/Objects",
       "benchmarks/Models/PhysicalV2",
-      "tests/Verification/PhysicalV2Files.cs"
+      "tests/Verification/PhysicalV2Files.cs",
+      "src/Application/Commands/Definitions",
+      "tests/Verification/DefinitionChecks.cs"
     ],
     "requiredTests": [
       "PhysicalV2Files",
       "scripts/regression.ps1"
     ],
     "acceptanceCriteria": "Objects and definitions create, read and validate through commands. Regression outputs stay byte-equal.",
-    "knownLimitations": "Identity and metadata components, typed line properties, diaphragm definitions, shell modifiers, grids, springs, joint mass and display colours are open."
+    "knownLimitations": "Data, validation and commands only. Forms follow in MP-P6. New assignments are rejected by analysis until their phase."
   }
 ]

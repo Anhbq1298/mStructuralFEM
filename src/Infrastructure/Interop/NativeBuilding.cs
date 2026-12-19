@@ -55,7 +55,7 @@ public static partial class NativeBuilding
         try
         {
             var bytes = File.ReadAllBytes(path);
-            if (VersionOf(bytes) == 2)
+            if (VersionOf(bytes) is 2 or PhysicalSchema.Latest)
             {
                 return Meshing.Build(DecodePhysical(bytes, token), token);
             }

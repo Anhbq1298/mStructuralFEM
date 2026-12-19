@@ -38,6 +38,19 @@ Two differences from the class map:
 - Identity stays as flat properties behind IStructuralObject. Grouping them in a record would only add a level of access.
 - FrameObject and LinkObject stay separate sealed records. A frame assignment therefore cannot attach to a link. Merging them into LineObject waits for the truss merge in MP-P8.
 
+## File version 3
+
+PhysicalSchema writes version 2 unless the model uses a field that version 2 lacks. Both versions open. A version 2 file that contains version 3 fields is rejected, so an old reader never drops them silently.
+
+## E2K exchange
+
+E2kExporter writes the physical model and E2kImporter reads it back with a report. BuildingText stays as the strict reader for the regression models. The exporter writes only keywords the repository's readers already know, and these come from synthetic samples. No exported file has been opened in ETABS 22, so checks R7 and R8 of the export design are open.
+
+- Grids, openings, groups, joint springs, joint mass, end offsets, partial fixity, links and colours are reported as not transferred.
+- Object stiffness modifiers move to a copy of the section. General sections become an equivalent square with modifiers. Both are reported as mapped.
+- Joints off story levels, coincident joints and downward members are rejected.
+- The exporter maps the model directly to text. The design's shared SourceCatalog step and the pass-through of imported records are not built yet.
+
 ## Regression baseline
 
 Recorded at commit 4803178 with .NET SDK 10.0.202 on Windows x64. The build had no warnings or errors and 126 tests passed (100 Verification, 26 Architecture).

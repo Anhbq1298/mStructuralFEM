@@ -29,6 +29,8 @@ Reference target ETABS 22 OAPI. Names describe comparable workflows. The C# surf
 | PointElm, FrameElm, AreaElm | Planned dedicated queries | Native mesh ownership and recovery available | Member inspection | PhysicalChecks covers split ownership |
 | Story, GridSys, GroupDef, ConstraintDef, SelectObj | Partial data and UI only | No general service suite | Story metadata and editor selection | FloorRules supports restricted diaphragms |
 | Design, File, View | Partial host workflows | Separate elastic screen and file adapters | Desktop and CLI | No code compliance claim |
+| Definition commands | Integrated for materials, frame and shell sections, links, diaphragms, grids, groups and stories | Execute with Define, RenameDefinition or DeleteDefinition | No forms. Optional fields in the physical document | DefinitionChecks covers rename, delete, undo and section factors |
+| Joint springs and mass, openings, directional shell modifiers, shell axes, semi-rigid diaphragms | Implemented as data | Execute with the matching command | No forms. Optional fields in the physical document | Analysis rejects them with MS1203. DefinitionChecks |
 
 ## Using the native workflow
 

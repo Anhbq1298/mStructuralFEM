@@ -19,7 +19,7 @@ public static class EtabsCatalog
     private static InvalidDataException Error(SourceRecord row, string message) =>
         new($"MS1701 Line {row.Line} {row.Type}. {message}");
 
-    private static string? Field(SourceRecord row, string key, int start = 2)
+    internal static string? Field(SourceRecord row, string key, int start = 2)
     {
         for (int i = start; i + 1 < row.Fields.Length; i += 2)
         {
@@ -28,11 +28,11 @@ public static class EtabsCatalog
         return null;
     }
 
-    private static double Number(SourceRecord row, string value) =>
+    internal static double Number(SourceRecord row, string value) =>
         double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) && double.IsFinite(n)
             ? n : throw Error(row, "Expected a finite number.");
 
-    private static double? Optional(SourceRecord row, string key) =>
+    internal static double? Optional(SourceRecord row, string key) =>
         Field(row, key) is string value ? Number(row, value) : null;
 
     private static bool? Flag(SourceRecord row, string key, int start = 2) =>
@@ -44,7 +44,7 @@ public static class EtabsCatalog
             _ => throw Error(row, $"Invalid {key}.")
         };
 
-    private static Restraint? Locks(SourceRecord row)
+    internal static Restraint? Locks(SourceRecord row)
     {
         if (Field(row, "RESTRAINT") is not string value) return null;
         var mask = Restraint.Free;
@@ -64,7 +64,7 @@ public static class EtabsCatalog
         return mask;
     }
 
-    private static EndReleases? Releases(SourceRecord row)
+    internal static EndReleases? Releases(SourceRecord row)
     {
         if (Field(row, "RELEASE") is not string text) return null;
         var values = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
