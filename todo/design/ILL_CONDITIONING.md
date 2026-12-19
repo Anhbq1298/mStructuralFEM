@@ -8,9 +8,9 @@ Status: proposal, 19 Dec 2026, commit `e5033bb`. Owner requirement with D2: PARD
 |---|---|---|
 | A. Model check | Before assembly, cheap, local | Errors visible from topology and assignments alone |
 | B. Factor diagonal | During factorization, both backends | Global mechanisms and loss of accuracy |
-| C. Mechanism shape | After an Instability | Where the mechanism really is, not just where it surfaced |
+| C. Mechanism shape | After a zero or negative pivot | Where the mechanism really is, and whether it is local (one joint) or global |
 
-A case reports the worst status found: OK, Warning, Error or Instability (§5).
+A case reports the worst status found: OK, Warning, Error, Local mechanism or Instability (§5). Only a global mechanism is called instability.
 
 ## 2. Stage A: model check (`ModelChecker`)
 
@@ -20,7 +20,7 @@ Each finding names joint label and story (or object label), DOF and objects, and
 |---|---|---|
 | Joint with no element | All its DOFs are inactive ([SOLVER.md](SOLVER.md) §2.1) | Information; Error if it carries load or mass |
 | Load or mass on an inactive DOF | | Error |
-| Released joint rotation | At a joint, every attached frame end releases the same rotation (or torsion), and no shell, spring or restraint stiffens it | Error (local mechanism) |
+| Released joint rotation | At a joint, every attached frame end releases the same rotation (or torsion), and no shell, spring or restraint stiffens it | Warning: zero stiffness at that joint DOF, a local mechanism, listed with the released members. The DOF is inactive (§2.1 of SOLVER.md counts releases), gets no equation and never reaches Stage B. Error only if it carries load or mass |
 | Member released at both ends | Axial at both ends; torsion at both ends; moment and shear of the same plane at both ends (for example M3 and V2) | Error |
 | Zero stiffness definitions | E, A or thickness ≤ 0; all modifiers of a stiffness term zero | Error |
 | Zero-length frame, degenerate area | Length or area below tolerance | Error |
@@ -43,8 +43,8 @@ This is a heuristic indicator of where the matrix is close to singular, not a fo
 |---|---|---|
 | Normal | `d_i ≤ limit` | OK, not listed |
 | Small | `d_i > limit` | Warning: the joint and DOF are reported as ill-conditioned |
-| Zero or perturbed | the backend had to replace the pivot (PARDISO `iparm(14)` counts them; the managed backend records them, [SOLVER.md](SOLVER.md) §6) | Instability |
-| Negative | `D_ii < 0` (PARDISO inertia `iparm(23)`) | Instability; in a case with geometric stiffness, "load exceeds a buckling load" |
+| Zero or perturbed | the backend had to replace the pivot (PARDISO `iparm(14)` counts them; the managed backend records them, [SOLVER.md](SOLVER.md) §6) | Zero stiffness at that DOF; Stage C (§5) decides Local mechanism or Instability |
+| Negative | `D_ii < 0` (PARDISO inertia `iparm(23)`) | Instability (global); in a case with geometric stiffness, "load exceeds a buckling load" |
 
 Default: `limit = 10` (under about 6 digits left), an analysis option. There is one threshold, as in ETABS: a DOF is either reported or not. The current `OrderedFactor` stops at `D_ii ≤ 1e-12·K_ii`, i.e. 12 digits; that limit is replaced by this threshold and the factorization no longer stops at the first bad pivot.
 
@@ -71,12 +71,13 @@ DOFs are always reported in global axes, matching `docs/Conventions/SignConventi
 
 ## 5. Stage C: mechanism shape
 
-The flagged equation is where a mechanism shows up last in the elimination order, not necessarily its cause. For each Instability equation i:
+The flagged equation is where a mechanism shows up last in the elimination order, not necessarily its cause. For each zero, perturbed or negative pivot i:
 
 1. Solve once with the existing (perturbed) factor: `x = K̃⁻¹·e_i`. The tiny pivot makes `x` dominated by the near-null vector.
 2. Normalize; confirm with the Rayleigh quotient `xᵀKx / xᵀx` below `1e-6·d_max` (`d_max` the largest diagonal of K). The threshold sits above the pivot perturbation (1e-8 relative) and far below any real stiffness. If the check fails, compute the near-null vector directly with a few steps of inverse iteration on `K + εI`, and say which method gave the shape.
 3. With several flagged equations, solve them as one block, orthogonalize, and merge shapes that are nearly parallel (|cos| > 0.99).
 4. Expand to all joints with `T·x` and list the joints with the largest movement.
+5. Classify. Take the joints whose movement is at least 10% of the largest. If that is one joint, and it is not a support or a diaphragm master, the result is a **local mechanism**: the log names the joint, the DOF and the connected members, in the same form as ETABS's joint-level warning ("zero stiffness at J12 UY, members B3 B4"). If the shape moves two or more joints, a story, a diaphragm master or the whole structure (a rigid-body mode from missing supports), it is a **global mechanism** and the case status is Instability.
 
 The viewport shows each shape as a deformed shape. For the pinned portal of §7 the flagged equation is one top joint UX, but the shape shows the whole frame swaying, which is the real cause.
 
@@ -85,6 +86,7 @@ The viewport shows each shape as a deformed shape. For the pinned portal of §7 
 | OK | Stored |
 | Warning | Stored; warning shown with the results |
 | Error | Stored but marked unreliable; excluded from design checks unless the user accepts them in the log |
+| Local mechanism | Not stored as results (ADR-003: no factor with a replaced pivot gives results); the log names the joint, DOF and members |
 | Instability | Not stored as results; the log and mechanism shapes are |
 
 ## 6. Report
@@ -100,7 +102,7 @@ FACTORIZATION  case DEAD   backend PARDISO (oneMKL <version>)   equations 58
   EQ   JOINT  STORY   DOF  DIGITS  PIVOT      OBJECTS
   41   J6     Story1  UX   15.8    perturbed  C1 C2 C3 B1 B2
   13   J4     Story1  UZ   11.4    small      C1
-MECHANISM 1    joints moving most: J4 J5 J6 (UX), rigid sway of Story1
+MECHANISM 1    global, joints moving most: J4 J5 J6 (UX), rigid sway of Story1
 STATUS         DEAD  INSTABILITY  (results not stored)
 ```
 
@@ -112,11 +114,13 @@ Each model is a small file in `tests/Verification/Models/Diagnostics`, run on bo
 |---|---|
 | V1 Two-bay portal, pinned bases, beams pinned at both ends | Stage A clean; Stage B Instability at a top joint UX; mechanism = sway of all three columns |
 | V2 Joint drawn but not connected | Information; with a point load on it, Error |
-| V3 Cantilever along X with torsion released at the support end | Stage A clean (only one end released); Stage B Instability at the free-end joint, RX |
+| V3 Cantilever along X with torsion released at the support end | Stage A: the member carries no torsion, so free-end RX is inactive and reported as zero stiffness (local), never Instability |
 | V4 Column with axial modifier 1e12 | Ill-conditioned at its top joint UZ (more than 10 digits lost) |
 | V5 Rigid diaphragm on columns pinned at both ends, no walls | Instability named as `Diaphragm D1 @ Story, UX` and `UY` |
 | V6 Floor of shells only | No flag on drilling rotations (inactive, not hidden) |
 | V7 Regular 3-story frame (`ThreeStory.e2k`) | No warnings (false-positive check) |
 | V8 Frame with P-Delta preload above the first buckling load | Negative pivot reported as exceeding a buckling load |
+| V9 Joint where every member is released for the same moment | Stage A warning, zero stiffness at that joint's rotation, local mechanism; the case runs; not Instability |
+| V10 Joint held only by two collinear truss members | Stage B zero pivot at the transverse DOF; Stage C shape moves that joint only, reported as Local mechanism |
 
 Pass: both backends flag the same equations with the same status; the joints and DOFs match ETABS's warnings for the same E2K, or each difference is explained in `docs/Verification`.

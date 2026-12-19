@@ -19,7 +19,7 @@ AnalyticalModel ─► DofMap ─► SystemAssembler (K, M, f per pattern) ─�
 
 ### 2.1 Active DOFs
 
-Each element kind declares which local DOFs carry stiffness: truss UX, UY, UZ; frame all six; membrane in-plane translations; plates and shells translations and bending rotations, with no drilling rotation (D10: MITC4 + QM6 has none). A global node DOF that **no attached element can stiffen by its declaration** (for example the drilling rotation of a node touched only by floor shells, or rotations of a truss-only node) is inactive and gets no equation. This is decided from element declarations, never from numerical values, so a real mechanism is never hidden. Inactive DOFs are listed in the model check as information; a load or a mass on an inactive DOF is an error. Exceptions: a DOF that a constraint uses to drive active DOFs is kept as a generalized DOF even when no element stiffens it directly (a rigid diaphragm master's UX, UY and RZ are kept whenever a slave's UX or UY is active); and a shell node where a frame end connects keeps its drilling rotation active, because the frame declares all six DOFs, and `Quad4Shell` adds its drilling stiffness there (D10).
+Each element kind declares which local DOFs carry stiffness: truss UX, UY, UZ; frame all six, less its end releases (a released end moment removes that rotation at that end; a released torsion or axial force removes it at both ends, because the member then carries none); membrane in-plane translations; plates and shells translations and bending rotations, with no drilling rotation (D10: MITC4 + QM6 has none). A global node DOF that **no attached element can stiffen by its declaration** (for example the drilling rotation of a node touched only by floor shells, or rotations of a truss-only node) is inactive and gets no equation. This is decided from element declarations, never from numerical values, so a real mechanism is never hidden. Inactive DOFs are listed in the model check as information; a load or a mass on an inactive DOF is an error. Exceptions: a DOF that a constraint uses to drive active DOFs is kept as a generalized DOF even when no element stiffens it directly (a rigid diaphragm master's UX, UY and RZ are kept whenever a slave's UX or UY is active); and a shell node where a frame end connects keeps its drilling rotation active, because the frame declares all six DOFs, and `Quad4Shell` adds its drilling stiffness there (D10).
 
 ### 2.2 Constraints
 
@@ -77,7 +77,7 @@ public interface ILinearFactor : IDisposable
 |---|---|---|
 | 1 | 1 | Use the values below, not defaults |
 | 2 | 2 (or 3, parallel METIS) | Nested dissection ordering |
-| 10 | 8 | Pivot perturbation 1e-8; any perturbation is reported as Instability, never accepted |
+| 10 | 8 | Pivot perturbation 1e-8; any perturbation is reported as a mechanism, local or global (`ILL_CONDITIONING.md` §5), never accepted as a result |
 | 11, 13 | 0, 0 | No scaling, no matching, so the factor diagonal relates to the unscaled K for digits lost |
 | 21 | 0 for `Static` and `Diagnostics`; 1 for `ShiftedEigen` | 1×1 pivots give one pivot per equation for digits lost; Bunch–Kaufman (1×1 and 2×2) for the indefinite `K − σM` |
 | 24 | 0 if the pinned version needs classic factorization for diagonal access | Test `GetDiagOrder` (below) decides |
