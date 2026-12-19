@@ -17,6 +17,7 @@ Each document owns one subject and names how it is verified, including against o
 | [solver/README.md](solver/README.md) | Solver folder: S1 DOFs, S2 stiffness, S3 linear static and backends, S4 modal, S5 P-Delta, S6 stiffness from a nonlinear case, S7 nonlinear static, S8 buckling and RSA, ill-conditioning, load case options | Phases P8 to P12, and P5 for load case data |
 | [E2K_EXPORT.md](E2K_EXPORT.md) | Physical model → E2K for ETABS, conventions, mapping report, round trips | Every phase that adds a definition, assignment or load |
 | [UI_FORMS_SPEC.md](UI_FORMS_SPEC.md) | Forms, dialogs, previews, menus, viewer styling and colours, form catalogue by phase | P6, and every phase with its forms |
+| [ICONS.md](ICONS.md) and `icons/` | Original icon set by menu group, SVG conventions, icon-to-command map | P0b mockups, P6 |
 
 ## Verification against other software
 

@@ -9,12 +9,11 @@ Status: proposal, 19 Dec 2026. Part of the solver folder ([README.md](README.md)
 
 ## 2. Scope, in order of delivery
 
-Each sub-step of P12 has its own gate and verified benchmark (MASTER rule 4):
+This file is P12b (`../../MASTER_PROMPT.md` §8); P12a is [S6_STIFFNESS_FROM.md](S6_STIFFNESS_FROM.md). In order, each with its own gate and verified benchmark (MASTER rule 4):
 
-1. **P12a Geometric:** P-Delta in the tangent stiffness, linear materials, load and displacement control.
-2. **P12b Large displacements:** corotational frame and shell kinematics.
-3. **P12c Material and contact:** tension-only and compression-only frames and springs, gap and hook links, frame hinges with event-to-event stepping.
-4. **P12d Staged construction:** groups added and removed by stage, each stage continuing from the previous one.
+1. **P12b, first gate:** P-Delta in the tangent stiffness, linear materials, load and displacement control, continue from state.
+2. **P12b, second gate:** P-Delta plus large displacements, with corotational frame and shell kinematics.
+3. **After P12:** material and contact (tension-only and compression-only frames and springs, gap and hook links, frame hinges with event-to-event stepping), then staged construction (groups added and removed by stage, each stage continuing from the previous one).
 
 ## 3. Solution method (CSI ARM, chapter *Nonlinear Static Analysis*)
 
@@ -45,6 +44,6 @@ Each step factor goes through [ILL_CONDITIONING.md](ILL_CONDITIONING.md). A nega
 | Euler column with small imperfection, P-Delta | Load-displacement curve approaches P_cr |
 | Cantilever, large rotation tip moment (elastica) | Closed form within 1 % |
 | Lee's frame, displacement control | Published curve |
-| Tension-only bracing (P12c) | Compression diagonals carry zero; equal to the frame with them removed |
+| Tension-only bracing (after P12) | Compression diagonals carry zero; equal to the frame with them removed |
 | Continue from state | A case continued from another equals one case with both load sets applied in sequence |
 | 3-story frame gravity P-Delta then lateral | ETABS nonlinear case within 1 % |

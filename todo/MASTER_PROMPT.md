@@ -24,24 +24,26 @@ Pick the agent by what the task needs, and load only the context listed for it. 
 |---|---|---|---|
 | Phase gate review, ADRs, conflicts between this file and repo docs | Claude, most capable | Judgement across the whole design | Phase section, its design doc, the diff, the §10 report |
 | P0 baseline: build, test, record regression outputs | Claude, small/fast | Mechanical | §8 P0 |
-| P1 model objects and definitions | Claude, most capable (sets the domain shape) | Cross-cutting | §3, §6.1–6.5, `design/ARCHITECTURE.md`, `design/CLASS_MAP.md` §1–3 |
-| P2 schema v3, save/open, E2K import refactor and exporter core | Claude, mid | Specified | §8 P2, `design/E2K_EXPORT.md` |
+| P0b UI re-analysis: read the main window and the load pattern, load case and combination forms, gap list against ETABS and the spec, mockups | Claude, mid, reviewed by Claude, most capable | Judgement against ETABS behaviour | §8 P0b, `design/UI_FORMS_SPEC.md` §5 and §7.5, `design/solver/LOAD_CASE_OPTIONS.md`, `design/ICONS.md` |
+| P1a–P1c model objects and definitions (points, grids, stories; frames; shells) | Claude, most capable (sets the domain shape) | Cross-cutting | §3, §6.1–6.5, `design/ARCHITECTURE.md`, `design/CLASS_MAP.md` §1–3 |
+| P2a–P2c schema v3, save/open, E2K import refactor, exporter core and round trip | Claude, mid | Specified | §8 P2, `design/E2K_EXPORT.md` |
 | P2 onward: E2K writers per record family | Codex, in parallel | Isolated, each with a round-trip test | `design/E2K_EXPORT.md` §2–3 and the one family |
-| P3 geometry editing commands | First command of each kind: Claude, mid. The rest: Claude, small/fast or Codex | Template work once the first is right | §8 P3 |
+| P3a–P3d geometry editing commands (points, frames, shells, common) | First command of each kind: Claude, mid. The rest: Claude, small/fast or Codex | Template work once the first is right | §8 P3 |
 | P4 modelling helpers | Claude, mid | ETABS behaviour must be matched exactly | §8 P4 |
-| P5 loads, cases, combinations (data) | Claude, mid | Specified | §6.6, `design/solver/LOAD_CASE_OPTIONS.md` |
+| P5a–P5c loads, mass source and lateral loads, cases and combinations (data) | Claude, mid | Specified | §6.6, `design/solver/LOAD_CASE_OPTIONS.md` |
 | P6 UI shared bases and the first form of each family; viewer styling | Claude, mid, reviewed by Claude, most capable | Sets the pattern | `design/UI_FORMS_SPEC.md` §2–5 |
+| P6 icons: convert `design/icons/` to WPF `DrawingImage` resources | Codex | Mechanical, conventions given | `design/ICONS.md` §1 |
 | P6 further forms in a family | Claude, small/fast or Codex, copying the first form | Template work | `design/UI_FORMS_SPEC.md` §3 and that form's §7 entry only |
-| P7 compiler, edge graph, robust predicates | Claude, most capable | Geometry robustness | `design/MESHING.md` §2–3.5, §3.9 |
-| P7 mapped mesher, frame subdivision, quality metrics | Claude, mid. Property tests: Codex | Well defined | `design/MESHING.md` §3.6–3.7, §5, §7 |
-| P7 MITC4 + QM6 element and general mesher | Claude, most capable. Benchmark runs: Codex | Numerical and algorithmic | §2 D10, `design/MESHING.md` §3.6, §7 |
-| P8 solver split (pure move) and element contract | Plan and first extraction: Claude, most capable. Remaining moves: Claude, mid | The first cut sets the seams | §8 P8, `design/CLASS_MAP.md` §5 and §7, `design/solver/S1_DOF.md`, `design/solver/S2_STIFFNESS.md` |
-| P8 PARDISO binding, diagnostics, ill-conditioning | Claude, most capable | Native interop and numerical diagnostics | `design/solver/S3_LINEAR_STATIC.md`, `design/solver/ILL_CONDITIONING.md` |
-| P8 sparse storage, AMD, parity and `dump-system` tests | Claude, mid. Parity and SciPy tests: Codex | Specified | `design/solver/S2_STIFFNESS.md` §9, `design/solver/S3_LINEAR_STATIC.md` |
+| P7a–P7b compiler, edge graph, robust predicates | Claude, most capable | Geometry robustness | `design/MESHING.md` §2–3.5, §3.9 |
+| P7a–P7b mapped mesher, frame subdivision, quality metrics | Claude, mid. Property tests: Codex | Well defined | `design/MESHING.md` §3.6–3.7, §5, §7 |
+| P7c MITC4 + QM6 element and general mesher | Claude, most capable. Benchmark runs: Codex | Numerical and algorithmic | §2 D10, `design/MESHING.md` §3.6, §7 |
+| P8a–P8b solver split (pure move), DOFs and constraints, element contract and stiffness | Plan and first extraction: Claude, most capable. Remaining moves: Claude, mid | The first cut sets the seams | §8 P8, `design/CLASS_MAP.md` §5 and §7, `design/solver/S1_DOF.md`, `design/solver/S2_STIFFNESS.md` |
+| P8c PARDISO binding, ill-conditioning (CSI bands, eigenvalues below shift), solver debug panel | Claude, most capable | Native interop and numerical diagnostics | `design/solver/S3_LINEAR_STATIC.md`, `design/solver/ILL_CONDITIONING.md` |
+| P8b–P8c sparse storage, AMD, parity and `dump-system` tests | Claude, mid. Parity and SciPy tests: Codex | Specified | `design/solver/S2_STIFFNESS.md` §9, `design/solver/S3_LINEAR_STATIC.md` |
 | P9 output extraction, tables, CSV, diagrams | Claude, mid. Table DTOs: Codex | Repetitive, specified | §8 P9, `design/ARCHITECTURE.md` §5 |
-| P10 modal, P-Delta, buckling, RSA | Claude, most capable | Numerical formulation | `design/solver/S4_MODAL.md`, `design/solver/S5_PDELTA.md`, `design/solver/S8_BUCKLING_RSA.md` |
+| P10a–P10d modal, P-Delta, buckling, RSA | Claude, most capable | Numerical formulation | `design/solver/S4_MODAL.md`, `design/solver/S5_PDELTA.md`, `design/solver/S8_BUCKLING_RSA.md` |
 | P11 Eurocode design plug-ins | Clause interpretation and review: Claude, most capable. Implementation: Claude, mid | Code clauses need care | §8 P11 |
-| P12 nonlinear static and stiffness from a nonlinear case | Claude, most capable | Hardest numerics | `design/solver/S6_STIFFNESS_FROM.md`, `design/solver/S7_NONLINEAR_STATIC.md` |
+| P12a–P12b stiffness from a nonlinear case, nonlinear static | Claude, most capable | Hardest numerics | `design/solver/S6_STIFFNESS_FROM.md`, `design/solver/S7_NONLINEAR_STATIC.md` |
 | Namespace rename commit (rule 14) | Claude, small/fast, then build and `LayerRules` | Mechanical | `design/ARCHITECTURE.md` §3 |
 | Docs sync: `Coverage.md`, `tasks.json`, `ROADMAP.md` | Claude, small/fast | Mechanical | §10 report of the phase |
 | A numerical test fails and the cause is unclear | Claude, most capable | Diagnosis | The failing test, its design doc section |
@@ -290,7 +292,7 @@ Each case returns `ResultDiagnostics` (equilibrium residual, modal error, smalle
 
 ## 8. Phase plan
 
-Easy to hard: first the objects the user models with, their files and the editing and modelling tools (P1–P6), then turning them into an analytical model and solving it (P7–P12). Each phase has a gate; do not start a phase until the previous gate passes. **Regression gate up to P8:** the outputs recorded in P0 stay byte-for-byte identical unless a phase explicitly changes numerical behaviour, which needs an ADR and new independent expectations. Solver details are in `design/solver/README.md`.
+Easy to hard: first the objects the user models with, their files and the editing and modelling tools (P1–P6), then turning them into an analytical model and solving it (P7–P12). Each phase, and each sub-phase (P1a, P1b…), has a gate; do not start the next one until it passes. **Regression gate up to P8:** the outputs recorded in P0 stay byte-for-byte identical unless a phase explicitly changes numerical behaviour, which needs an ADR and new independent expectations. Solver details are in `design/solver/README.md`.
 
 Design files written before this plan use the old phase names. They map as follows:
 
@@ -315,7 +317,15 @@ Design files written before this plan use the old phase names. They map as follo
 - Audit as additions to existing documents: class mapping and divergences in `docs/Architecture/ADR-012-Composition.md`; status rows in `Coverage.md`; phases in `tasks.json` and `ROADMAP.md`; the U0 inventory of existing UI (`design/UI_FORMS_SPEC.md` §9).
 - Gate: build and tests green; outputs stored.
 
+### P0b: UI re-analysis (owner approval before P1)
+
+- Read the current main window and the existing Define Load Patterns, Load Cases and Load Combinations forms in the repository; compare them with ETABS and with `design/UI_FORMS_SPEC.md` §5 and §7.5 (all load case options of `design/solver/LOAD_CASE_OPTIONS.md`).
+- Output: a gap list (missing, different from ETABS, different from the spec) and mockups of the main window and the three forms, in `docs/UI` as additions to the U0 inventory, not a parallel spec. The icon set of `design/ICONS.md` is used in the mockups.
+- Gate: the owner approves the gap list and mockups; `design/UI_FORMS_SPEC.md` is updated to match before P1 starts.
+
 ### P1: Model objects
+
+Sub-phases, each with its gate: **P1a** points, grids and stories (similar-story flags); **P1b** frames, materials and frame sections; **P1c** shells (floor, wall, opening) and shell sections.
 
 - In scope: `ObjectIdentity` and metadata components; sealed `PointObject`, `LineObject` (frame) and `AreaObject` (floor, wall, opening) without base classes; roles as assignments (beam, column, brace; floor, wall); point assignments (restraints, springs, joint mass, diaphragm); frame assignments (section, local axes, releases and partial fixity, end offsets, insertion point, modifiers); shell assignments (section, local axes, modifiers, diaphragm, pier and spandrel labels); materials, frame sections, shell sections, link properties, each with a Display Color; groups; grids; stories with similar-story flags.
 - Out of scope: loads, analysis.
@@ -323,11 +333,15 @@ Design files written before this plan use the old phase names. They map as follo
 
 ### P2: Files and I/O
 
+Sub-phases: **P2a** native save and open (schema v3, migration from v2); **P2b** E2K import; **P2c** E2K export and the ETABS round trip; the API, MCP and pipe hosts land with P2a and grow with every later phase.
+
 - In scope: schema v3 with migration from v2 (keep v1 digests per `AGENTS.md`); save and open; E2K import refactored (tokenizer → parser → source model → semantic mapping → physical model → validation → import report); E2K export (`design/E2K_EXPORT.md`) for every object and definition from P1; ETABS round trip.
 - Also in scope: ETABS-style model facades (`PointObj`, `FrameObj`, `AreaObj`, `PropMaterial`, `PropFrame`, `PropArea`, `Diaphragm`, `GridSys`, `Story`) over the same commands as WPF; read-only `DatabaseTables` for definitions and assignments; the MCP host and the current-user named pipe for Grasshopper/MGT with `mStructural.Client` (new project with its ADR, `design/ARCHITECTURE.md` §5). Each later phase adds its facade methods with its commands.
 - Gate: v2 files migrate and round-trip; ETABS opens the exported E2K and re-exports it with no loss for the P1 records; import report lists every unsupported record; the same edit through UI, API and MCP yields the same snapshot.
 
 ### P3: Geometry editing
+
+Sub-phases: **P3a** points; **P3b** frames; **P3c** shells; **P3d** common (undo and redo, selection, connectivity and geometry checks). P3d's undo and selection infrastructure is built first inside P3a and completed in P3d.
 
 - **Point:** add, move, merge within tolerance, align to a line or coordinate, edit coordinates.
 - **Frame:** divide (by count, at intersections, at points), join collinear frames, extend and trim, change insertion point and end offsets, reverse local axes.
@@ -349,6 +363,8 @@ Design files written before this plan use the old phase names. They map as follo
 
 ### P5: Loads, cases and combinations (data only)
 
+Sub-phases: **P5a** load patterns and load assignments (point, frame, area; uniform load sets; gravity distribution type D4); **P5b** mass source and manual lateral loads on diaphragms (D8); **P5c** load cases with all their options, the preset P-Delta options and combinations.
+
 - In scope: load patterns; point, frame and area loads; shell gravity distribution and uniform load sets (D4); manual lateral loads on diaphragms (D8); mass source; load cases of every type with all their options (`design/solver/LOAD_CASE_OPTIONS.md`), including the P-Delta preset and nonlinear static parameters; combinations; all of it exported to and imported from E2K.
 - Out of scope: running anything new; automatic wind and seismic generators.
 - Gate: every field round-trips through save and E2K; ETABS opens the export with the same cases and options; Add, Replace and Delete act only on their own scope (§6.6).
@@ -361,10 +377,14 @@ Design files written before this plan use the old phase names. They map as follo
 
 ### P7: Analytical compiler and meshing
 
+Sub-phases: **P7a** frames (object-to-element mapping, subdivision, end offsets and rigid zones) and constraints (diaphragm, equal DOF); **P7b** edge graph and mapped meshing with cookie-cut and flat-slab partition lines; **P7c** the general all-quad mesher and the D10 element (MITC4 + QM6).
+
 - In scope: object-to-element mapping, frame subdivision, end offsets and rigid zones, constraints (diaphragm, equal DOF), the bottom-up edge graph with mapped meshing, the D10 quad element (MITC4 + QM6) and the general all-quad mesher with its repair loop; membrane floors not meshed (`design/MESHING.md`).
 - Gate: mesh-independent load transfer; MacNeal-Harder and Scordelis-Lo within their pass bands; conforming, deterministic meshes; mesh against gmsh on the same geometry.
 
 ### P8: Linear solver (S1–S3)
+
+Sub-phases: **P8a** S1 DOFs and constraints, starting with the pure move below; **P8b** S2 element stiffness and assembly; **P8c** S3 solvers, linear static cases, ill-conditioning and the solver debug panel.
 
 - Start with the pure move of `BuildingAnalysis.Solve` into `DofMap`, `SystemAssembler`, `LoadAssembler`, `StaticRunner`, `ModalRunner` and recovery (byte-equal).
 - Then the element contract (`IElement`, `ElementCatalog`, D1 truss merge), S1 DOFs and constraints, S2 stiffness and assembly, S3 PARDISO and managed backends, linear static cases, compiled loads (gravity distribution D4 with load sets, diaphragm lateral loads D8 and D9, self-weight once per physical object), model check and ill-conditioning (`design/solver/S1_DOF.md`, `S2_STIFFNESS.md`, `S3_LINEAR_STATIC.md`, `ILL_CONDITIONING.md`). The ADR-003 amendment (§5.4) is recorded before pivot replacement is coded. `ReleasedJointDofPolicy` implements both sides of open decision O1 (`design/solver/S1_DOF.md` §3.1).
@@ -378,6 +398,8 @@ Design files written before this plan use the old phase names. They map as follo
 
 ### P10: Modal, P-Delta, buckling, response spectrum (S4, S5, S8)
 
+Sub-phases: **P10a** mass source and modal (S4); **P10b** P-Delta preset and geometric stiffness (S5) with the shared stiffness state (S6); **P10c** linear buckling (S8 §2); **P10d** response spectrum (S8 §3).
+
 - Mass source and modal (eigen, Ritz, Sturm check); P-Delta preset and geometric stiffness, with today's story-mass P-Delta kept as the labelled non-iterative mass method; the preset P-Delta stiffness state shared by every case that uses it (`design/solver/S6_STIFFNESS_FROM.md`); linear buckling; response spectrum with EN 1998-1 spectra.
 - Gate: closed-form and ETABS checks in each S file.
 
@@ -386,9 +408,11 @@ Design files written before this plan use the old phase names. They map as follo
 - `IDesignCode` reading results through combinations; EN 1992-1-1 and EN 1993-1-1 with the National Annex as a parameter, Singapore first (D7); PMM logic from MBColumn; reports as JSON for MCalcCanvas.
 - Gate: hand checks and MBColumn parity on column PMM.
 
-### P12: Nonlinear static (S6, S7), then material nonlinearity
+### P12: Nonlinear static (S6, S7)
 
-- In order, each with its own gate: P12a geometric nonlinearity (P-Delta) with load and displacement control, continue from state, and linear cases on the stiffness from a nonlinear case; P12b large displacements; P12c hinges, tension- and compression-only members, nonlinear links with event-to-event stepping; P12d staged construction. Each only with a verified benchmark.
+- **P12a** stiffness from the end of a nonlinear case for linear, modal, buckling and response-spectrum cases (S6), with dependency ordering and the superposition warning.
+- **P12b** nonlinear static with Newton-Raphson (S7): geometric nonlinearity (P-Delta, then P-Delta plus large displacements), load and displacement control, continue from state, saved states.
+- Later, after P12 and each only with a verified benchmark: material nonlinearity (hinges, tension- and compression-only members, nonlinear links, event-to-event stepping) and staged construction.
 - Gate: benchmarks in `design/solver/S7_NONLINEAR_STATIC.md` and `S6_STIFFNESS_FROM.md`.
 
 ### Export to ETABS (every phase)

@@ -27,7 +27,7 @@ Every case has a name, a type and a design type flag as ETABS has it; E2K `LOADC
 
 | Field | ETABS | E2K | Values | Runs from |
 |---|---|---|---|---|
-| Stiffness to use | Zero initial conditions, or stiffness at end of a nonlinear case; P-Delta from preset settings | `INITCOND` (seen: `"PRESET"`; unstressed value and case name: pin) | Unstressed, preset P-Delta, end of nonlinear case N ([S6](S6_STIFFNESS_FROM.md)) | P8, P10, P12 |
+| Stiffness to use | Zero initial conditions, or stiffness at end of a nonlinear case; P-Delta from preset settings | `INITCOND` (seen: `"PRESET"`; unstressed value and case name: pin) | Unstressed, preset P-Delta, end of nonlinear case N ([S6](S6_STIFFNESS_FROM.md)) | P8c, P10b, P12a |
 | Loads applied | Load type (pattern or acceleration), name, scale factor | `LOADPAT "p" SF s`, `ACCEL "UX" SF s` (seen) | Table | P8 |
 | Mass source | For acceleration loads | pin | Mass source | P10 |
 
@@ -46,18 +46,18 @@ Every case has a name, a type and a design type flag as ETABS has it; E2K `LOADC
 
 | Field | ETABS | E2K | Values | Runs from |
 |---|---|---|---|---|
-| Initial conditions | Zero, or continue from state at end of nonlinear case (its loads included) | `INITCOND` (pin) | Zero, case N | P12a |
-| Geometric nonlinearity | None, P-Delta, P-Delta plus large displacements | pin | | P12a, P12b |
-| Loads applied | As 3.1 | `LOADPAT`, `ACCEL` | | P12a |
-| Mass source | | pin | | P12a |
-| Load application | Full load; or displacement control with the monitored joint and DOF (or generalized displacement), target value, conjugate or monitored displacement | pin | | P12a |
-| Results saved | Final state only; or multiple states, minimum and maximum saved steps, positive increments only | pin | | P12a |
-| Solution control | Maximum total steps (per stage), maximum null (zero) steps | pin | | P12a |
-| Iteration | Use iteration; maximum constant-stiffness iterations per step; maximum Newton-Raphson iterations per step; relative convergence tolerance | pin | Both iteration counts 0 = automatic, as ETABS | P12a |
-| Line search | Use line search, maximum line searches per iteration, acceptance tolerance, maximum line search step increase | pin | | P12a |
-| Event-to-event stepping | Use event-to-event, event lumping tolerance, maximum events per step | pin | | P12c |
-| Hinge unloading | Unload entire structure, apply local redistribution, restart using secant stiffness | pin | | P12c |
-| Staged construction | Stages with groups added or removed, durations | pin | | P12d |
+| Initial conditions | Zero, or continue from state at end of nonlinear case (its loads included) | `INITCOND` (pin) | Zero, case N | P12b |
+| Geometric nonlinearity | None, P-Delta, P-Delta plus large displacements | pin | | P12b |
+| Loads applied | As 3.1 | `LOADPAT`, `ACCEL` | | P12b |
+| Mass source | | pin | | P12b |
+| Load application | Full load; or displacement control with the monitored joint and DOF (or generalized displacement), target value, conjugate or monitored displacement | pin | | P12b |
+| Results saved | Final state only; or multiple states, minimum and maximum saved steps, positive increments only | pin | | P12b |
+| Solution control | Maximum total steps (per stage), maximum null (zero) steps | pin | | P12b |
+| Iteration | Use iteration; maximum constant-stiffness iterations per step; maximum Newton-Raphson iterations per step; relative convergence tolerance | pin | Both iteration counts 0 = automatic, as ETABS | P12b |
+| Line search | Use line search, maximum line searches per iteration, acceptance tolerance, maximum line search step increase | pin | | P12b |
+| Event-to-event stepping | Use event-to-event, event lumping tolerance, maximum events per step | pin | | After P12 |
+| Hinge unloading | Unload entire structure, apply local redistribution, restart using secant stiffness | pin | | After P12 |
+| Staged construction | Stages with groups added or removed, durations | pin | | After P12 |
 
 ### 3.4 Buckling
 

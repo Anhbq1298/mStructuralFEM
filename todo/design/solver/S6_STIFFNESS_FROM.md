@@ -1,6 +1,6 @@
 # S6. Which stiffness a case uses
 
-Status: proposal, 19 Dec 2026. Part of the solver folder ([README.md](README.md)). Phases P8 (unstressed only), P10 (preset P-Delta), P12 (end of a nonlinear case).
+Status: proposal, 19 Dec 2026. Part of the solver folder ([README.md](README.md)). Phases P8c (unstressed only), P10b (preset P-Delta), P12a (end of a nonlinear case).
 
 ## 1. Reference
 
@@ -12,9 +12,9 @@ Status: proposal, 19 Dec 2026. Part of the solver folder ([README.md](README.md)
 
 | State | Source | Phase |
 |---|---|---|
-| Unstressed | `K` from S2 | P8 |
-| Preset P-Delta | `K + Kg` from S5 | P10 |
-| End of nonlinear case N | Tangent stiffness at the last step of N, including its geometric stiffness and nonlinear state (S7) | P12; until P12c only a nonlinear case with P-Delta geometry and linear materials (P12a), the common ETABS use: gravity P-Delta first, then lateral |
+| Unstressed | `K` from S2 | P8c |
+| Preset P-Delta | `K + Kg` from S5 | P10b |
+| End of nonlinear case N | Tangent stiffness at the last step of N, including its geometric stiffness and nonlinear state (S7) | P12a; until material nonlinearity exists (after P12), only nonlinear cases with linear materials, the common ETABS use: gravity P-Delta first, then lateral |
 
 `AnalysisRunner` groups cases by state: each state is factored once, and its cases share that factor. A state depends on its source case (`IAnalysisCase.DependsOn`), so runs are ordered and a stale source makes its dependents stale.
 
