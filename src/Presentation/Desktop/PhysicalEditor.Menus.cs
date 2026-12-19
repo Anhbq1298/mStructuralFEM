@@ -153,6 +153,11 @@ public sealed partial class PhysicalEditor
             };
             unitMenu.Items.Add(entry);
         }
+        Toggle(options, "Dark Theme", ThemePreference.Dark, value =>
+        {
+            ThemePreference.Change(value);
+            Status.Text = "The theme applies to windows opened from now on.";
+        });
         Toggle(options, "Show Grid", true, value => viewport.ShowGrid = value);
         Toggle(options, "Show Model Explorer", true, value =>
         {

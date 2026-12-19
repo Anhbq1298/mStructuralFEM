@@ -13,12 +13,7 @@
     <ProjectReference Include="../../Analysis/AnalysisCases/mStructural.Solver.csproj" />
     <ProjectReference Include="../../Rendering/Viewport/mStructural.Viewport.csproj" />
     <PackageReference Include="WPF-UI" />
-    <PackageReference Include="Fluent.Ribbon" />
-    <PackageReference Include="Dirkster.AvalonDock" />
-    <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
     <None Include="../../../benchmarks/Models/ThreeStory.e2k" Link="ThreeStory.e2k" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

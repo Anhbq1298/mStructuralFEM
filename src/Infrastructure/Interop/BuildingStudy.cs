@@ -13,7 +13,7 @@ public sealed class BuildingStudy(IBuildingSolver solver)
     public static Building Load(string path, CancellationToken token = default) => Reader.Load(path, token);
 
     public Study Read(string path, bool storyPDelta, int count = 6, CancellationToken token = default, bool stability = false) =>
-        Read(path, CaseFactory.Study(count, storyPDelta ? Tangent.StoryMass : Tangent.Elastic,
+        query.Read(path, model => CaseFactory.Study(model, count, storyPDelta ? Tangent.StoryMass : Tangent.Elastic,
             stability ? StabilityCheck.StorySway : StabilityCheck.None), token);
 
     public Study Read(string path, IAnalysisCase analysis, CancellationToken token = default) =>

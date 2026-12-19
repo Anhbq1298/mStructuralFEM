@@ -131,11 +131,22 @@ public sealed class Session
     public async Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, int modes, bool storyPDelta,
         CancellationToken token = default)
     {
-        return await AnalyzeAsync(solver, CaseFactory.Study(modes, storyPDelta ? Tangent.StoryMass : Tangent.Elastic), token);
+        return await AnalyzeAsync(solver, model => CaseFactory.Study(model, modes, storyPDelta ? Tangent.StoryMass : Tangent.Elastic), token);
     }
 
-    public async Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, IAnalysisCase analysis,
-        CancellationToken token = default)
+    public Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, IAnalysisCase analysis, CancellationToken token = default) =>
+        AnalyzeAsync(solver, _ => analysis, token);
+
+    /// <summary>Runs a load case of the document.</summary>
+    public Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, string caseName, CancellationToken token = default)
+    {
+        var cases = Document.Definitions.Cases;
+        var definition = cases.IsDefault ? null : cases.FirstOrDefault(c => c.Name == caseName);
+        return definition == null ? throw new KeyNotFoundException($"Unknown load case {caseName}.")
+            : AnalyzeAsync(solver, model => CaseFactory.Static(model, definition), token);
+    }
+
+    private async Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, Func<Building, IAnalysisCase> choose, CancellationToken token)
     {
         PhysicalModel snapshot;
         long start;
@@ -147,10 +158,11 @@ public sealed class Session
             current = ++request;
             Output = null;
         }
-        var study = await Task.Run(() =>
+        var (study, analysis) = await Task.Run(() =>
         {
             var mesh = Meshing.Build(snapshot, token);
-            return StudyQuery.Run(mesh, analysis, solver, token);
+            var selected = choose(mesh);
+            return (StudyQuery.Run(mesh, selected, solver, token), selected);
         }, token).ConfigureAwait(false);
         VersionedStudy output;
         lock (gate)

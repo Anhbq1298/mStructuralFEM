@@ -1,3 +1,8 @@
+using Structural.Analysis.AnalysisCases;
+using Structural.Application.Interop;
+using Structural.Application.Queries;
+using Structural.Application.Sessions;
+using Structural.Core.Domain;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -14,6 +19,45 @@ internal static class UiTestHarness
     internal static bool Active => FileName != null;
     internal static bool Dark => FileName?.Contains("Dark") == true;
     internal static string? StudyPath => Environment.GetEnvironmentVariable("MSTRUCT_STUDY");
+
+    /// <summary>Runs the exercise named by the capture file, then closes. Any failure sets the exit code.</summary>
+    internal static void Start(System.Windows.Application app, string file, IBuildingSolver solver)
+    {
+        string sample = Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k");
+        if (file.Contains("Building"))
+        {
+            var study = new StudyQuery(new BuildingReader(), solver).Read(StudyPath ?? sample,
+                model => CaseFactory.Study(model, 6, file.Contains("Mass") ? Tangent.StoryMass : Tangent.Elastic));
+            var results = new BuildingWindow(study, Path.GetFileName(StudyPath ?? sample));
+            Run(results, () => results.Capture(file));
+            return;
+        }
+        var model = file.Contains("Blank") ? BlankModel.Create() : file.Contains("Truss") ? TrussModel.Example()
+            : ModelFiles.Read(file.Contains("EditorSource") ? StudyPath ?? throw new InvalidDataException("Missing capture input.") : sample);
+        var editor = new PhysicalEditor(new Session(model) { LockAfterAnalysis = true }, file.Contains("Truss") ? "Space truss" : "ThreeStory.e2k", solver);
+        Run(editor, () => file.Contains("Blank") ? editor.ExerciseBlank(file) : file.Contains("Truss") ? editor.ExerciseTruss(file)
+            : file.Contains("Exchange") ? editor.ExerciseExchange(file) : file.Contains("Forms") ? editor.ExerciseForms(file)
+            : file.Contains("Mesh") ? editor.ExerciseMesh(file) : editor.Exercise(file));
+
+        void Run(Window window, Func<Task> exercise)
+        {
+            app.MainWindow = window;
+            window.Loaded += async (_, _) =>
+            {
+                try
+                {
+                    await exercise();
+                    window.Close();
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine(ex);
+                    app.Shutdown(1);
+                }
+            };
+            window.Show();
+        }
+    }
 
     internal static void CaptureWindow(Window window, string file)
     {

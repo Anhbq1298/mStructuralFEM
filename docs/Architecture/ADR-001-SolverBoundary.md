@@ -1,5 +1,7 @@
 # ADR-001 Immutable solver snapshots
 
+Updated by [ADR-015](ADR-015-OneModel.md): the separate truss path described here no longer exists.
+
 ## Status
 Accepted.
 

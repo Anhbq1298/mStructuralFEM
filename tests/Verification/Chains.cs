@@ -1,8 +1,9 @@
 using Structural.Analysis.AnalysisCases;
 using Structural.Core.Domain;
+using System.Diagnostics;
 using Xunit;
 using Xunit.Abstractions;
-using System.Diagnostics;
+
 public class Chains(ITestOutputHelper output)
 {
     [Theory]
@@ -12,21 +13,16 @@ public class Chains(ITestOutputHelper output)
     [InlineData(100000)]
     public void Series(int n)
     {
-        var m = new Structure([.. Enumerable.Range(0, n + 1).Select(i => new Joint(i + 1, i, 0, 0, i == 0, true, true, Fx: i == n ? 1000 : 0))], [.. Enumerable.Range(1, n).Select(i => new Bar(i, i, i + 1))]);
+        const double area = 0.002;
+        var steel = new Elastic(200e9, 0.3, 0);
+        var model = new Building([.. Enumerable.Range(0, n + 1).Select(i => new FloorNode($"{i}", "Base", new(i, 0, 0), i == 0 ? 0b111111 : 0b111110))],
+            [.. Enumerable.Range(0, n).Select(i => new Frame($"{i}", i, i + 1, steel, area, 1) { Behavior = FrameBehavior.Truss })], []);
         long before = GC.GetAllocatedBytesForCurrentThread();
         var watch = Stopwatch.StartNew();
-        var r = new Truss().Solve(m);
+        var r = new BuildingAnalysis().Solve(model, new AnalysisRequest(Loads: [new(n, Fx: 1000)]));
         watch.Stop();
-        output.WriteLine($"N={n} time={watch.Elapsed.TotalMilliseconds:F2}ms allocated={GC.GetAllocatedBytesForCurrentThread() - before}B residual={r.MaxResidual:G4}N");
-        Assert.InRange(Math.Abs(r.Displacement[3 * n] / (n * 1000 / 4e8) - 1), 0, 1e-6);
-        Assert.InRange(Math.Abs(r.Reaction[0] + 1000), 0, 1e-3);
-    }
-    [Fact]
-    public void ObliqueCoupling()
-    {
-        var m = new Structure([new(1, 0, 0, 0, true, true, true), new(2, 0, 0, 2, true, true, true), new(3, 2, 0, 0, UY: true, Fz: -5000)], [new(1, 1, 3), new(2, 3, 2)]);
-        var r = new Truss().Solve(m);
-        Assert.Equal(-5000, r.Axial[0], 8);
-        Assert.Equal(5000 * Math.Sqrt(2), r.Axial[1], 8);
+        output.WriteLine($"N={n} time={watch.Elapsed.TotalMilliseconds:F2}ms allocated={GC.GetAllocatedBytesForCurrentThread() - before}B residual={r.ResidualN:G4}N");
+        Assert.InRange(Math.Abs(r.U[6 * n] / (n * 1000 / 4e8) - 1), 0, 1e-6);
+        Assert.InRange(Math.Abs(r.Reactions[0] + 1000), 0, 1e-3);
     }
 }

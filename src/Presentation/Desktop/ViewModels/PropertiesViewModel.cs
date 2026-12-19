@@ -61,45 +61,6 @@ internal sealed class PropertiesViewModel
 
     private V3 Position() => new(Get<double>("X"), Get<double>("Y"), Get<double>("Z"));
 
-    public static PropertiesViewModel Truss(object item)
-    {
-        var form = new PropertiesViewModel();
-        if (item is Joint joint)
-        {
-            form.Title = $"Joint   {joint.Id}";
-            form.Coordinates(new(joint.X, joint.Y, joint.Z));
-            form.Field("UX", "Lock UX", joint.UX);
-            form.Field("UY", "Lock UY", joint.UY);
-            form.Field("UZ", "Lock UZ", joint.UZ);
-            form.Field("Fx", "Fx (N)", joint.Fx);
-            form.Field("Fy", "Fy (N)", joint.Fy);
-            form.Field("Fz", "Fz (N)", joint.Fz);
-        }
-        else if (item is Bar bar)
-        {
-            form.Title = $"Bar   {bar.Id}";
-            form.Field("I", "Joint I", bar.I);
-            form.Field("J", "Joint J", bar.J);
-            form.Field("Area", "Area (m²)", bar.Area);
-            form.Field("E", "E (Pa)", bar.E);
-        }
-        return form;
-    }
-
-    public (TrussEdit Command, object Selection) TrussCommand(Structure model, object item)
-    {
-        if (item is Joint joint)
-        {
-            var p = Position();
-            var updated = new Joint(joint.Id, p.X, p.Y, p.Z, Get<bool>("UX"), Get<bool>("UY"), Get<bool>("UZ"),
-                Get<double>("Fx"), Get<double>("Fy"), Get<double>("Fz"));
-            return (new(model with { Joints = model.Joints.Replace(joint, updated) }), updated);
-        }
-        var bar = (Bar)item;
-        var replacement = new Bar(bar.Id, Get<int>("I"), Get<int>("J"), Get<double>("Area"), Get<double>("E"));
-        return (new(model with { Bars = model.Bars.Replace(bar, replacement) }), replacement);
-    }
-
     private static readonly Restraint[] Directions =
         [Restraint.U1, Restraint.U2, Restraint.U3, Restraint.R1, Restraint.R2, Restraint.R3];
 

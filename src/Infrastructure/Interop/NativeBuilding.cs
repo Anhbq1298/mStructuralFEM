@@ -69,7 +69,7 @@ public static partial class NativeBuilding
 
     internal static void RequireVersionOneFrames(Building b)
     {
-        if (!b.Frames.IsDefault && b.Frames.Any(f => f != null && (f.Assignments != null || f.FloorLoadNPerM != 0)) ||
+        if (!b.Frames.IsDefault && b.Frames.Any(f => f != null && (f.Assignments != null || f.FloorLoadNPerM != 0 || f.Behavior != FrameBehavior.Frame)) ||
             !b.Panels.IsDefault && b.Panels.Any(p => p?.Thick == true) || !b.Diaphragms.IsDefaultOrEmpty || !b.Quads.IsDefaultOrEmpty)
         {
             throw new InvalidDataException("MS1502 Advanced assignments require a physical v2 document.");

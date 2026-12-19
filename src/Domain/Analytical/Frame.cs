@@ -10,4 +10,7 @@ public record Frame(string Id, int I, int J, Elastic Material, double Width, dou
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool UsesGeneralSection { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public FrameBehavior Behavior { get; init; }
 }

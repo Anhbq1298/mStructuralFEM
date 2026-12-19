@@ -7,7 +7,7 @@ Audit of the desktop at commit 4803178 against [the forms specification](../../t
 | Window or view | Built in | Purpose | Future place |
 |---|---|---|---|
 | PhysicalEditor | XAML and code | Main physical editor | Main window, kept and extended |
-| Shell | Code | Truss and study workspace | Examples, until the truss merge in MP-P8 |
+| Shell | Removed | Truss and study workspace | Replaced by PhysicalEditor in ADR-015 |
 | BuildingWindow | Code | Read-only building results | Results panel, MP-P9 |
 | MemberPanel | Code | Member inventory | Database tables, MP-P9 |
 | SourceInspector | Code | Imported ETABS properties | Information forms |

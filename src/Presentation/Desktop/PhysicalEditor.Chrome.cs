@@ -1,4 +1,6 @@
+using Structural.Application.Sessions;
 using Structural.Core.Domain;
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -61,7 +63,7 @@ public sealed partial class PhysicalEditor
         }
     }
 
-    private void ConfigureChrome(Action? examples)
+    private void ConfigureChrome()
     {
         MenuItem Menu(string name)
         {
@@ -120,21 +122,22 @@ public sealed partial class PhysicalEditor
         var help = Menu("_Help");
         var files = new StackPanel { Orientation = Orientation.Horizontal };
         Tools.Children.Insert(0, files);
-        if (examples != null)
-        {
-            Link(file, "New Model...", Tool(files, "New", () => NewDocument(examples), "\uE8A5"), "Ctrl+N");
-            Link(file, "Open...", Tool(files, "Open", () => OpenDocument(examples), "\uE8E5"), "Ctrl+O");
-        }
+        Link(file, "New Model...", Tool(files, "New", NewDocument, "\uE8A5"), "Ctrl+N");
+        Link(file, "Open...", Tool(files, "Open", OpenDocument, "\uE8E5"), "Ctrl+O");
         Command(file, "Close", Close);
         file.Items.Add(new Separator());
         Link(file, "Save", Tool(files, "Save", Save, "\uE74E"), "Ctrl+S");
         Link(file, "Save As...", Tool(files, "Save as", SaveAs, "\uE792"), "Ctrl+Shift+S");
         file.Items.Add(new Separator());
-        if (examples != null) Command(file, "Import ETABS text...", () => ImportText(examples));
+        Command(file, "Import ETABS text...", ImportText);
         Command(file, "Export ETABS text...", ExportText);
         file.Items.Add(new Separator());
         files.Children.Add(Rule(true));
-        if (examples != null) Command(file, "Examples and studies", examples);
+        var examples = new MenuItem { Header = "Examples" };
+        file.Items.Add(examples);
+        Command(examples, "Three-story building", () => OpenFile(Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k")));
+        Command(examples, "Space truss", () => new PhysicalEditor(new Session(TrussModel.Example()) { LockAfterAnalysis = true }, "Space truss", solver).Show());
+        Command(file, "Building Study (read only)...", OpenStudy);
         Link(edit, "Undo", undo, "Ctrl+Z");
         Link(edit, "Redo", redo, "Ctrl+Y");
         Link(edit, "Delete", remove, "Delete");

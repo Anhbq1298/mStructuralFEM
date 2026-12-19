@@ -56,11 +56,13 @@ public static class PhysicalValidation
             bool valid = section switch
             {
                 RectangleSection r => Positive(r.Width) && Positive(r.Depth),
+                GeneralSection { Behavior: FrameBehavior.Truss } t => Positive(t.Area) &&
+                    new[] { t.As2, t.As3, t.J, t.I22, t.I33 }.All(Density),
                 GeneralSection g => Positive(g.Area) && Positive(g.As2) && Positive(g.As3) &&
                     Positive(g.J) && Positive(g.I22) && Positive(g.I33),
                 _ => false
             };
-            if (!valid || !materials.ContainsKey(section.Material))
+            if (!valid || !Enum.IsDefined(section.Behavior) || !materials.ContainsKey(section.Material))
             {
                 bag.Error("MS1201", new("FrameSection", section.Id.Value), "Invalid dimensions, properties or material reference.");
             }

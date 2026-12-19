@@ -4,18 +4,6 @@ Package | License metadata | Use
 [NetArchTest.Rules/1.3.2](https://www.nuget.org/packages/NetArchTest.Rules/1.3.2) | Not declared in package metadata | architecture tests
 [Mono.Cecil/0.11.3](https://www.nuget.org/packages/Mono.Cecil/0.11.3) | MIT URL | architecture tests
 [CommunityToolkit.Mvvm/8.4.2](https://www.nuget.org/packages/CommunityToolkit.Mvvm/8.4.2) | MIT | desktop
-[ControlzEx/7.0.3](https://www.nuget.org/packages/ControlzEx/7.0.3) | MIT | desktop
-[Dirkster.AvalonDock/4.74.1](https://www.nuget.org/packages/Dirkster.AvalonDock/4.74.1) | LICENSE | desktop
-[Dirkster.AvalonDock.Themes.VS2013/4.74.1](https://www.nuget.org/packages/Dirkster.AvalonDock.Themes.VS2013/4.74.1) | LICENSE | desktop
-[Fluent.Ribbon/11.0.2](https://www.nuget.org/packages/Fluent.Ribbon/11.0.2) | license/License.txt | desktop
-[Microsoft.Extensions.DependencyInjection/10.0.8](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection/10.0.8) | MIT | desktop
-[Microsoft.Extensions.DependencyInjection.Abstractions/10.0.8](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection.Abstractions/10.0.8) | MIT | desktop
-[Microsoft.Extensions.Logging/10.0.8](https://www.nuget.org/packages/Microsoft.Extensions.Logging/10.0.8) | MIT | desktop
-[Microsoft.Extensions.Logging.Abstractions/10.0.8](https://www.nuget.org/packages/Microsoft.Extensions.Logging.Abstractions/10.0.8) | MIT | desktop
-[Microsoft.Extensions.Logging.Debug/10.0.8](https://www.nuget.org/packages/Microsoft.Extensions.Logging.Debug/10.0.8) | MIT | desktop
-[Microsoft.Extensions.Options/10.0.8](https://www.nuget.org/packages/Microsoft.Extensions.Options/10.0.8) | MIT | desktop
-[Microsoft.Extensions.Primitives/10.0.8](https://www.nuget.org/packages/Microsoft.Extensions.Primitives/10.0.8) | MIT | desktop
-[Microsoft.Xaml.Behaviors.Wpf/1.1.135](https://www.nuget.org/packages/Microsoft.Xaml.Behaviors.Wpf/1.1.135) | MIT | desktop
 [WPF-UI/4.3.0](https://www.nuget.org/packages/WPF-UI/4.3.0) | MIT | desktop
 [WPF-UI.Abstractions/4.3.0](https://www.nuget.org/packages/WPF-UI.Abstractions/4.3.0) | MIT | desktop
 [Microsoft.CodeCoverage/17.14.1](https://www.nuget.org/packages/Microsoft.CodeCoverage/17.14.1) | MIT | test

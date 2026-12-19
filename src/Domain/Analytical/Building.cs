@@ -14,6 +14,10 @@ public record Building(ImmutableArray<FloorNode> Nodes, ImmutableArray<Frame> Fr
     [System.Text.Json.Serialization.JsonIgnore]
     public ImmutableArray<IAnalyticalElement> Others { get; init; } = [];
 
+    /// <summary>Loads of every pattern. The weights of the model are those of the gravity pattern, which comes first.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ImmutableArray<PatternLoads> Patterns { get; init; } = [];
+
     /// <summary>Every element in assembly order: frames, triangles, quads and the rest.</summary>
     public IEnumerable<IAnalyticalElement> Elements() => Frames.Cast<IAnalyticalElement>().Concat(Panels).Concat(Quads).Concat(Others);
 

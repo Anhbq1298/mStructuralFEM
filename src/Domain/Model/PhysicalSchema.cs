@@ -12,7 +12,7 @@ public static class PhysicalSchema
             !d.LoadSets.IsDefault || !d.Spectra.IsDefault || !d.Cases.IsDefault || !d.Combinations.IsDefault || d.PDelta != null || d.Mesh != null ||
             d.LoadPatterns.Any(p => p.Type == LoadPatternType.Other) ||
             d.MassSource is { Loads.IsDefault: false } || model.Loads != null ||
-            d.Materials.Any(m => m.Color != null) || d.FrameSections.Any(s => s.Color != null || s.Modifiers != null) ||
+            d.Materials.Any(m => m.Color != null) || d.FrameSections.Any(s => s.Color != null || s.Modifiers != null || s.Behavior != FrameBehavior.Frame) ||
             d.ShellSections.Any(s => s.Color != null || s.Modifiers != null || s.Distribution != null) ||
             model.Objects().Any(o => o.Metadata != null) ||
             model.Points.Any(p => p.Springs != null || p.Mass != null) ||

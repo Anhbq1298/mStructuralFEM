@@ -146,7 +146,9 @@ public static class E2kExporter
             string label = Shape(f, "Frame", role == FrameRole.Column ? "C" : role == FrameRole.Beam ? "B" : "D", string.Join(' ', shape), j.Story);
             if (topology.Count != before) lineRows.Add(["LINE", Q(label), .. shape]);
             var row = new List<string> { "LINEASSIGN", Q(label), Q(j.Story.Value), "SECTION", Q(FrameName(f)) };
-            var settings = f.Assignments ?? new(f.Factors?.ReleaseI == true ? EndReleases.PinnedI : default);
+            bool truss = d.FrameSections.Single(s => s.Id == f.Section).Behavior == FrameBehavior.Truss;
+            var settings = truss ? (f.Assignments ?? new()) with { Releases = EndReleases.Truss }
+                : f.Assignments ?? new(f.Factors?.ReleaseI == true ? EndReleases.PinnedI : default);
             row.AddRange(["CARDINALPT", N(settings.CardinalPoint)]);
             if (f.Factors is { Angle: not 0 } turned) row.AddRange(["ANG", N(Math.Round(turned.Angle * 180 / Math.PI, 10))]);
             var released = new List<string>();
@@ -263,10 +265,14 @@ public static class E2kExporter
                 width = depth = Math.Sqrt(g.Area);
                 double inertia = g.Area * g.Area / 12;
                 double shear = 5d / 6 * g.Area;
-                scale = [1, g.As2 / shear, g.As3 / shear, g.J / (g.Area * g.Area * (1d / 3 - 0.21 * (1 - 1d / 12))),
+                if (g.Behavior != FrameBehavior.Truss) scale = [1, g.As2 / shear, g.As3 / shear, g.J / (g.Area * g.Area * (1d / 3 - 0.21 * (1 - 1d / 12))),
                     g.I22 / inertia, g.I33 / inertia, 1, 1];
                 Note(name, "Frame section", ExchangeOutcome.Mapped,
-                    "General section written as a square with the same area and modifiers that give its other properties.");
+                    g.Behavior == FrameBehavior.Truss ? "Area written as a square." : "General section written as a square with the same area and modifiers that give its other properties.");
+            }
+            if (section.Behavior == FrameBehavior.Truss)
+            {
+                Note(name, "Frame section", ExchangeOutcome.Mapped, "Axial-only members written as frames with released end moments and torsion.");
             }
             rows.Add("FRAMESECTION", Q(name), "MATERIAL", Q(section.Material.Value), "SHAPE", Q(E2kSchema.Rectangle),
                 "D", Length(depth), "B", Length(width));

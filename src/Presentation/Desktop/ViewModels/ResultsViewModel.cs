@@ -9,13 +9,6 @@ namespace Structural.Hosts.Desktop;
 
 internal sealed partial class ResultsViewModel : ObservableObject
 {
-    public static string FormatTruss(Structure m, Result r)
-    {
-        return $"Free DOF residual   {r.MaxResidual:G3} N     |     Axial forces (N)    + tension\n" +
-        string.Join("     ", m.Bars.Select((b, i) => $"B{b.Id}   {r.Axial[i]:G6}")) +
-        "\nJoint       UX / UY / UZ (m)                         RX / RY / RZ reactions (N)\n" +
-        string.Join("\n", m.Joints.Select((j, i) => $"{j.Id,-7} {string.Join("  ", r.Displacement.Skip(i * 3).Take(3).Select(x => x.ToString("G6"))),-42} {string.Join("  ", r.Reaction.Skip(i * 3).Take(3).Select(x => x.ToString("G6")))}"));
-    }
     [ObservableProperty] private string summary = "No analysis for this revision";
     public void Refresh(VersionedStudy? output)
     {

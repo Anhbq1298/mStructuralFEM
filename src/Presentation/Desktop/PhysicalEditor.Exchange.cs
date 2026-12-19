@@ -1,5 +1,7 @@
+using Structural.Analysis.AnalysisCases;
 using Structural.Application.Interop;
 using Structural.Application.Interop.E2k;
+using Structural.Application.Queries;
 using Structural.Application.Sessions;
 using Microsoft.Win32;
 using System.IO;
@@ -28,7 +30,7 @@ public sealed partial class PhysicalEditor
         });
     }
 
-    private void ImportText(Action examples)
+    private void ImportText()
     {
         var dialog = new OpenFileDialog { Filter = "ETABS text|*.e2k" };
         if (dialog.ShowDialog(this) != true) return;
@@ -41,9 +43,37 @@ public sealed partial class PhysicalEditor
                 return (new Session(import.Model, token: token) { LockAfterAnalysis = true }, import.Report);
             }, token);
             token.ThrowIfCancellationRequested();
-            var editor = new PhysicalEditor(document, Path.GetFileName(file), viewport.Dark, solver, examples);
+            var editor = new PhysicalEditor(document, Path.GetFileName(file), solver);
             editor.Show();
             editor.ReportWindow("Import report", report.ToString()).ShowDialog();
+        });
+    }
+
+    private void OpenDocument()
+    {
+        var dialog = new OpenFileDialog { Filter = ModelFiles.Filter };
+        if (dialog.ShowDialog(this) == true) OpenFile(dialog.FileName);
+    }
+
+    private void OpenFile(string file) => _ = Busy(async token =>
+    {
+        var document = await Task.Run(() => new Session(ModelFiles.Read(file, token), token: token) { LockAfterAnalysis = true }, token);
+        token.ThrowIfCancellationRequested();
+        new PhysicalEditor(document, Path.GetFileName(file), solver) { destination = ModelFiles.IsNative(file) ? file : null }.Show();
+    });
+
+    /// <summary>Solves a file without editing it. Prepared version 1 files can be used only this way.</summary>
+    private void OpenStudy()
+    {
+        var dialog = new OpenFileDialog { Filter = ModelFiles.Filter };
+        if (dialog.ShowDialog(this) != true) return;
+        var file = dialog.FileName;
+        bool drift = analysis.SelectedIndex == 2;
+        _ = Busy(async token =>
+        {
+            var study = await Task.Run(() => new StudyQuery(new BuildingReader(), solver).Read(file,
+                model => CaseFactory.Study(model, 6, drift ? Tangent.StoryMass : Tangent.Elastic), token), token);
+            new BuildingWindow(study, Path.GetFileName(file)) { Owner = this }.Show();
         });
     }
 

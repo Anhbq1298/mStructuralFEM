@@ -2,23 +2,27 @@ using Structural.Core.Domain;
 
 namespace Structural.Analysis.Elements;
 
-/// <summary>Two-node bar with axial stiffness only.</summary>
-public sealed class TrussElement : IElement
+/// <summary>Two-node bar with axial stiffness only. Its joints get no rotational stiffness from it.</summary>
+public sealed class TrussElement : IElement, IWeightedElement, IFrameResultElement
 {
     private readonly double stiffness;
     private readonly double[] direction;
 
-    public TrussElement(string id, int i, int j, V3 span, double axialRigidity)
+    public TrussElement(Frame record, V3 span)
     {
         double length = span.Length();
-        stiffness = axialRigidity / length;
+        double area = record.Width * record.Depth;
+        stiffness = record.Material.E * area * (record.Factors?.Axial ?? 1) / length;
         if (!double.IsFinite(stiffness) || stiffness <= 0) throw new ArithmeticException("Invalid stiffness.");
-        Id = id;
-        Nodes = [i, j];
+        Record = record;
+        Nodes = [record.I, record.J];
+        Weight = record.Material.WeightDensity * area * length;
         direction = [-span.X / length, -span.Y / length, -span.Z / length, span.X / length, span.Y / length, span.Z / length];
     }
 
-    public string Id { get; }
+    public Frame Record { get; }
+    public string Id => Record.Id;
+    public double Weight { get; }
     public IReadOnlyList<int> Nodes { get; }
     public int DofsPerNode => 3;
 
@@ -33,9 +37,9 @@ public sealed class TrussElement : IElement
     /// <summary>Axial force from six global displacements per node. Tension is positive.</summary>
     public double Axial(double[] displacement) => stiffness * direction.Select((d, i) => d * displacement[6 * Nodes[i / 3] + i % 3]).Sum();
 
-    /// <summary>Adds the end forces that go with an axial force to six global components per node.</summary>
-    public void AddForces(double axial, double[] force)
+    public double[] EndForces(double[,] stiffness, double[] displacement, double gravity)
     {
-        for (int i = 0; i < 6; i++) force[6 * Nodes[i / 3] + i % 3] += direction[i] * axial;
+        double axial = Axial(displacement);
+        return [-axial, 0, 0, 0, 0, 0, axial, 0, 0, 0, 0, 0];
     }
 }

@@ -42,8 +42,9 @@ public sealed partial class PhysicalEditor : Window
     private bool syncing;
     private bool Dirty => saved != session.Document.Version;
 
-    internal PhysicalEditor(Session session, string name, bool dark, IBuildingSolver solver, Action? examples = null)
+    internal PhysicalEditor(Session session, string name, IBuildingSolver solver)
     {
+        bool dark = ThemePreference.Dark;
         InitializeComponent();
         this.session = session;
         api = new(session);
@@ -83,7 +84,7 @@ public sealed partial class PhysicalEditor : Window
         undo = Tool(Tools, "Undo", () => Navigate(false), "\uE7A7");
         redo = Tool(Tools, "Redo", () => Navigate(true), "\uE7A6");
         remove = Tool(Tools, "Delete", Delete, "\uE74D");
-        analysis.ItemsSource = new[] { "Gravity", "Gravity + 6 modes", "P-Delta + 6 modes" };
+        ListCases();
         analysis.SelectedIndex = 1;
         analysis.Margin = new(4, 0, 4, 0);
         AutomationProperties.SetAutomationId(analysis, "Analysis.Case");
@@ -91,7 +92,7 @@ public sealed partial class PhysicalEditor : Window
         runButton = Tool(AnalysisTools, "Run", () => _ = RunAnalysis(), "\uE768");
         details = Tool(AnalysisTools, "Results", ShowResults, "\uE9D2");
         singleLevel = locked;
-        ConfigureChrome(examples);
+        ConfigureChrome();
         ConfigurePlan();
         ConfigureForms(menuRoots);
         viewport.Inspect = id => Guard(() => ShowFrameInfo(id));
@@ -244,6 +245,7 @@ public sealed partial class PhysicalEditor : Window
         Counts.Text = $"Physical model    /    {model.Points.Length} points    ·    {model.Frames.Length} frames    ·    {model.Areas.Length} areas    /    SI";
         Title = "mStructural   /   " + Heading.Text;
         RebuildTree(model);
+        ListCases();
         Filter.Clear();
         FilterRows();
         undo.IsEnabled = session.History.CanUndo;
@@ -415,15 +417,29 @@ public sealed partial class PhysicalEditor : Window
         });
     }
 
+    private static readonly string[] GravityStudies = ["Gravity", "Gravity + 6 modes", "P-Delta + 6 modes"];
+
+    private string[] StaticCases() => session.Document.Definitions.Cases is { IsDefault: false } cases
+        ? [.. cases.Where(c => c.Options is LinearStaticOptions).Select(c => c.Name)] : [];
+
+    private void ListCases()
+    {
+        var items = GravityStudies.Concat(StaticCases().Select(c => "Case " + c)).ToArray();
+        if (analysis.ItemsSource is string[] shown && shown.SequenceEqual(items)) return;
+        object? chosen = analysis.SelectedItem;
+        analysis.ItemsSource = items;
+        analysis.SelectedIndex = Math.Max(0, Array.IndexOf(items, chosen));
+    }
+
     private async Task RunAnalysis()
     {
         await Busy(async token =>
         {
             Status.Text = "Running preview analysis…";
             results.Refresh(null);
-            var selected = CaseFactory.Study(analysis.SelectedIndex == 0 ? 0 : 6,
-                analysis.SelectedIndex == 2 ? Tangent.StoryMass : Tangent.Elastic);
-            await api.Analyze.RunAnalysis(solver, selected, token);
+            int index = analysis.SelectedIndex;
+            if (index < GravityStudies.Length) await api.Analyze.RunGravity(solver, index == 0 ? 0 : 6, index == 2, token);
+            else await api.Analyze.RunCase(solver, StaticCases()[index - GravityStudies.Length], token);
             Status.Text = "Preview complete. Open Results to inspect reactions and participating mass.";
         });
     }

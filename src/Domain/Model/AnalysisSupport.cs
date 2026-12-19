@@ -15,9 +15,17 @@ public static class AnalysisSupport
             if (point.Springs != null) Reject(point, "Joint springs are not analysed yet.");
             if (point.Mass != null) Reject(point, "Added joint mass is not analysed yet.");
         }
-        if (model.Loads is { IsEmpty: false })
+        if (model.Loads is { } loads && (!loads.Diaphragm.IsEmpty || loads.ObjectLoads().Any(l => l is not PointForce)))
         {
-            bag.Error("MS1203", new("Document", "Loads"), "Assigned loads are not analysed yet. Only self-weight is.");
+            bag.Error("MS1203", new("Document", "Loads"), "Only self-weight and joint forces are analysed. Other assigned loads are not analysed yet.");
+        }
+        var bars = model.Definitions.FrameSections.Where(s => s.Behavior == FrameBehavior.Truss).Select(s => s.Id).ToHashSet();
+        foreach (var bar in model.Frames.Where(f => bars.Contains(f.Section)))
+        {
+            if (bar.Factors?.ReleaseI == true || bar.Assignments is { } a && (a.Releases != default || a.Offsets != default || a.CardinalPoint != 10))
+            {
+                Reject(bar, "A truss member takes no releases, end offsets or insertion point.");
+            }
         }
         if (model.Definitions.MassSource is { Loads.IsDefaultOrEmpty: false } source)
         {

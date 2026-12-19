@@ -1,6 +1,6 @@
 # mStructural native
 
-The active solution is **mStructural.sln**. Build with the .NET 10 SDK. Run the Windows desktop using the .NET 10 Desktop Runtime. Use **Building study > Study** for .mstructural or the supported E2K subset and **P-Delta** for the story mass approximation. **Demo** runs a synthetic three-story building. The original editable truss format remains .mstruct.
+The active solution is **mStructural.sln**. Build with the .NET 10 SDK. Run the Windows desktop using the .NET 10 Desktop Runtime. Trusses and buildings are one kind of model in one editor. It opens .mstructural, the supported E2K subset and old .mstruct truss files.
 
 ```powershell
 dotnet build mStructural.sln -c Release
@@ -8,7 +8,7 @@ dotnet test mStructural.sln -c Release
 ./scripts/publish-preview.ps1
 ```
 
-Startup opens an empty XY plan. Click twice for a frame or choose Point, Column, Floor or Wall in **Draw on plan**. **New** configures levels in a new window. **File > Examples and studies** opens the truss and study workspace. Use the left toolbar to draw and the pencil for coordinate entry.
+Startup opens an empty XY plan. Click twice for a frame or choose Point, Column, Floor or Wall in **Draw on plan**. **New** configures levels in a new window. **File > Examples** has a three-story building and a space truss. Use the left toolbar to draw and the pencil for coordinate entry.
 
 In **Examples**, use **Physical model → Edit demo** to try physical editing, **Edit file** for a version 2 or supported E2K file, or **New model** for an empty three-story template. See [editing and analysis](docs/UserManual/README.md#physical-model-editor).
 

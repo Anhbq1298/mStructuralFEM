@@ -4,6 +4,7 @@
   <ContentControl Content="{Binding Name}" Focusable="False"/>
   <ContentControl Content="{Binding Material}" Focusable="False"/>
   <ContentControl Content="{Binding Shape}" Focusable="False"/>
+  <ContentControl Content="{Binding Behavior}" Focusable="False"/>
   <StackPanel Visibility="{Binding IsRectangle, Converter={StaticResource ShownWhen}}">
   <ItemsControl ItemsSource="{Binding Sizes}" Focusable="False">
    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>

@@ -31,10 +31,4 @@ internal sealed class ModelExplorerViewModel(IMessenger messenger)
         Lengths = lengths;
         Rows = [.. rows];
     }
-
-    public static IEnumerable<(string Title, IEnumerable<object> Items)> Branches(Structure model)
-    {
-        yield return ($"Joints   ({model.Joints.Length})", model.Joints.Cast<object>());
-        yield return ($"Truss bars   ({model.Bars.Length})", model.Bars.Cast<object>());
-    }
 }

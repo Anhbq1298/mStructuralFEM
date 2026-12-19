@@ -121,7 +121,7 @@ public sealed partial class PhysicalEditor
         });
     }
 
-    private void NewDocument(Action examples)
+    private void NewDocument()
     {
         var count = new TextBox { Text = "3" };
         var height = new TextBox { Text = "3" };
@@ -149,7 +149,7 @@ public sealed partial class PhysicalEditor
                     throw new InvalidDataException("Enter a whole story count and a height in metres.");
                 }
                 var document = new Session(BlankModel.Create(levels, metres)) { LockAfterAnalysis = true };
-                new PhysicalEditor(document, "Untitled", viewport.Dark, solver, examples).Show();
+                new PhysicalEditor(document, "Untitled", solver).Show();
                 dialog.DialogResult = true;
             }
             catch (Exception ex)
@@ -158,27 +158,5 @@ public sealed partial class PhysicalEditor
             }
         };
         dialog.ShowDialog();
-    }
-
-    private void OpenDocument(Action examples)
-    {
-        var dialog = new OpenFileDialog { Filter = "Physical model v2 or E2K|*.mstructural;*.e2k" };
-        if (dialog.ShowDialog(this) != true) return;
-        var file = dialog.FileName;
-        _ = Busy(async token =>
-        {
-            var document = await Task.Run(() =>
-            {
-                var model = file.EndsWith(".e2k", StringComparison.OrdinalIgnoreCase)
-                    ? BuildingText.ParsePhysical(File.ReadLines(file), token)
-                    : NativeBuilding.ReadPhysical(file, token);
-                return new Session(model, token: token) { LockAfterAnalysis = true };
-            }, token);
-            token.ThrowIfCancellationRequested();
-            new PhysicalEditor(document, Path.GetFileName(file), viewport.Dark, solver, examples)
-            {
-                destination = file.EndsWith(".mstructural", StringComparison.OrdinalIgnoreCase) ? file : null
-            }.Show();
-        });
     }
 }

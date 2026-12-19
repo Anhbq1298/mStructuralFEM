@@ -41,7 +41,8 @@ public static class Meshing
             model.Areas.Any(a => a.Modifiers.Mass != 1 || a.Modifiers.Weight != 1) ||
             definitions.FrameSections.Any(s => s.Modifiers is { } m && (m.Mass != 1 || m.Weight != 1)) ||
             definitions.ShellSections.Any(s => s.Modifiers is { } m && (m.Mass != 1 || m.Weight != 1));
-        bool resolve = mesh != null || factored || plan.Transferred.Count > 0 || gravity != 1 || materials.Values.Any(m => m.MassDensity != m.WeightDensity / SiUnits.StandardGravity);
+        bool trusses = model.Frames.Any(IsTruss);
+        bool resolve = mesh != null || trusses || factored || plan.Transferred.Count > 0 || gravity != 1 || materials.Values.Any(m => m.MassDensity != m.WeightDensity / SiUnits.StandardGravity);
 
         int Node(ObjectId id) => indices.TryGetValue(id, out int index) ? index :
             throw new InvalidDataException($"MS1202 Unknown mesh point {id}.");
@@ -68,6 +69,8 @@ public static class Meshing
             }
         }
 
+        bool IsTruss(FrameObject frame) => frameSections[frame.Section].Behavior == FrameBehavior.Truss;
+
         void Segment(FrameObject owner, string label, int i, int j, FrameFactors? factors, FrameAssignments? assignments)
         {
             token.ThrowIfCancellationRequested();
@@ -79,11 +82,16 @@ public static class Meshing
             frames.Add(new Frame(label, i, j, elastic, rectangle.Width, rectangle.Depth, rectangle.Factors, section.Id.Value)
             {
                 UsesGeneralSection = section is GeneralSection,
+                Behavior = section.Behavior,
                 FloorLoadNPerM = plan.LineLoads.GetValueOrDefault(owner.Id),
                 Assignments = assignments
             });
             if (plan.LineLoads.TryGetValue(owner.Id, out double lineLoad))
             {
+                if (section.Behavior == FrameBehavior.Truss)
+                {
+                    throw new InvalidDataException($"MS1205 Truss member {owner.Label} cannot carry the floor load along its length. Use a frame section.");
+                }
                 double endLoad = lineLoad * (nodes[j].Position - nodes[i].Position).Length() / 2;
                 loads[i] -= endLoad;
                 loads[j] -= endLoad;
@@ -165,7 +173,8 @@ public static class Meshing
             token.ThrowIfCancellationRequested();
             if (mesh != null)
             {
-                var path = mesh.Frames[n];
+                // A bar passes mesh nodes by. A joint in its length would make it a mechanism.
+                int[] path = IsTruss(frame) ? [mesh.Frames[n][0], mesh.Frames[n][^1]] : [.. mesh.Frames[n]];
                 for (int part = 1; part < path.Length; part++)
                 {
                     bool first = part == 1;
@@ -255,7 +264,7 @@ public static class Meshing
             const int dofs = 6;
             int next = 0;
             var equations = ImmutableArray.CreateBuilder<int>();
-            var turning = mesh == null ? null : Turning();
+            var turning = mesh == null && !trusses ? null : Turning();
             var tied = new bool[nodes.Length];
             foreach (int index in diaphragms.SelectMany(d => d.Nodes)) tied[index] = true;
             foreach (var node in nodes)
@@ -272,11 +281,12 @@ public static class Meshing
             input = new(string.Empty, [.. stories], [.. loads], [.. mass], equations.ToImmutable(), [], 0,
                 "Native lateral element mass and nodal gravity", links.ToImmutable(), []);
         }
-        // Nodes that meet only membrane elements have no stiffness in rotation, and none out of their plane.
+        // Nodes that meet only truss bars have no stiffness in rotation. Those that meet only membranes have none in rotation either, and none out of their plane.
         bool[] Turning()
         {
             var turning = new bool[nodes.Length];
-            foreach (var f in frames) turning[f.I] = turning[f.J] = true;
+            foreach (var f in frames.Where(f => f.Behavior != FrameBehavior.Truss)) turning[f.I] = turning[f.J] = true;
+            foreach (var p in panels) turning[p.I] = turning[p.J] = turning[p.K] = true;
             foreach (var q in quads.Where(q => q.Bending > 0)) turning[q.I] = turning[q.J] = turning[q.K] = turning[q.L] = true;
             var normals = new Dictionary<int, V3>();
             var held = diaphragms.SelectMany(d => d.Nodes).Concat(Enumerable.Range(0, nodes.Length).Where(i => (nodes[i].Restraints & 3) == 3)).ToHashSet();
@@ -295,11 +305,19 @@ public static class Meshing
                 $"MS1205 Wall {loose.MinBy(x => x.Key).Value.Split('/')[0]} is a membrane without stiffness out of its plane at its mesh nodes. Use a shell section.");
         }
 
+        ImmutableArray<PatternLoads> Patterns()
+        {
+            var forces = (model.Loads?.PointForces ?? []).ToLookup(f => f.Pattern);
+            return [.. definitions.LoadPatterns.OrderByDescending(p => p.Id == model.GravityPattern).Select(p => new PatternLoads(p.Id, p.SelfWeightMultiplier,
+                [.. forces[p.Id].Select(f => new JointLoad(Node(f.Target), f.Force.X, f.Force.Y, f.Force.Z, f.Moment.X, f.Moment.Y, f.Moment.Z))]))];
+        }
+
         var building = new Building(nodes, frames.ToImmutable(), panels.ToImmutable(), input,
             input == null ? links.ToImmutable() : default)
         {
             Diaphragms = [.. diaphragms.Select(d => new RigidDiaphragm(d.Name, [.. d.Nodes]))],
-            Quads = quads.ToImmutable()
+            Quads = quads.ToImmutable(),
+            Patterns = Patterns()
         };
         SnapshotValidation.Validate(building, token).ThrowIfInvalid();
         return (building, mesh?.Report);
@@ -331,6 +349,7 @@ public static class Meshing
             return (rectangle.Width, rectangle.Depth, factors);
         }
         var general = (GeneralSection)section;
+        if (section.Behavior == FrameBehavior.Truss) return (Math.Sqrt(general.Area), Math.Sqrt(general.Area), factors);
         var initial = factors ?? new FrameFactors();
         double side = Math.Sqrt(general.Area);
         double inertia = general.Area * general.Area / 12;
