@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Structural.Application.Commands;
+using Structural.Application.Queries;
 using Structural.Application.Sessions;
 using Structural.Core.Domain;
 using Structural.Hosts.Desktop;
@@ -158,6 +159,32 @@ public sealed class DefinitionFormChecks
         delta.Rows[0].Amount.Text = "1.35";
         await Commit(delta);
         Assert.Equal(PDeltaMethod.IterativeLoads, context.Model.Definitions.PDelta!.Method);
+    }
+
+    [Fact]
+    public async Task MeshSettingsTurnTheMeshOnAndOff()
+    {
+        var context = Open();
+        var form = new MeshSettingsViewModel(context);
+        Assert.False(form.MaximumSize.IsEnabled);
+        form.Automatic.IsChecked = true;
+        form.MaximumSize.Text = "0.001";
+        Assert.NotNull(form.Blocked);
+        context.Units.Current = UnitDisplayService.Sets.Single(s => s.Title == "N, mm");
+        form.MaximumSize.Text = "750";
+        await Commit(form);
+        Assert.Equal(0.75, context.Model.Definitions.Mesh!.MaximumSize);
+        string on = MeshSummary.Describe(context.Model);
+        Assert.Contains("Largest element size: 0.75 m", on);
+        Assert.Contains("Frame elements:", on);
+
+        form = new MeshSettingsViewModel(context);
+        form.Automatic.IsChecked = false;
+        await Commit(form);
+        Assert.Null(context.Model.Definitions.Mesh);
+        Assert.StartsWith("The automatic mesh is off.", MeshSummary.Describe(context.Model));
+        context.Session.Undo();
+        Assert.Equal(0.75, context.Model.Definitions.Mesh!.MaximumSize);
     }
 
     [Fact]

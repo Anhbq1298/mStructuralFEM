@@ -38,7 +38,8 @@ The refactor follows [todo/MASTER_PROMPT.md](todo/MASTER_PROMPT.md). These phase
 | MP-P4 Modelling helpers | Partial. Replicate, extrude, grid drawing, template, stack and similar-story queries and forms done. Snaps, the template form and the ETABS comparison open |
 | MP-P5 Loads, cases and combinations | Partial. Data, validation, commands, files and confirmed text records and main forms done. Diaphragm load forms and the ETABS check open. Nothing here is analysed yet |
 | MP-P6 Forms and viewer | Partial. Define, Edit, Draw, Select and Assign forms, model lock, multiple selection, colour-by and support symbols done. Information forms, template and snap forms, lateral load forms, icons and most previews open |
-| MP-P7 to MP-P12 | Planned |
+| MP-P7 Compiler and meshing | Partial. Quad element, automatic mesh, reordered factor, settings form and report done. [ADR-014](docs/Architecture/ADR-014-Meshing.md) has two points for the owner. Settings per object, refinement, equal-displacement constraints and the gmsh comparison open |
+| MP-P8 to MP-P12 | Planned |
 
 # Native milestones
 

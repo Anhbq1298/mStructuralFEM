@@ -53,7 +53,8 @@ internal static class FormRegistry
         new("FramePointLoad", "Frame Point Loads", "Assign/Frame Loads", () => new FrameConcentratedLoadView(), c => new FrameConcentratedLoadViewModel(c), Width: 440),
         new("FrameDistributedLoad", "Frame Distributed Loads", "Assign/Frame Loads", () => new FrameDistributedLoadView(), c => new FrameDistributedLoadViewModel(c), Width: 440),
         new("ShellUniformLoad", "Shell Uniform Load", "Assign/Shell Loads", () => new ShellUniformLoadView(), c => new ShellUniformLoadViewModel(c)),
-        new("ShellLoadSet", "Shell Uniform Load Set", "Assign/Shell Loads", () => new ShellLoadSetView(), c => new ShellLoadSetViewModel(c))
+        new("ShellLoadSet", "Shell Uniform Load Set", "Assign/Shell Loads", () => new ShellLoadSetView(), c => new ShellLoadSetViewModel(c)),
+        new("MeshSettings", "Automatic Mesh Settings", "Analyze", () => new MeshSettingsView(), c => new MeshSettingsViewModel(c))
     ];
 
     private static FormDescriptor Manager(string id, string title, DefinitionFamily family) =>

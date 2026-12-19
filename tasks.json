@@ -537,5 +537,34 @@
     ],
     "acceptanceCriteria": "Every form edits through commands with undo, rejects bad input, follows display units and is reachable by keyboard in both themes.",
     "knownLimitations": "No information, template, snap or lateral load forms. Mouse selection with Ctrl was not exercised."
+  },
+  {
+    "id": "MP-P7",
+    "phase": 7,
+    "title": "Analytical compiler and meshing",
+    "dependencies": [
+      "MP-P5"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Four-node shell element",
+      "Conforming automatic quad mesh for the whole model",
+      "Reordered sparse factor for meshed models",
+      "Mesh settings form and mesh report"
+    ],
+    "relatedFiles": [
+      "src/Meshing",
+      "src/Analysis/Elements/Quad4Shell.cs",
+      "src/Analysis/Numerics/FrontalFactor.cs",
+      "docs/Architecture/ADR-014-Meshing.md",
+      "docs/Verification/Meshing.md"
+    ],
+    "requiredTests": [
+      "QuadChecks",
+      "MeshChecks",
+      "FactorChecks"
+    ],
+    "acceptanceCriteria": "Load transfer does not depend on the mesh. Published benchmarks stay in their bands. Meshes are conforming and deterministic, and agree with gmsh.",
+    "knownLimitations": "One element size for the whole model. The gmsh comparison has not been run. ADR-014 lists two departures for the owner."
   }
 ]

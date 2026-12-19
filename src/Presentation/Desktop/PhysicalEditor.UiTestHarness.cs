@@ -1,4 +1,6 @@
 using Structural.Application.Commands;
+using Structural.Application.Queries;
+using Structural.Core.Domain;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -27,12 +29,32 @@ public sealed partial class PhysicalEditor
         var export = Structural.Application.Interop.E2k.E2kExporter.Export(session.Document);
         var copy = Structural.Application.Interop.E2k.E2kImporter.Import(export.Text.Split('\n'));
         if (copy.Model.Frames.Length != session.Document.Frames.Length) throw new InvalidOperationException("Exchange failed.");
-        var report = ReportWindow("Export report", export.Report);
+        var report = ReportWindow("Export report", export.Report.ToString());
         report.Show();
         await Task.Delay(300);
         if (Keyboard.FocusedElement != report.Content) throw new InvalidOperationException("Report did not take focus.");
         UiTestHarness.CaptureWindow(report, file);
         report.Close();
+    }
+
+    /// <summary>Meshes the sample with bending shells, shows the report, solves it and captures the elements.</summary>
+    internal async Task ExerciseMesh(string file)
+    {
+        await Idle();
+        var shells = session.Document.Definitions.ShellSections.Select(s => new DefineShellSection(s with { Modeling = ShellModelingType.ShellThick }));
+        if (await Submit([.. shells, new DefineMesh(new(0.75))]) is { } error) throw new InvalidOperationException(error);
+        var report = ReportWindow("Mesh report", MeshSummary.Describe(session.Document));
+        report.Show();
+        await Task.Delay(300);
+        UiTestHarness.CaptureWindow(report, Path.ChangeExtension(file, "Report.png"));
+        report.Close();
+        await RunAnalysis();
+        var output = session.Output ?? throw new InvalidOperationException(Status.Text);
+        if (output.Study.Model.Quads.IsDefaultOrEmpty) throw new InvalidOperationException("The mesh was not used.");
+        var window = new BuildingWindow(output.Study, "Mesh preview") { Owner = this };
+        window.Show();
+        await window.Capture(Path.ChangeExtension(file, "Members.Wall.png"));
+        window.Close();
     }
 
     /// <summary>Opens every registered form with all objects selected, walks the keyboard focus and captures it.</summary>

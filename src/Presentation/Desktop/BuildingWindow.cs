@@ -33,7 +33,7 @@ public sealed partial class BuildingWindow : Window
             root.Children.Add(item);
         }
         Place(new TextBlock { Text = name + "    /    " + (study.StoryPDelta ? "Mass-based P-Delta" : "Linear gravity"), FontSize = 21, FontWeight = FontWeights.SemiBold }, Dock.Top);
-        Place(new TextBlock { Text = $"{study.Model.Nodes.Length} joints     ·     {study.Model.Frames.Length} frames     ·     {study.Model.Panels.Length} triangles     ·     {r.MassKg.Sum():N2} kg     ·     Base FZ   {r.Base[2] / 1000:N3} kN", Margin = new(0, 6, 0, 18) }, Dock.Top);
+        Place(new TextBlock { Text = $"{study.Model.Nodes.Length} joints     ·     {study.Model.Frames.Length} frames     ·     {(study.Model.Quads.IsDefaultOrEmpty ? $"{study.Model.Panels.Length} triangles" : $"{study.Model.Quads.Length} quads")}     ·     {r.MassKg.Sum():N2} kg     ·     Base FZ   {r.Base[2] / 1000:N3} kN", Margin = new(0, 6, 0, 18) }, Dock.Top);
         if (study.Model.Input is { } prepared)
             Place(new TextBlock { Text = $"Resolved model   /   {prepared.Objects.Length:N0} physical objects    /    {prepared.Equations.Count(x => x >= 0):N0} equations    /    Diagonal correction {prepared.DiagonalRatio:G3}", Margin = new(0, 0, 0, 8) }, Dock.Top);
         var body = new Grid();

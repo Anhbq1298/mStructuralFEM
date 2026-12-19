@@ -39,7 +39,7 @@ public sealed partial class Shell
             {
                 try
                 {
-                    await (file.Contains("Exchange") ? editor.ExerciseExchange(file) : file.Contains("Forms") ? editor.ExerciseForms(file) : editor.Exercise(file));
+                    await (file.Contains("Exchange") ? editor.ExerciseExchange(file) : file.Contains("Forms") ? editor.ExerciseForms(file) : file.Contains("Mesh") ? editor.ExerciseMesh(file) : editor.Exercise(file));
                     editor.Close();
                     Close();
                 }

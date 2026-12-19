@@ -30,6 +30,7 @@ Each Diagnostic contains a stable code, severity, ObjectRef and message. Use the
 | MS1202 | Error | Check points, frame endpoints, modifiers, area topology, orientation and compatible section family. |
 | MS1203 | Error | Unsupported analysis behavior, result screening, mass option or down-conversion. |
 | MS1204 | Error | Review migration conflicts, choose a fresh destination or regenerate imported mesh preparation. |
+| MS1205 | Error | The automatic mesh cannot be made. Merge joints that almost touch, simplify the outline or the lines in it, or change the element size. |
 | MS1206 | Error | Correct the load, load set, case, combination, spectrum or mass source definition. |
 | MS1300 | Error | Unknown command, locked preparation, referenced point, duplicate geometry or missing edit target. Check the selection and object links. |
 | MS1301 | Error | Document changed while validating the proposed edit. Review the current version and submit again. |
@@ -39,5 +40,6 @@ Each Diagnostic contains a stable code, severity, ObjectRef and message. Use the
 | MS1601 | Error | Review diaphragm names, joint restraints, elevations and rectangular membrane supports. |
 | MS1602 | Error | Review MITC3 material, thickness and bending stiffness. |
 | MS1603 | Error | Check case names, terms, nodal indices, active equations, mode counts and factors. |
+| MS1604 | Error | Review the shape, material, thickness and stiffness factors of the four-node shell. |
 
 Errors block Read, Save and strict classification within their respective scopes. Warnings mark members for review and never alter stiffness, load or mass. A malformed or untrusted envelope raises InvalidDataException with MS1000 before model checks. Missing prerequisite data can prevent dependent checks. Cancellation raises OperationCanceledException. File system errors keep their original exception types.

@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using Structural.Application.Queries;
 using Structural.Core.Domain;
 using Structural.Hosts.Viewport;
 using System.Windows;
@@ -17,7 +18,7 @@ public sealed partial class PhysicalEditor
         MenuItem assign, MenuItem analyze, MenuItem display, MenuItem design, MenuItem detailing,
         MenuItem options, MenuItem tools)
     {
-        foreach (var (key, root) in new[] { ("Edit", edit), ("Define", define), ("Draw", draw), ("Select", select), ("Assign", assign) }) menuRoots.Add(key, root);
+        foreach (var (key, root) in new[] { ("Edit", edit), ("Define", define), ("Draw", draw), ("Select", select), ("Assign", assign), ("Analyze", analyze) }) menuRoots.Add(key, root);
         MenuItem Entry(MenuItem parent, string text, Action action, string shortcut = "")
         {
             var entry = new MenuItem { Header = text, InputGestureText = shortcut };
@@ -100,6 +101,13 @@ public sealed partial class PhysicalEditor
             var model = session.Document;
             await Task.Run(() => model.Validate(token).ThrowIfInvalid(), token);
             Status.Text = "Physical object checks passed. Stability requires a separate analysis.";
+        }));
+        Entry(analyze, "Mesh Report...", () => _ = Busy(async token =>
+        {
+            var model = session.Document;
+            string text = await Task.Run(() => MeshSummary.Describe(model, token), token);
+            Status.Text = "The mesh is ready.";
+            ReportWindow("Mesh report", text).ShowDialog();
         }));
         Entry(analyze, "Select Case to Run", () => analysis.IsDropDownOpen = true);
         analyze.Items.Add(new Separator());

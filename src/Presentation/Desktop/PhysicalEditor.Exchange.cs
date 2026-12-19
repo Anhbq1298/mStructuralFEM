@@ -24,7 +24,7 @@ public sealed partial class PhysicalEditor
             await File.WriteAllTextAsync(file, export.Text, token);
             await File.WriteAllTextAsync(report, export.Report.ToString(), token);
             Status.Text = "Exported " + file;
-            ReportWindow("Export report", export.Report).ShowDialog();
+            ReportWindow("Export report", export.Report.ToString()).ShowDialog();
         });
     }
 
@@ -43,15 +43,15 @@ public sealed partial class PhysicalEditor
             token.ThrowIfCancellationRequested();
             var editor = new PhysicalEditor(document, Path.GetFileName(file), viewport.Dark, solver, examples);
             editor.Show();
-            editor.ReportWindow("Import report", report).ShowDialog();
+            editor.ReportWindow("Import report", report.ToString()).ShowDialog();
         });
     }
 
-    private Window ReportWindow(string title, ExchangeReport report)
+    private Window ReportWindow(string title, string content)
     {
         var text = new TextBox
         {
-            Text = report.ToString(), IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new(0),
+            Text = content, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new(0),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new(12)
         };
         AutomationProperties.SetName(text, title);

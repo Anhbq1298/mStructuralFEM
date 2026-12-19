@@ -12,3 +12,5 @@ For the physical editor, set MSTRUCT_CAPTURE to a PNG path ending in EditorLight
 [Platform 05 frame assignments and shell results](Phase5.md)
 
 [Platform 06 cases, MITC3 and rigid floors](Phase6.md)
+
+[Automatic mesh, quad element and reordered factor](Meshing.md)
