@@ -207,7 +207,8 @@ public static class E2kExporter
         counts["Stories"] = stories.Length;
         if (!d.Grids.IsDefault)
         {
-            foreach (var g in d.Grids) Lost(g.Name, "Grid system", Unconfirmed);
+            E2kGrids.Write(d.Grids, units, rows);
+            counts["Grid systems"] = d.Grids.Length;
         }
 
         var diaphragms = d.Diaphragms.IsDefault
@@ -225,7 +226,10 @@ public static class E2kExporter
         foreach (var m in d.Materials)
         {
             rows.Add("MATERIAL", Q(m.Id.Value), "TYPE", Q(m.Kind.ToString()), "WEIGHTPERVOLUME", N(m.WeightDensity / units.UnitWeight));
-            rows.Add("MATERIAL", Q(m.Id.Value), "SYMTYPE", Q("Isotropic"), "E", N(m.E / units.Stress), "U", N(m.Nu));
+            // ETABS saves bar materials as uniaxial, without a Poisson ratio.
+            bool uniaxial = (m.Kind is MaterialKind.Rebar or MaterialKind.Tendon) && m.Nu == 0;
+            rows.Add(["MATERIAL", Q(m.Id.Value), "SYMTYPE", Q(uniaxial ? "Uniaxial" : "Isotropic"), "E", N(m.E / units.Stress),
+                .. uniaxial ? Array.Empty<string>() : ["U", N(m.Nu)]]);
             foreach (var (key, value) in new[] { ("FC", m.Fc), ("FY", m.Fy), ("FU", m.Fu) })
             {
                 if (value is { } strength) rows.Add("MATERIAL", Q(m.Id.Value), key, N(strength / units.Stress));
@@ -289,7 +293,8 @@ public static class E2kExporter
             {
                 Note(name, "Shell section", ExchangeOutcome.Mapped, "Written as a plain slab with the same material, thickness and behavior.");
             }
-            if (section.Distribution != null) Lost(name, "Shell section", $"Gravity distribution {section.Distribution}. {Unconfirmed}");
+            if (section.Distribution == GravityDistribution.OneWay) rows.Add("SHELLPROP", Q(name), "ONEWAYLOADDIST", Q("Yes"));
+            else if (section.Distribution != null) Lost(name, "Shell section", $"Gravity distribution {section.Distribution}. {Unconfirmed}");
             if (section.Color != null) Lost(name, "Shell section", $"Display colour. {Unconfirmed}");
         }
         foreach (var section in d.ShellSections) ShellSection(section, section.Id.Value, ShellModifiers.One);

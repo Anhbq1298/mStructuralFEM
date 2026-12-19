@@ -56,7 +56,9 @@ internal static class E2kLoadReader
         {
             var head = group.First();
             var terms = new List<ICaseLoad>();
-            bool plain = head.Fields is [_, "TYPE", "Linear Static"];
+            string? initial = head.Fields is [_, "TYPE", _, "INITCOND", var text] ? text : null;
+            bool plain = head.Fields is [_, "TYPE", "Linear Static"] or [_, "TYPE", "Linear Static", "INITCOND", "NONE" or "PRESET"];
+            var stiffness = new CaseStiffness(initial == "PRESET" ? StiffnessSource.PresetPDelta : StiffnessSource.Unstressed);
             foreach (var row in group.Skip(1))
             {
                 if (row.Fields is [_, "LOADPAT", var pattern, "SF", var factor] && patterns.Contains(pattern))
@@ -65,22 +67,31 @@ internal static class E2kLoadReader
                 }
                 else plain = false;
             }
-            if (plain) cases.Add(new(group.Key, new(), [.. terms], new LinearStaticOptions()));
+            if (plain) cases.Add(new(group.Key, stiffness, [.. terms], new LinearStaticOptions()));
             else Lost(head, "Only linear static cases with load patterns are read.");
         }
         var known = cases.Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
+        int designTags = 0;
         var read = new List<(SourceRecord Head, CombinationDefinition? Value)>();
         foreach (var group in tables["COMBO"].GroupBy(r => r.Fields.FirstOrDefault() ?? "", StringComparer.Ordinal))
         {
             var head = group.First();
             var terms = new List<CombinationTerm>();
-            bool plain = head.Fields is [_, "TYPE", "Linear Add"];
+            CombinationKind? kind = head.Fields is not [_, "TYPE", var name22] ? null
+                : name22 == "Linear Add" ? CombinationKind.LinearAdd
+                : name22 == "Envelope" ? CombinationKind.Envelope : null;
+            bool plain = kind != null;
             foreach (var row in group.Skip(1))
             {
+                if (row.Fields is [_, "DESIGN", ..])
+                {
+                    designTags++;
+                    continue;
+                }
                 if (row.Fields is [_, "LOADCASE" or "LOADCOMBO", var name, "SF", var factor]) terms.Add(new(name, EtabsCatalog.Number(row, factor), row.Fields[1] == "LOADCOMBO"));
                 else plain = false;
             }
-            read.Add((head, plain && terms.Count > 0 ? new(group.Key, CombinationKind.LinearAdd, [.. terms]) : null));
+            read.Add((head, plain && terms.Count > 0 ? new(group.Key, kind!.Value, [.. terms]) : null));
         }
         // Keep only combinations whose terms were all read.
         var kept = new HashSet<string>(StringComparer.Ordinal);
@@ -88,9 +99,30 @@ internal static class E2kLoadReader
             c.Value.Terms.All(t => (t.Nested ? kept : known).Contains(t.Name))).Value is { } next) kept.Add(next.Name);
         foreach (var (head, value) in read.Where(c => c.Value == null || !kept.Contains(c.Value.Name)))
         {
-            Lost(head, "Only linear combinations of cases that were read are supported.");
+            Lost(head, "Only linear and envelope combinations of cases that were read are supported.");
         }
+        if (designTags > 0) items.Add(new($"{designTags} record(s)", "COMBO", ExchangeOutcome.NotTransferred, "Design tags are not read yet."));
         ImmutableArray<CombinationDefinition> combinations = [.. read.Where(c => c.Value != null && kept.Contains(c.Value.Name)).Select(c => c.Value!)];
+
+        PDeltaOptions? delta = null;
+        if (tables["PDELTA"].Any())
+        {
+            var options = tables["PDELTA"].ToArray();
+            var terms = options.Skip(1).Select(r => r.Fields is ["LOAD", var pattern, "FACTOR", var factor] && patterns.Contains(pattern)
+                ? new PatternCaseLoad(new(pattern), EtabsCatalog.Number(r, factor)) : null).ToArray();
+            if (options[0].Fields is ["METHOD", "ITERATIVE", "TOL", var tolerance] && terms.Length > 0 && terms.All(t => t != null))
+            {
+                delta = new(PDeltaMethod.IterativeLoads, EtabsCatalog.Number(options[0], tolerance), [.. terms.Select(t => t!)]);
+            }
+            else items.Add(new("Preset", "PDELTA", ExchangeOutcome.NotTransferred, "Only the iterative method with known patterns is read."));
+        }
+        if (tables["MASSSOURCE"].FirstOrDefault() is { } source22)
+        {
+            // These are the only settings the model can hold or that change nothing here.
+            string[] expected = ["INCLUDEELEMENTS Yes", "INCLUDEADDEDMASS No", "INCLUDELATERALMASS Yes", "INCLUDEVERTICALMASS No", "ISDEFAULT Yes", "INCLUDEMOVE No"];
+            var other = source22.Fields.Skip(1).Chunk(2).Select(x => string.Join(' ', x)).Except(expected).Where(x => !x.StartsWith("INCLUDELOADS ", StringComparison.Ordinal)).ToArray();
+            if (other.Length > 0) Lost(source22, "Ignored " + string.Join(", ", other) + ".");
+        }
 
         var mass = ImmutableArray.CreateBuilder<MassLoad>();
         foreach (var row in tables["MASSSOURCELOAD"])
@@ -111,6 +143,7 @@ internal static class E2kLoadReader
                 LoadSets = sets.Count == 0 ? default : [.. sets.Select(s => new UniformLoadSet(s.Key, [.. s.Value]))],
                 Cases = cases.Count == 0 ? default : cases.ToImmutable(),
                 Combinations = combinations.IsEmpty ? default : combinations,
+                PDelta = delta,
                 MassSource = mass.Count == 0 ? d.MassSource : d.MassSource with { Loads = mass.ToImmutable() }
             }
         };

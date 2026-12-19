@@ -295,13 +295,13 @@ public sealed class LoadChecks
         Assert.Equal("Office", Assert.Single(copy.Loads.AreaLoadSets).LoadSet);
         Assert.Equal(3000, copy.Definitions.LoadSets[0].Rows[0].Value, 1e-9);
         Assert.Equal(0.3, copy.Definitions.MassSource.Loads[0].Factor);
-        Assert.Equal("Gravity", Assert.Single(copy.Definitions.Cases).Name);
+        Assert.Equal(StiffnessSource.PresetPDelta, copy.Definitions.Cases.Single(c => c.Name != "Gravity").Stiffness.Source);
         Assert.Equal(1.35, Assert.Single(copy.Definitions.Combinations).Terms[0].Factor);
         // 3 partial or local distributed, 3 concentrated, 1 force, 1 movement, 1 lateral area load.
         Assert.Equal(9, export.Report.Items.Count(i => i.Kind == "Load"));
-        Assert.Equal(6, export.Report.Items.Count(i => i.Kind == "Load case"));
+        Assert.Equal(5, export.Report.Items.Count(i => i.Kind == "Load case"));
         Assert.Equal("All", Assert.Single(export.Report.Items, i => i.Kind == "Combination").Item);
         Assert.Single(export.Report.Items, i => i.Kind == "Diaphragm load");
-        Assert.Single(export.Report.Items, i => i.Kind == "P-Delta options");
+        Assert.Equal(1e-4, copy.Definitions.PDelta!.Tolerance);
     }
 }

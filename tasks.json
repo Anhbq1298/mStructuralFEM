@@ -416,6 +416,7 @@
     "implemented": [
       "Lowest sufficient file version",
       "Text export and import with reports",
+      "Grids and spellings checked against a file saved by ETABS 22.7",
       "CLI and File menu commands"
     ],
     "relatedFiles": [

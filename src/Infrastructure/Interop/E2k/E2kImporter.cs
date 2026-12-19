@@ -26,7 +26,7 @@ public static class E2kImporter
         Dictionary<string, (SourceRecord Row, Dictionary<string, string> Values)> Table(string type)
         {
             var result = new Dictionary<string, (SourceRecord, Dictionary<string, string>)>(StringComparer.Ordinal);
-            foreach (var row in tables[type])
+            foreach (var row in tables[type].Where(r => r.Fields is not [_, "STRAIN", ..]))
             {
                 if (row.Fields.Length % 2 == 0) throw Error(row, "Expected a name and keyword pairs.");
                 if (!result.TryGetValue(row.Fields[0], out var entry)) result.Add(row.Fields[0], entry = (row, new(StringComparer.Ordinal)));
@@ -76,11 +76,17 @@ public static class E2kImporter
             _ => throw Error(x.Value.Row, "Expected TYPE RIGID or SEMIRIGID.")
         })).ToImmutableArray();
         var materials = new List<Material>();
+        foreach (var curve in tables["MATERIAL"].Where(r => r.Fields is [_, "STRAIN", ..]).GroupBy(r => r.Fields[0], StringComparer.Ordinal))
+        {
+            items.Add(new(curve.Key, "Material", ExchangeOutcome.NotTransferred, $"User stress-strain curve with {curve.Count()} points."));
+        }
         foreach (var (name, entry) in Table("MATERIAL"))
         {
+            bool uniaxial = entry.Values.GetValueOrDefault("SYMTYPE") == "Uniaxial";
+            if (uniaxial) items.Add(new(name, "Material", ExchangeOutcome.Mapped, "Uniaxial. The file has no Poisson ratio, so 0 is used."));
             double weight = Need(entry, "WEIGHTPERVOLUME") * units.UnitWeight;
             var kind = Enum.TryParse<MaterialKind>(entry.Values.GetValueOrDefault("TYPE"), out var parsed) ? parsed : MaterialKind.Other;
-            materials.Add(new(new(name), kind, Need(entry, "E") * units.Stress, Need(entry, "U"), weight, weight / Gravity,
+            materials.Add(new(new(name), kind, Need(entry, "E") * units.Stress, uniaxial ? Value(entry, "U") ?? 0 : Need(entry, "U"), weight, weight / Gravity,
                 Value(entry, "FC") * units.Stress, Value(entry, "FY") * units.Stress, Value(entry, "FU") * units.Stress));
             Unused("Material", name, entry, "TYPE", "SYMTYPE", "WEIGHTPERVOLUME", "E", "U", "FC", "FY", "FU");
         }
@@ -118,9 +124,16 @@ public static class E2kImporter
                 : new SlabSection(new(name), material, thickness, modeling);
             shellSections.Add(name, section with
             {
-                Modifiers = m == null ? null : new(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9])
+                Modifiers = m == null ? null : new(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9]),
+                Distribution = entry.Values.GetValueOrDefault("ONEWAYLOADDIST") switch
+                {
+                    null => null,
+                    "Yes" => GravityDistribution.OneWay,
+                    "No" => null,
+                    _ => throw Error(entry.Row, "Expected ONEWAYLOADDIST Yes or No.")
+                }
             });
-            Unused("Shell section", name, entry, ["PROPTYPE", "MATERIAL", "MODELINGTYPE", "SLABTYPE", key, .. E2kSchema.ShellModifiers]);
+            Unused("Shell section", name, entry, ["PROPTYPE", "ONEWAYLOADDIST", "MATERIAL", "MODELINGTYPE", "SLABTYPE", key, .. E2kSchema.ShellModifiers]);
         }
 
         Dictionary<string, SourceRecord> Geometry(string type)
@@ -157,12 +170,16 @@ public static class E2kImporter
                 yield return (row, row.Fields[0], story);
             }
         }
-        void Ignored(SourceRecord row, string kind, params IEnumerable<string> known)
+        // A setting shared by many objects is one line in the report.
+        var ignored = new Dictionary<(string Kind, string Setting), List<string>>();
+        void Ignored(SourceRecord row, string kind, params string[] known)
         {
-            var rest = row.Fields.Skip(2).Where((_, i) => i % 2 == 0).Except(known).ToArray();
-            if (rest.Length > 0)
+            for (int i = 2; i + 1 < row.Fields.Length; i += 2)
             {
-                items.Add(new($"{row.Fields[0]} @ {row.Fields[1]}", kind, ExchangeOutcome.NotTransferred, "Ignored " + string.Join(", ", rest) + "."));
+                if (known.Contains(row.Fields[i])) continue;
+                var key = (kind, $"{row.Fields[i]} {row.Fields[i + 1]}");
+                if (!ignored.TryGetValue(key, out var list)) ignored.Add(key, list = []);
+                list.Add($"{row.Fields[0]} @ {row.Fields[1]}");
             }
         }
 
@@ -210,7 +227,7 @@ public static class E2kImporter
         foreach (var (row, label, story) in Assigned("AREAASSIGN"))
         {
             if (!shapes.TryGetValue(label, out var shape) || shape.Fields.Length < 3 || !int.TryParse(shape.Fields[2], out int n) ||
-                n < 3 || shape.Fields.Length != 3 + 2 * n || shape.Fields[1] is not (E2kSchema.Floor or E2kSchema.Wall or "PANEL"))
+                n < 3 || shape.Fields.Length != 3 + 2 * n || shape.Fields[1] is not (E2kSchema.Floor or E2kSchema.Wall or E2kSchema.OldWall))
             {
                 throw Error(row, $"Missing or unsupported area {label}.");
             }
@@ -242,25 +259,27 @@ public static class E2kImporter
             };
             Ignored(row, "Point", "RESTRAINT", "DIAPH", "USERJOINT");
         }
+        foreach (var ((kind, setting), owners) in ignored)
+        {
+            items.Add(new(owners.Count == 1 ? owners[0] : $"{owners.Count} objects", kind, ExchangeOutcome.NotTransferred, $"Ignored {setting}."));
+        }
 
         var patterns = new List<LoadPattern>();
         foreach (var (name, entry) in Table("LOADPATTERN"))
         {
             string? type = entry.Values.GetValueOrDefault("TYPE");
+            if (type == null) throw Error(entry.Row, "Missing TYPE.");
             var match = E2kSchema.Patterns.Where(p => p.Exact && p.Text == type).ToArray();
-            if (match.Length == 0)
-            {
-                items.Add(new(name, "Load pattern", ExchangeOutcome.NotTransferred, $"Type {type} is not supported."));
-                continue;
-            }
-            patterns.Add(new(new(name), match[0].Type, Value(entry, "SELFWEIGHT") ?? 0));
+            if (match.Length == 0) items.Add(new(name, "Load pattern", ExchangeOutcome.Mapped, $"Type {type} read as Other."));
+            patterns.Add(new(new(name), match.Length == 0 ? LoadPatternType.Other : match[0].Type, Value(entry, "SELFWEIGHT") ?? 0));
             Unused("Load pattern", name, entry, "TYPE", "SELFWEIGHT");
         }
         var gravity = patterns.FirstOrDefault(p => p.SelfWeightMultiplier > 0)
             ?? throw new InvalidDataException("MS1802 Expected a load pattern with a self-weight multiplier.");
         string[] known = ["PROGRAM", "UNITS", "STORY", "DIAPHRAGM", "MATERIAL", "FRAMESECTION", "SHELLPROP", "POINT", "LINE", "AREA",
             "POINTASSIGN", "LINEASSIGN", "AREAASSIGN", "LOADPATTERN", "MASSSOURCE", "MASSSOURCELOAD",
-            "SHELLUNIFORMLOADSET", "LINELOAD", "AREALOAD", "LOADCASE", "COMBO"];
+            "SHELLUNIFORMLOADSET", "LINELOAD", "AREALOAD", "LOADCASE", "COMBO",
+            "GRIDSYSTEM", "GRID", "PDELTA"];
         foreach (var group in tables.Where(g => !known.Contains(g.Key)).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             items.Add(new($"{group.Count()} record(s)", group.Key, ExchangeOutcome.NotTransferred, "Record type is not read yet."));
@@ -269,7 +288,8 @@ public static class E2kImporter
         var model = new PhysicalModel(DocVersion.New(), new([.. materials], [.. frameSections.Values], [.. shellSections.Values],
             [.. stories], [.. patterns], new(mass?.Fields[0] ?? "Element mass"))
         {
-            Diaphragms = diaphragms.IsEmpty ? default : diaphragms
+            Diaphragms = diaphragms.IsEmpty ? default : diaphragms,
+            Grids = E2kGrids.Read(tables, units, items)
         }, gravity.Id, [.. points.Values], [.. frames], [.. areas]);
         var counts = new Dictionary<string, int>
         {
@@ -277,6 +297,7 @@ public static class E2kImporter
             ["Frame sections"] = frameSections.Count, ["Shell sections"] = shellSections.Count, ["Points"] = points.Count,
             ["Frames"] = frames.Count, ["Areas"] = areas.Count, ["Load patterns"] = patterns.Count
         };
+        if (!model.Definitions.Grids.IsDefault) counts["Grid systems"] = model.Definitions.Grids.Length;
         model = E2kLoadReader.Read(model, tables, units, items, counts);
         model.Validate(token).ThrowIfInvalid();
         return new(model, new(counts.ToImmutableSortedDictionary(StringComparer.Ordinal), items.ToImmutable()));

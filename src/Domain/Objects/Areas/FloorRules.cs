@@ -37,6 +37,8 @@ public static class FloorRules
             foreach (var corner in floor.Corners) Assign(corner, floor.Assignments.Diaphragm);
             var section = model.Definitions.ShellSections.FirstOrDefault(s => s?.Id == floor.Section);
             if (section?.Modeling != ShellModelingType.Membrane || model.Imported?.Input != null) continue;
+            // AnalysisSupport rejects a chosen distribution before a solve, so it only has to be storable here.
+            if (section.Distribution != null) continue;
             double pressure = (model.Definitions.Materials.FirstOrDefault(m => m?.Id == section.Material)?.WeightDensity ?? 0)
                 * section.Thickness * gravity * floor.Modifiers.Weight * (section.Modifiers?.Weight ?? 1);
             if (pressure == 0) continue;

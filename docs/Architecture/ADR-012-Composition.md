@@ -54,7 +54,7 @@ Case options are one record per case kind. NonlinearStaticOptions asks for every
 
 ## E2K exchange
 
-E2kExporter writes the physical model and E2kImporter reads it back with a report. BuildingText stays as the strict reader for the regression models. The exporter writes only keywords the repository's readers already know, and these come from synthetic samples. No exported file has been opened in ETABS 22, so checks R7 and R8 of the export design are open.
+E2kExporter writes the physical model and E2kImporter reads it back with a report. BuildingText stays as the strict reader for the regression models. The exporter writes only keywords the repository's readers already know, and these come from synthetic samples. One private model saved by ETABS 22.7 has since confirmed PANEL for walls, Cartesian grids, uniaxial bar materials, ONEWAYLOADDIST, INITCOND, Envelope, iterative P-Delta and the Other pattern type. That model is not in the repository. Lengths, areas and load totals per pattern from the raw text matched the import within 1e-14 relative. A floor with a chosen gravity distribution can be stored without meeting the membrane support rules, because MS1203 stops its analysis. No exported file has been opened in ETABS 22, so checks R7 and R8 of the export design are open.
 
 - Grids, openings, groups, joint springs, joint mass, end offsets, partial fixity, links and colours are reported as not transferred.
 - Object stiffness modifiers move to a copy of the section. General sections become an equivalent square with modifiers. Both are reported as mapped.
