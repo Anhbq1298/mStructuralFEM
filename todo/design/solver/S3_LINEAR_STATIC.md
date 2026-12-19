@@ -32,7 +32,7 @@ public interface ILinearFactor : IDisposable
 }
 ```
 
-`FactorOptions`: purpose (`Static`, `ShiftedEigen`, `Diagnostics`), thread count, digits-lost threshold (default 10, [ILL_CONDITIONING.md](ILL_CONDITIONING.md) §3). A factor is reused for every load pattern and every case that shares the same stiffness.
+`FactorOptions`: purpose (`Static`, `ShiftedEigen`, `Diagnostics`), thread count, digits-lost bands (defaults 6 and 11 as in CSI's standard solver, [ILL_CONDITIONING.md](ILL_CONDITIONING.md) §3). A factor is reused for every load pattern and every case that shares the same stiffness.
 
 ## 4. PARDISO backend (`PardisoSolverFactory`)
 
@@ -45,7 +45,7 @@ public interface ILinearFactor : IDisposable
 |---|---|---|
 | 1 | 1 | Use the values below, not defaults |
 | 2 | 2 (or 3, parallel METIS) | Nested dissection ordering |
-| 10 | 8 | Pivot perturbation 1e-8; any perturbation is reported as a mechanism, local or global ([ILL_CONDITIONING.md](ILL_CONDITIONING.md) §5), never accepted as a result |
+| 10 | 8 | Pivot perturbation 1e-8; perturbed pivots are counted in the log and classified local or global ([ILL_CONDITIONING.md](ILL_CONDITIONING.md) §3, §5), never accepted as a result |
 | 11, 13 | 0, 0 | No scaling, no matching, so the factor diagonal relates to the unscaled K for digits lost |
 | 21 | 0 for `Static` and `Diagnostics`; 1 for `ShiftedEigen` | 1×1 pivots give one pivot per equation for digits lost; Bunch–Kaufman (1×1 and 2×2) for the indefinite `K − σM` |
 | 24 | 0 if the pinned version needs classic factorization for diagonal access | Test `GetDiagOrder` (below) decides |
@@ -53,7 +53,7 @@ public interface ILinearFactor : IDisposable
 | 35 | 1 | Zero-based indices |
 | 56 | 1 | Turns on diagonal and pivot access for `pardiso_getdiag` |
 
-- **Outputs read after phase 22.** `iparm(14)` perturbed pivots, `iparm(18)` non-zeros in the factor, `iparm(15–17)` memory, `iparm(22)` and `iparm(23)` inertia (positive and negative pivots; available for `mtype = -2`), and `pardiso_getdiag` for the diagonal before and after factorization. `error` codes map to diagnostics (`-2` out of memory, `-3` ordering failure, others as solver errors with the code).
+- **Outputs read after phase 22.** `iparm(14)` perturbed pivots (the log's zero or perturbed pivot count), `iparm(18)` non-zeros in the factor, `iparm(15–17)` memory, `iparm(22)` and `iparm(23)` inertia (positive and negative pivots; available for `mtype = -2`; the negative count is the log's "number of eigenvalues below shift"), and `pardiso_getdiag` for the diagonal before and after factorization. `error` codes map to diagnostics (`-2` out of memory, `-3` ordering failure, others as solver errors with the code).
 - **Facts to pin by test, not by memory:** whether `pardiso_getdiag` returns entries in original equation order (test `GetDiagOrder`: diagonal matrix with distinct values in a scrambled ordering), and whether perturbed pivots appear in the inertia counts (test `PerturbedInertia`: a known singular matrix).
 
 ## 5. Managed reference backend (`ManagedLdltSolverFactory`)

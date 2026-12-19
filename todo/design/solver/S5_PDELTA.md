@@ -26,7 +26,7 @@ The converged `K_PΔ` is the model's preset P-Delta stiffness state, factored on
 ## 4. Checks
 
 - Negative pivot in `K_PΔ`: the preload exceeds a buckling load. Error for every case that uses the state, naming the patterns that produced the preload, with the mechanism shape ([ILL_CONDITIONING.md](ILL_CONDITIONING.md) §5).
-- Digits lost in `K_PΔ` above the limit: reported against this state, not against each case.
+- Digits lost in `K_PΔ` in the CSI bands and its eigenvalues below shift: reported against this state, not against each case.
 - Iteration history in the log: iteration, residual, largest change of axial force and where.
 
 ## 5. Inputs and outputs
