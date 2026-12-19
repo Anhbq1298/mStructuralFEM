@@ -62,6 +62,10 @@ Case: one floor polygon drawn around all columns, with overhangs and no beams. W
 
 Until Phase 5c, mapped faces are split into triangles as §3.6 says.
 
+### 3.5.2 Membrane floors are not meshed
+
+A floor whose shell section has modelling type membrane (deck sections count as membrane) is not meshed: it adds no regions, elements, nodes or stiffness. It takes no part in the cookie-cut of its neighbours, so its edges split nothing unless a beam or wall lies on them; its beams, walls and columns are meshed as usual. Its gravity surface loads go to the supporting beams and walls by the section's distribution (D4: one-way to the supporting edges across the span, two-way by tributary area) and are compiled as line and point loads on the frame and wall meshes. Its mass goes to the same supports by the same distribution and so reaches the story diaphragm (D9). A rigid diaphragm still constrains the support nodes at that story; a semi-rigid diaphragm gets no in-plane stiffness from a membrane floor, so the model check reports that combination. The preview shows membrane floors hatched and unmeshed, and the E2K export keeps their section and distribution unchanged.
+
 ### 3.6 Region meshers
 
 The area's auto-mesh method picks the mesher (UI names in brackets):
