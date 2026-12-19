@@ -37,17 +37,16 @@ For each equation i, with `K_ii` the diagonal before factorization and `D_ii` th
 digits lost  d_i = log10( K_ii / D_ii )
 ```
 
-This is a heuristic indicator of where the matrix is close to singular, not a forward-error estimate of the solution. Double precision carries about 15.9 significant digits, and a large `d_i` says that equation's pivot lost most of them; how much that affects the solution depends on the load. The thresholds are calibrated on the verification models (§7), and the equilibrium residual (`design/SOLVER.md` §7) is checked as well. If `K_ii = 0` for an active equation, `d_i` is infinite and the status is Instability.
+This is a heuristic indicator of where the matrix is close to singular, not a forward-error estimate of the solution. Double precision carries about 15.9 significant digits, and a large `d_i` says that equation's pivot lost most of them; how much that affects the solution depends on the load. The threshold is calibrated on the verification models (§7), and the equilibrium residual (`design/SOLVER.md` §7) is checked as well. If `K_ii = 0` for an active equation, `d_i` is infinite and the status is Instability.
 
 | Pivot state | Condition | Status |
 |---|---|---|
-| Normal | `d_i ≤ warn` | OK |
-| Small | `warn < d_i ≤ error` | Warning |
-| Small | `d_i > error` | Error |
+| Normal | `d_i ≤ limit` | OK, not listed |
+| Small | `d_i > limit` | Warning: the joint and DOF are reported as ill-conditioned |
 | Zero or perturbed | the backend had to replace the pivot (PARDISO `iparm(14)` counts them; the managed backend records them, [SOLVER.md](SOLVER.md) §6) | Instability |
 | Negative | `D_ii < 0` (PARDISO inertia `iparm(23)`) | Instability; in a case with geometric stiffness, "load exceeds a buckling load" |
 
-Defaults: `warn = 6` (under 10 digits left), `error = 11` (under 5 left). Both are analysis options. The current `OrderedFactor` stops at `D_ii ≤ 1e-12·K_ii`, i.e. 12 digits; that limit is replaced by these thresholds and the factorization no longer stops at the first bad pivot.
+Default: `limit = 10` (under about 6 digits left), an analysis option. There is one threshold, as in ETABS: a DOF is either reported or not. The current `OrderedFactor` stops at `D_ii ≤ 1e-12·K_ii`, i.e. 12 digits; that limit is replaced by this threshold and the factorization no longer stops at the first bad pivot.
 
 Conditions that make the measure valid, and are therefore required: no scaling and no matching in PARDISO (`iparm(11) = iparm(13) = 0`), 1×1 pivots for `Static` and `Diagnostics` (`iparm(21) = 0`), and the diagonal read through `pardiso_getdiag` in original equation order (pinned by test, [SOLVER.md](SOLVER.md) §5).
 
@@ -97,10 +96,10 @@ ANALYSIS LOG   mStructural <version>   Model ThreeStory   Run 12   2026-12-19 12
 MODEL CHECK    errors 0   warnings 1
   W  <code>  J14 and J15 (Story2) are 3 mm apart and not merged
 FACTORIZATION  case DEAD   backend PARDISO (oneMKL <version>)   equations 58
-  perturbed pivots 1   negative pivots 0   warn > 6   error > 11 digits
+  perturbed pivots 1   negative pivots 0   limit > 10 digits
   EQ   JOINT  STORY   DOF  DIGITS  PIVOT      OBJECTS
   41   J6     Story1  UX   15.8    perturbed  C1 C2 C3 B1 B2
-  13   J4     Story1  UZ    7.4    small      C1
+  13   J4     Story1  UZ   11.4    small      C1
 MECHANISM 1    joints moving most: J4 J5 J6 (UX), rigid sway of Story1
 STATUS         DEAD  INSTABILITY  (results not stored)
 ```
@@ -114,7 +113,7 @@ Each model is a small file in `tests/Verification/Models/Diagnostics`, run on bo
 | V1 Two-bay portal, pinned bases, beams pinned at both ends | Stage A clean; Stage B Instability at a top joint UX; mechanism = sway of all three columns |
 | V2 Joint drawn but not connected | Information; with a point load on it, Error |
 | V3 Cantilever along X with torsion released at the support end | Stage A clean (only one end released); Stage B Instability at the free-end joint, RX |
-| V4 Column with axial modifier 1e6 | Warning at its top joint UZ (digits lost between 6 and 11) |
+| V4 Column with axial modifier 1e12 | Ill-conditioned at its top joint UZ (more than 10 digits lost) |
 | V5 Rigid diaphragm on columns pinned at both ends, no walls | Instability named as `Diaphragm D1 @ Story, UX` and `UY` |
 | V6 Floor of shells only | No flag on drilling rotations (inactive, not hidden) |
 | V7 Regular 3-story frame (`ThreeStory.e2k`) | No warnings (false-positive check) |

@@ -64,7 +64,7 @@ public interface ILinearFactor : IDisposable
 }
 ```
 
-`FactorOptions`: purpose (`Static`, `ShiftedEigen`, `Diagnostics`), thread count, warning and error thresholds. A factor is reused for every load pattern and every case that shares the same stiffness.
+`FactorOptions`: purpose (`Static`, `ShiftedEigen`, `Diagnostics`), thread count, digits-lost threshold (default 10, `ILL_CONDITIONING.md` §3). A factor is reused for every load pattern and every case that shares the same stiffness.
 
 ## 5. PARDISO backend (`PardisoSolverFactory`)
 
