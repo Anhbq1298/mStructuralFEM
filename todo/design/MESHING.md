@@ -1,0 +1,121 @@
+# Meshing: the analytical model compiler
+
+Status: proposal, 19 Dec 2026, commit `e5033bb`. Phases 5 (mapped, cookie-cut, frame auto mesh) and 5c (general quad-dominant, with the D10 quad element). UI: `UI_FORMS_SPEC.md` §7 (Frame Auto Mesh, Shell Auto Mesh, Automatic Mesh Settings).
+
+## 1. Why it changes
+
+`Meshing.Build` today fan-triangulates each area from its first corner and does not subdivide. With the constant-strain T3 membrane that gives stiff, direction-dependent walls and floors (the "triangle artifacts"). The target produces conforming, mostly quadrilateral meshes from a size field, and keeps a map from every analytical node and element back to its physical object.
+
+## 2. Inputs and outputs
+
+| In | Out |
+|---|---|
+| `PhysicalModel` snapshot (points, lines, areas, openings, stories, diaphragms, auto-mesh assignments) | `AnalyticalModel`: nodes, elements, constraints, compiled `ElementLoad`s |
+| `MeshSettings` (global maximum size, gradation, quality thresholds) | Owner map: node and element → `PhysicalOwner(ObjectId, parametric position)` |
+| Model tolerance (`docs/Conventions/Tolerances.md`) | `CompileReport`: diagnostics and `MeshQuality` per element |
+
+The compiler is pure code in `mStructural.Meshing` with no UI dependency.
+
+## 3. Pipeline: points, then edges, then regions
+
+Each shared entity is meshed exactly once, at the lowest dimension where it exists. A higher dimension only reads what a lower one produced. That is why neighbouring floors, walls and frames conform without edge constraints.
+
+### 3.1 Points (0D)
+
+Collect physical joints, frame ends and intermediate joints, column points inside slabs (cookie-cut at points), opening corners and user mesh points. Merge points closer than the model tolerance; a merge is reported with both source IDs. Each point gets a `MeshPointId` in `ObjectId` order.
+
+### 3.2 Edge graph (1D)
+
+Build one global 3D edge graph for the whole model (each area's regions are worked out later in its own plane, §3.5) from frame axes, area boundary edges, opening edges and the internal lines a cookie-cut option asks for (beams and walls lying in a floor, within tolerance). Split every edge at every point on it and at every intersection. An edge is keyed by its two end `MeshPointId`s plus its carrier (line or area edge), so the same physical segment shared by a slab, a wall and a beam is one edge.
+
+Intersections use robust predicates (adaptive `orient2d`/`orient3d`, Shewchuk's public-domain method) in `mStructural.Geometry`, so nearly collinear lines never produce slivers from round-off.
+
+### 3.3 Size field
+
+`h(x) = min( h_global, h_object, min_p [ h_p + g·|x − p| ] )`
+
+- `h_global`: Automatic Mesh Settings, maximum element size.
+- `h_object`: the area's or frame's own maximum size, if assigned.
+- `p`: feature points (column points, opening corners, re-entrant corners) with a local size `h_p` (refine factor × `h_global`, refinement only where the user asks for it).
+- `g`: gradation, default 0.3, so neighbouring elements differ in size by at most about 30 %.
+
+### 3.4 Edge discretization
+
+For each edge of length `L`, `n = max(n_min, ceil(∫ ds / h))` segments, nodes placed at equal increments of `∫ ds / h` (uniform when `h` is constant). Frame rules (minimum number of segments, maximum segment length) set `n_min` and cap the spacing on frame carriers. Every user of the edge reads the same node list, reversed when its orientation differs. **This is the conformity rule.**
+
+### 3.5 Regions (2D) and cookie-cut
+
+For each area: project to its own plane (floors to XY at story elevation; walls and sloped areas to a local `u, v` frame with `u` along the first edge), build the arrangement of its boundary, openings and internal lines, and take each face inside the area and outside every opening as a region. Internal lines that end inside the area (a beam stopping mid-slab) stay as constrained edges of that region. Non-planar 4-node areas: warping beyond the threshold (§5) is reported; such an area is meshed in its best-fit plane and the error is shown with the object.
+
+### 3.6 Region meshers
+
+The area's auto-mesh method picks the mesher (UI names in brackets):
+
+1. **Mapped** (Mapped; Cookie-cut + maximum size). A region whose boundary splits into exactly 4 sides at its 4 sharpest corners (interior angle below 160°), with node counts `n1 = n3` and `n2 = n4`, gets a structured grid by transfinite (Coons) interpolation:
+   `x(ξ,η) = (1−η)·b(ξ) + η·t(ξ) + (1−ξ)·l(η) + ξ·r(η) − [(1−ξ)(1−η)·x00 + ξ(1−η)·x10 + (1−ξ)η·x01 + ξη·x11]`
+   Otherwise the region falls back to the general mesher and the report says why.
+2. **Quad-dominant** (General, Phase 5c):
+   1. Constrained Delaunay triangulation of the boundary and internal edge nodes (incremental Bowyer–Watson, constraint recovery by edge flips), holes removed by flood fill from the boundary.
+   2. Interior points inserted from the size field (frontal-Delaunay or circumcentre insertion) until every triangle is below `√3·h` and above the minimum angle.
+   3. Recombination: pair triangles across interior edges into quads, best quad quality first (greedy, quality-ordered). A perfect matching (Blossom) can replace the greedy step later if quality statistics call for it; the result contract does not change.
+   4. Optional all-quad split (Quad only): each quad → 4 quads, each remaining triangle → 3 quads, at edge midpoints and centroids. To keep the target size and conformity, every edge bounding such a region is discretized (§3.4) with an even number of segments; steps 1–3 use every second boundary node at size `2h`, and the split puts back exactly the shared edge nodes in between.
+   5. Smoothing: Laplacian moves of interior nodes, accepted only if the worst quality of the elements around the node does not drop. Boundary and constrained nodes never move.
+3. **Triangles** (only when the user picks it): steps 2.1–2.2 alone, with a warning about T3 membrane stiffness.
+4. **No auto mesh**: a 3- or 4-node area becomes one element.
+
+Licences: implement CDT and recombination in the repository or use a permissively licensed library. Triangle (Shewchuk) and Blossom V are not under permissive licences; gmsh is GPL and is used only as an external reference (§7), never linked.
+
+### 3.7 Frames
+
+A frame is split at: every edge node it shares with shells (forced, because conformity needs it; reported as information if the frame's auto mesh is off), intersections with other frames (if "at intersections"), intermediate joints, and its own number of segments or maximum length. Output stations never become nodes. Releases, offsets and insertion points stay with the end sub-elements they belong to.
+
+### 3.8 Joints, diaphragms and virtual joints
+
+- A mesh node at a physical joint is that joint. Every other node is a virtual joint with owner `(area or frame ObjectId, parametric u, v or s)`.
+- Nodes of a floor at a story with a diaphragm join that diaphragm instance (rigid: constraint in `DofMap`; semi-rigid: membrane only). D8/D9 lateral loads use these nodes, physical and virtual.
+
+### 3.9 Numbering and determinism
+
+Objects are processed in `ObjectId` order; edges in key order; boundary nodes by (edge key, parameter); interior nodes in insertion order of a deterministic algorithm (no iteration over hash sets, no random seeds). `NodeId` and `ElementId` are assigned sequentially in that order. The same input on the same build gives a byte-identical analytical model; shuffling object order in the input file gives the same mesh.
+
+## 4. Settings
+
+| Setting | Where | Default |
+|---|---|---|
+| Global maximum size, gradation, quality thresholds | Automatic Mesh Settings | 1.0 m, 0.3, §5 |
+| Area method: No auto mesh, Mapped, Cookie-cut + maximum size, General | Shell Auto Mesh | Floors: Cookie-cut; walls: Mapped |
+| Area shape: Quad only, Quad-dominant, Triangles | Shell Auto Mesh | Quad only (after D10 lands) |
+| Cut at points, cut at lines, refine around openings | Shell Auto Mesh | on, on, off |
+| Frame: none, or min segments, max length, at intersections, at intermediate joints | Frame Auto Mesh | at intersections and joints |
+
+## 5. Quality metrics
+
+Computed per element in its own plane; thresholds are settings.
+
+| Metric | Definition | Warn | Error |
+|---|---|---|---|
+| Aspect ratio | quad: longest side / shortest side; triangle: longest edge × perimeter / (4√3 × area), 1 for equilateral | > 4 | > 10 |
+| Corner angles | quad interior angles | < 45° or > 135° | < 15° or > 165° |
+| Minimum angle | triangle | < 20° | < 10° |
+| Warping | largest node distance from the best-fit plane / √area | > 0.02 | > 0.1 |
+| Jacobian ratio | min / max of det J at the four corners of the bilinear map | < 0.4 | ≤ 0 (inverted, always an error) |
+
+An inverted element stops compilation. Others are reported with their owner object and shown in the mesh quality view.
+
+## 6. Failure handling
+
+Every failure is a `Diagnostic` naming the object and position: unmerged near-duplicate points, self-intersecting boundary, opening outside its area, internal line partly outside, edge count mismatch blocking a mapped mesh (falls back, information), inverted element (error). No silent fallback that changes results without a report line.
+
+## 7. Verification
+
+| Check | Method | Pass |
+|---|---|---|
+| Conformity | Property tests on random rectangles, L-shapes and openings with random internal lines: for every shared edge, both sides hold the same node IDs | 100 % |
+| Area conservation | Σ element area vs object area minus openings | relative 1e-12 |
+| Mapped exactness | 4 × 6 m rectangle, 4 × 6 divisions | 24 quads at exact coordinates |
+| Determinism | Compile twice, and with shuffled input order | Byte-identical model |
+| Quality | Reference set: L-shaped floor, floor with 8 column points and 2 openings, wall with a door, sloped ramp | No error; warnings listed and stable |
+| Load conservation | Uniform load on every reference floor | Σ nodal loads = q × net area |
+| Structural convergence | Simply supported Navier plate; Scordelis-Lo roof; MacNeal-Harder distorted patch; cantilever wall in-plane bending (needs D10 element) | Monotonic convergence to reference |
+| External, gmsh | Same geometry and size in gmsh (Delaunay + recombination), used as a separate tool | Quality histograms comparable; no claim of identical meshes |
+| External, ETABS | Same floor exported by E2K, meshed by ETABS at a similar maximum size, uniform load | Total reaction equal; mid-panel deflection within 5 %; the difference reported, not tuned away |

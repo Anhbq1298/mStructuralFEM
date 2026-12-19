@@ -1,0 +1,123 @@
+# Ill-conditioning and instability detection
+
+Status: proposal, 19 Dec 2026, commit `e5033bb`. Owner requirement with D2: PARDISO must still let the user debug a model like the ETABS analysis log does, so that when members lose degrees of freedom the joint, DOF and objects are named. Solver settings referred to here are in [SOLVER.md](SOLVER.md) §5–6. UI: Analysis Log and Diagnostics form (`UI_FORMS_SPEC.md` §7.5).
+
+## 1. Three stages
+
+| Stage | When | Catches |
+|---|---|---|
+| A. Model check | Before assembly, cheap, local | Errors visible from topology and assignments alone |
+| B. Factor diagonal | During factorization, both backends | Global mechanisms and loss of accuracy |
+| C. Mechanism shape | After an Instability | Where the mechanism really is, not just where it surfaced |
+
+A case reports the worst status found: OK, Warning, Error or Instability (§5).
+
+## 2. Stage A: model check (`ModelChecker`)
+
+Each finding names joint label and story (or object label), DOF and objects, and has a code from `docs/Conventions/ErrorCodes.md`.
+
+| Check | Rule | Severity |
+|---|---|---|
+| Joint with no element | All its DOFs are inactive ([SOLVER.md](SOLVER.md) §2.1) | Information; Error if it carries load or mass |
+| Load or mass on an inactive DOF | | Error |
+| Released joint rotation | At a joint, every attached frame end releases the same rotation (or torsion), and no shell, spring or restraint stiffens it | Error (local mechanism) |
+| Member released at both ends | Axial at both ends; torsion at both ends; moment and shear of the same plane at both ends (for example M3 and V2) | Error |
+| Zero stiffness definitions | E, A or thickness ≤ 0; all modifiers of a stiffness term zero | Error |
+| Zero-length frame, degenerate area | Length or area below tolerance | Error |
+| Near-duplicate joints | Closer than tolerance and not merged | Warning |
+| Frame crossing a shell without a shared node | Possible missing connection | Warning |
+
+Stage A cannot prove a structure stable; it only finds what can be seen locally. A frame with pinned bases and pin-ended beams passes Stage A and fails Stage B.
+
+## 3. Stage B: digits lost from the factor diagonal
+
+For each equation i, with `K_ii` the diagonal before factorization and `D_ii` the pivot after it:
+
+```
+digits lost  d_i = log10( K_ii / D_ii )
+```
+
+Double precision carries about 15.9 significant digits. Losing `d` digits on an equation leaves about `15.9 − d` for its solution.
+
+| Pivot state | Condition | Status |
+|---|---|---|
+| Normal | `d_i ≤ warn` | OK |
+| Small | `warn < d_i ≤ error` | Warning |
+| Small | `d_i > error` | Error |
+| Zero or perturbed | the backend had to replace the pivot (PARDISO `iparm(14)` counts them; the managed backend records them, [SOLVER.md](SOLVER.md) §6) | Instability |
+| Negative | `D_ii < 0` (PARDISO inertia `iparm(23)`) | Instability; in a case with geometric stiffness, "load exceeds a buckling load" |
+
+Defaults: `warn = 6` (under 10 digits left), `error = 11` (under 5 left). Both are analysis options. The current `OrderedFactor` stops at `D_ii ≤ 1e-12·K_ii`, i.e. 12 digits; that limit is replaced by these thresholds and the factorization no longer stops at the first bad pivot.
+
+Conditions that make the measure valid, and are therefore required: no scaling and no matching in PARDISO (`iparm(11) = iparm(13) = 0`), 1×1 pivots for `Static` and `Diagnostics` (`iparm(21) = 0`), and the diagonal read through `pardiso_getdiag` in original equation order (pinned by test, [SOLVER.md](SOLVER.md) §5).
+
+ETABS reports a similar loss-of-accuracy measure in its analysis log. The numbers are not expected to match digit for digit; the verification (§7) compares **which joints and DOFs are flagged and with what status**.
+
+## 4. Mapping an equation back to the model
+
+```
+equation i ─► DofMap entries (NodeId, DOF, coefficient)
+           ─► AnalyticalNode ─► PhysicalOwner
+           ─► label shown to the user
+```
+
+| Equation stands for | Shown as |
+|---|---|
+| A physical joint DOF | `J6 (Story1) UX`, plus every object connected to J6 |
+| A virtual mesh joint | `F3 mesh node at (2.40, 1.20) on Story2, UZ`, plus F3 and the elements around it |
+| A rigid diaphragm master DOF | `Diaphragm D1 @ Story2, UX`, plus the objects of that diaphragm instance |
+| An equal-DOF or body constraint | The constraint name and its first two joints |
+
+DOFs are always reported in global axes, matching `docs/Conventions/SignConventions.md`.
+
+## 5. Stage C: mechanism shape
+
+The flagged equation is where a mechanism shows up last in the elimination order, not necessarily its cause. For each Instability equation i:
+
+1. Solve once with the existing (perturbed) factor: `x = K̃⁻¹·e_i`. The tiny pivot makes `x` dominated by the near-null vector.
+2. Normalize; confirm with the Rayleigh quotient `xᵀKx / xᵀx` against `‖K‖` (a true mechanism gives a ratio near round-off).
+3. With several flagged equations, solve them as one block, orthogonalize, and merge shapes that are nearly parallel (|cos| > 0.99).
+4. Expand to all joints with `T·x` and list the joints with the largest movement.
+
+The viewport shows each shape as a deformed shape. For the pinned portal of §7 the flagged equation is one top joint UX, but the shape shows the whole frame swaying, which is the real cause.
+
+| Case status | Results |
+|---|---|
+| OK | Stored |
+| Warning | Stored; warning shown with the results |
+| Error | Stored but marked unreliable; excluded from design checks unless the user accepts them in the log |
+| Instability | Not stored as results; the log and mechanism shapes are |
+
+## 6. Report
+
+Text log (Export Log, CLI and API return the same content; JSON for the API):
+
+```
+ANALYSIS LOG   mStructural <version>   Model ThreeStory   Run 12   2026-12-19 12:30
+MODEL CHECK    errors 0   warnings 1
+  W  <code>  J14 and J15 (Story2) are 3 mm apart and not merged
+FACTORIZATION  case DEAD   backend PARDISO (oneMKL <version>)   equations 58
+  perturbed pivots 1   negative pivots 0   warn > 6   error > 11 digits
+  EQ   JOINT  STORY   DOF  DIGITS  PIVOT      OBJECTS
+  41   J6     Story1  UX   15.8    perturbed  C1 C2 C3 B1 B2
+  13   J4     Story1  UZ    7.4    small      C1
+MECHANISM 1    joints moving most: J4 J5 J6 (UX), rigid sway of Story1
+STATUS         DEAD  INSTABILITY  (results not stored)
+```
+
+## 7. Verification
+
+Each model is a small file in `tests/Verification/Models/Diagnostics`, run on both backends, and exported to E2K ([E2K_EXPORT.md](E2K_EXPORT.md)) so the same model can be run in ETABS and its analysis log compared.
+
+| Model | Expected |
+|---|---|
+| V1 Two-bay portal, pinned bases, beams pinned at both ends | Stage A clean; Stage B Instability at a top joint UX; mechanism = sway of all three columns |
+| V2 Joint drawn but not connected | Information; with a point load on it, Error |
+| V3 Cantilever along X with torsion released at the support end | Stage A clean (only one end released); Stage B Instability at the free-end joint, RX |
+| V4 Column with axial modifier 1e6 | Warning at its top joint UZ (digits lost between 6 and 11) |
+| V5 Rigid diaphragm on columns pinned at both ends, no walls | Instability named as `Diaphragm D1 @ Story, UX` and `UY` |
+| V6 Floor of shells only | No flag on drilling rotations (inactive, not hidden) |
+| V7 Regular 3-story frame (`ThreeStory.e2k`) | No warnings (false-positive check) |
+| V8 Frame with P-Delta preload above the first buckling load | Negative pivot reported as exceeding a buckling load |
+
+Pass: both backends flag the same equations with the same status; the joints and DOFs match ETABS's warnings for the same E2K, or each difference is explained in `docs/Verification`.
