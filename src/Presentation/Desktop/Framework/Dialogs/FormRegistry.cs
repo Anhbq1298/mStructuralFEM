@@ -5,6 +5,7 @@ internal static class FormRegistry
 {
     public static IReadOnlyList<FormDescriptor> All { get; } =
     [
+        Manager("Grids", "Grid Systems", DefinitionFamilies.Grids),
         Manager("Materials", "Material Properties", DefinitionFamilies.Materials),
         Manager("FrameSections", "Frame Sections", DefinitionFamilies.FrameSections),
         Manager("ShellSections", "Shell Sections", DefinitionFamilies.ShellSections),

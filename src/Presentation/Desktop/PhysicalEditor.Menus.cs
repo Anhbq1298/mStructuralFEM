@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using Structural.Core.Domain;
+using Structural.Hosts.Viewport;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -116,6 +117,19 @@ public sealed partial class PhysicalEditor
             if (value && !viewport.Camera.Plan) Project(true);
         });
         Toggle(display, "Show Joint Markers", true, value => viewport.ShowJoints = value);
+        var colorMenu = new MenuItem { Header = "Color By" };
+        display.Items.Add(colorMenu);
+        foreach (var (title, mode) in new[] { ("Object Type", ColorMode.ObjectType), ("Section", ColorMode.Section), ("Material", ColorMode.Material),
+            ("Story", ColorMode.Story), ("Group", ColorMode.Group) })
+        {
+            var entry = new MenuItem { Header = title, IsCheckable = true, IsChecked = mode == ColorMode.ObjectType };
+            entry.Click += (_, _) =>
+            {
+                viewport.ColorBy = mode;
+                foreach (var item in colorMenu.Items.OfType<MenuItem>()) item.IsChecked = item == entry;
+            };
+            colorMenu.Items.Add(entry);
+        }
         Pending(design, "Steel Frame Design", "Concrete Frame Design", "Composite Beam Design",
             "Shear Wall Design", "Concrete Slab Design");
         Pending(detailing, "Bar Selection and Curtailment", "Concrete Detailing", "Steel Detailing", "Drawing Management");

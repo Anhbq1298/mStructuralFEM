@@ -61,6 +61,10 @@ public sealed partial class PhysicalEditor
             UiTestHarness.CaptureWindow(window, Path.ChangeExtension(file, form.Id + ".png"));
             window.Close();
         }
+        viewport.ColorBy = Structural.Hosts.Viewport.ColorMode.Section;
+        viewport.Selection.Set(session.Document.Frames.Take(2).Select(f => f.Id));
+        await Task.Delay(100);
+        UiTestHarness.CaptureWindow(this, Path.ChangeExtension(file, "View.png"));
         if (session.Document.Version != saved) throw new InvalidOperationException("Opening a form changed the model.");
     }
 

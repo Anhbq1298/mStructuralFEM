@@ -17,7 +17,12 @@ internal static class DefinitionFamilies
         $"{c.Units.Format(value, new(0, power))} {c.Units.Symbol(new(0, power))}";
 
     public static IEnumerable<DefinitionFamily> Every =>
-        [Materials, FrameSections, ShellSections, Diaphragms, Groups, LoadPatterns, LoadSets, LoadCases, Combinations];
+        [Grids, Materials, FrameSections, ShellSections, Diaphragms, Groups, LoadPatterns, LoadSets, LoadCases, Combinations];
+
+    public static DefinitionFamily Grids { get; } = new(DefinitionKind.GridSystem, "Grid systems for drawing.",
+        c => All(c.Model.Definitions.Grids).Select(g => new DefinitionRow(g.Name,
+            $"{g.Lines.Count(l => l.Axis == GridAxis.X)} X lines, {g.Lines.Count(l => l.Axis == GridAxis.Y)} Y lines, {g.RotationDegrees:0.###} deg")),
+        Editor("GridEditor", "Grid System", () => new GridEditorView(), (c, n, s) => new GridEditorViewModel(c, n, s), 460));
 
     public static DefinitionFamily Materials { get; } = new(DefinitionKind.Material, "Materials used by sections.",
         c => c.Model.Definitions.Materials.Select(m => new DefinitionRow(m.Id.Value,

@@ -28,7 +28,7 @@ internal sealed class ChoiceField : DraftField
             OnPropertyChanged();
             selected = options.FirstOrDefault(o => Equals(o.Value, kept));
             OnPropertyChanged(nameof(Selected));
-            if (selected == null && kept != null) Error = "The earlier choice no longer exists.";
+            Error = required && options.Count == 0 ? "Define one first." : selected == null && kept != null ? "The earlier choice no longer exists." : null;
         }
     }
 

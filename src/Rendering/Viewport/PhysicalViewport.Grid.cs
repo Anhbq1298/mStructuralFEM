@@ -67,6 +67,41 @@ public sealed partial class PhysicalViewport
         dc.Pop();
     }
 
+    /// <summary>Grid systems of the model: thin dashed lines with a bubble at one end.</summary>
+    private void DrawModelGrids(DrawingContext dc, Func<V3, Point> project, Brush ink)
+    {
+        if (Model.Definitions.Grids.IsDefaultOrEmpty) return;
+        double base0 = Model.Definitions.Stories.Min(s => s.Elevation);
+        var pen = new Pen(Brushes.Gray, 0.5) { DashStyle = new([8, 4], 0) };
+        foreach (var grid in Model.Definitions.Grids)
+        {
+            (double Min, double Max) Extent(GridAxis axis)
+            {
+                var at = grid.Lines.Where(l => l.Axis == axis).Select(l => l.Ordinate).DefaultIfEmpty(0).ToArray();
+                double margin = Math.Max(1, (at.Max() - at.Min()) * 0.06);
+                return (at.Min() - margin, at.Max() + margin);
+            }
+            foreach (var line in grid.Lines.Where(l => l.Visible))
+            {
+                bool x = line.Axis == GridAxis.X;
+                var (min, max) = Extent(x ? GridAxis.Y : GridAxis.X);
+                var a = project(x ? grid.ToGlobal(line.Ordinate, min, base0) : grid.ToGlobal(min, line.Ordinate, base0));
+                var b = project(x ? grid.ToGlobal(line.Ordinate, max, base0) : grid.ToGlobal(max, line.Ordinate, base0));
+                dc.DrawLine(pen, a, b);
+                var (from, end) = line.BubbleAtEnd ? (a, b) : (b, a);
+                var way = end - from;
+                if (way.Length < 1) continue;
+                way.Normalize();
+                var text = new FormattedText(line.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, ink,
+                    VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                double radius = Math.Max(10, text.Width / 2 + 4);
+                var centre = end + way * radius;
+                dc.DrawEllipse(null, new Pen(Brushes.Gray, 0.8), centre, radius, radius);
+                dc.DrawText(text, new(centre.X - text.Width / 2, centre.Y - text.Height / 2));
+            }
+        }
+    }
+
     private void DrawCursor(DrawingContext dc, Brush accent, Brush ink)
     {
         void Text(string value, Point position)

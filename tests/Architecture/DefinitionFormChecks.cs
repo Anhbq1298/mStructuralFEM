@@ -3,6 +3,7 @@ using Structural.Application.Commands;
 using Structural.Application.Sessions;
 using Structural.Core.Domain;
 using Structural.Hosts.Desktop;
+using Structural.Hosts.Viewport;
 using Xunit;
 
 namespace Architecture;
@@ -172,6 +173,39 @@ public sealed class DefinitionFormChecks
         Assert.Contains("linear static", manager.Message);
         manager.AddCommand.Execute(null);
         Assert.True(opened);
+    }
+
+    [Fact]
+    public async Task GridEditorKeepsHiddenLinesAndRejectsHalfRows()
+    {
+        var context = Open();
+        var grid = context.Model.Definitions.Grids[0];
+        var hidden = grid with { Lines = [.. grid.Lines.Select((l, i) => i == 0 ? l with { Visible = false } : l)] };
+        context.Session.Execute(new DefineGridSystem(hidden));
+        var form = new GridEditorViewModel(context, grid.Name, grid.Name);
+        form.AddXCommand.Execute(null);
+        var row = form.XLines[^1];
+        row.Label.Text = "Z";
+        Assert.Contains("label and an ordinate", form.Blocked);
+        row.Ordinate.Text = "9.5";
+        form.Angle.Text = "57";
+        await Commit(form);
+        var after = context.Model.Definitions.Grids.Single();
+        Assert.Equal(57, after.RotationDegrees);
+        Assert.Equal(hidden.Lines.Append(new GridLine("Z", GridAxis.X, 9.5)).OrderBy(l => l.Axis).ThenBy(l => l.Ordinate),
+            after.Lines.OrderBy(l => l.Axis).ThenBy(l => l.Ordinate));
+    }
+
+    [Fact]
+    public void ColoursFollowTheModeAndTheDisplayColour()
+    {
+        var context = Open();
+        Assert.Equal(["Beam", "Column", "Floor"], new ObjectColors(context.Model, ColorMode.ObjectType).Legend.Select(x => x.Name));
+        var beam = context.Model.Definitions.FrameSections.Single(s => s.Id.Value == "B300x500");
+        context.Session.Execute(new DefineFrameSection(beam with { Color = "#010203" }));
+        var colors = new ObjectColors(context.Model, ColorMode.Section);
+        Assert.Equal(3, colors.Legend.Count);
+        Assert.All(context.Model.Frames, f => Assert.Equal(f.Section == beam.Id, colors[f.Id].ToString() == "#FF010203"));
     }
 
     [Fact]

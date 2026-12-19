@@ -1,0 +1,28 @@
+<UserControl x:Class="Structural.Hosts.Desktop.GridEditorView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
+ <StackPanel>
+  <ContentControl Content="{Binding Name}" Focusable="False"/>
+  <UniformGrid Columns="3">
+   <ContentControl Content="{Binding X}" Focusable="False" Margin="0,0,8,0"/><ContentControl Content="{Binding Y}" Focusable="False" Margin="0,0,8,0"/><ContentControl Content="{Binding Angle}" Focusable="False"/>
+  </UniformGrid>
+  <DockPanel Margin="0,6,0,4"><Button DockPanel.Dock="Right" Content="Add line" Command="{Binding AddXCommand}"/>
+   <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"><Run Text="X lines, ordinates in"/><Run Text="{Binding Unit, Mode=OneWay, StringFormat=' {0}'}" FontWeight="Normal"/></TextBlock></DockPanel>
+  <ItemsControl ItemsSource="{Binding XLines}" Focusable="False">
+   <ItemsControl.ItemTemplate><DataTemplate>
+    <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
+     <TextBox Text="{Binding Label.Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Label" Margin="0,0,8,0"/>
+     <ContentControl Grid.Column="1" Content="{Binding Ordinate}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False"/>
+     <ContentControl Grid.Column="2" Content="{Binding AtEnd}" Focusable="False" Margin="8,0,0,0"/></Grid>
+   </DataTemplate></ItemsControl.ItemTemplate>
+  </ItemsControl>
+  <DockPanel Margin="0,6,0,4"><Button DockPanel.Dock="Right" Content="Add line" Command="{Binding AddYCommand}"/>
+   <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"><Run Text="Y lines, ordinates in"/><Run Text="{Binding Unit, Mode=OneWay, StringFormat=' {0}'}" FontWeight="Normal"/></TextBlock></DockPanel>
+  <ItemsControl ItemsSource="{Binding YLines}" Focusable="False">
+   <ItemsControl.ItemTemplate><DataTemplate>
+    <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
+     <TextBox Text="{Binding Label.Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Label" Margin="0,0,8,0"/>
+     <ContentControl Grid.Column="1" Content="{Binding Ordinate}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False"/>
+     <ContentControl Grid.Column="2" Content="{Binding AtEnd}" Focusable="False" Margin="8,0,0,0"/></Grid>
+   </DataTemplate></ItemsControl.ItemTemplate>
+  </ItemsControl>
+ </StackPanel>
+</UserControl>
