@@ -127,6 +127,18 @@ public sealed partial class PhysicalEditor
                 throw new InvalidOperationException("Missing physical point connectivity.");
             }
             PropertyMode.Focus();
+            if (file.Contains("BeamInfo"))
+            {
+                ShowFrameInfo(initial.Frames.First(f => f.Label.StartsWith("B", StringComparison.Ordinal)).Id);
+                return;
+            }
+            if (file.Contains("PlanLevel"))
+            {
+                Project(true);
+                ExplorerTabs.SelectedIndex = 0;
+                viewport.ShowDimensions = true;
+                viewport.InvalidateVisual();
+            }
             if (file.Contains("Explorer")) ExplorerTabs.SelectedIndex = 0;
             await Idle();
             UiTestHarness.CaptureWindow(this, file);

@@ -12,6 +12,8 @@ namespace Structural.Hosts.Desktop;
 public sealed partial class PhysicalEditor
 {
     private readonly Button runButton;
+    private bool singleLevel;
+    private Action? syncLevel;
 
     private void ConfigurePlan()
     {
@@ -19,7 +21,26 @@ public sealed partial class PhysicalEditor
         if (stories.Length == 0) return;
         PlanTools.Visibility = Visibility.Visible;
         ActiveLevel.ItemsSource = stories.Select(s => $"{s.Id.Value}   {s.Elevation:G6} m").ToArray();
-        ActiveLevel.SelectedIndex = 0;
+        ActiveLevel.SelectedIndex = locked && stories.Length > 1 ? 1 : 0;
+        void SyncLevel()
+        {
+            viewport.Level = singleLevel && ActiveLevel.SelectedIndex >= 0 ? stories[ActiveLevel.SelectedIndex].Id : null;
+            viewport.InvalidateVisual();
+        }
+        ActiveLevel.SelectionChanged += (_, _) =>
+        {
+            SyncLevel();
+            if (singleLevel && !viewport.Camera.Plan) Project(true);
+        };
+        syncLevel = SyncLevel;
+        SyncLevel();
+        if (locked)
+        {
+            DrawMode.Visibility = Visibility.Collapsed;
+            GridSnap.Visibility = Visibility.Collapsed;
+            SnapText.Visibility = Visibility.Collapsed;
+            return;
+        }
         GridSnap.ItemsSource = new double[] { .05, .1, .25, .5, 1, 2, 5 };
         GridSnap.SelectedItem = 1d;
         DrawMode.ItemsSource = new[] { "Select", "Point", "Frame", "Column", "Floor", "Wall" };
@@ -154,7 +175,10 @@ public sealed partial class PhysicalEditor
                 return new Session(model, token: token);
             }, token);
             token.ThrowIfCancellationRequested();
-            new PhysicalEditor(document, Path.GetFileName(file), viewport.Dark, solver, examples).Show();
+            new PhysicalEditor(document, Path.GetFileName(file), viewport.Dark, solver, examples)
+            {
+                destination = file.EndsWith(".mstructural", StringComparison.OrdinalIgnoreCase) ? file : null
+            }.Show();
         });
     }
 }

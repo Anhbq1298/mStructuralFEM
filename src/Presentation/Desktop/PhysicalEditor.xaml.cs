@@ -90,8 +90,10 @@ public sealed partial class PhysicalEditor : Window
         AnalysisTools.Children.Add(analysis);
         runButton = Tool(AnalysisTools, "Run", () => _ = RunAnalysis(), "\uE768");
         details = Tool(AnalysisTools, "Results", ShowResults, "\uE9D2");
+        singleLevel = locked;
         ConfigureChrome(examples);
-        if (!locked) ConfigurePlan();
+        ConfigurePlan();
+        viewport.Inspect = id => Guard(() => ShowFrameInfo(id));
         UpdateTools();
         Closing += (_, e) =>
         {
@@ -123,6 +125,13 @@ public sealed partial class PhysicalEditor : Window
             if (operation == null && e.Key == Key.Escape && selection == null && explorer.Rows.Length > 0)
             {
                 explorer.Select(explorer.Rows.FirstOrDefault(row => row.Item.Id == viewport.Selected)?.Item.Id ?? explorer.Rows.First().Item.Id);
+                e.Handled = true;
+                return;
+            }
+            if (operation == null && e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None &&
+                e.OriginalSource is not TextBox && remove.IsEnabled)
+            {
+                Delete();
                 e.Handled = true;
                 return;
             }
@@ -227,6 +236,7 @@ public sealed partial class PhysicalEditor : Window
             }
         }
         viewport.Model = model;
+        viewport.FrameLengths = explorer.Lengths;
         viewport.InvalidateVisual();
         Heading.Text = name + (Dirty ? "  *" : "");
         Counts.Text = $"Physical model    /    {model.Points.Length} points    ·    {model.Frames.Length} frames    ·    {model.Areas.Length} areas    /    SI";
@@ -380,23 +390,33 @@ public sealed partial class PhysicalEditor : Window
         }
     }
 
+    private string? destination;
+
+    private void Save()
+    {
+        if (destination == null) SaveAs();
+        else SaveDocument(destination);
+    }
+
     private void SaveAs()
     {
         var dialog = new SaveFileDialog { Filter = "Physical model|*.mstructural", DefaultExt = ".mstructural" };
-        if (dialog.ShowDialog(this) == true)
+        if (dialog.ShowDialog(this) == true) SaveDocument(dialog.FileName);
+    }
+
+    private void SaveDocument(string file)
+    {
+        _ = Busy(async token =>
         {
-            string file = dialog.FileName;
-            _ = Busy(async token =>
-            {
-                await Task.Run(() => NativeBuilding.SavePhysical(file, session.Document, token), token);
-                saved = session.Document.Version;
-                name = Path.GetFileName(dialog.FileName);
-                RebuildTree(session.Document);
-                Heading.Text = name;
-                Title = "mStructural   /   " + name;
-                Status.Text = "Saved " + dialog.FileName;
-            });
-        }
+            await Task.Run(() => NativeBuilding.SavePhysical(file, session.Document, token), token);
+            destination = file;
+            saved = session.Document.Version;
+            name = Path.GetFileName(file);
+            RebuildTree(session.Document);
+            Heading.Text = name;
+            Title = "mStructural   /   " + name;
+            Status.Text = "Saved " + file;
+        });
     }
 
     private async Task RunAnalysis()

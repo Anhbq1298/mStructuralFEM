@@ -16,7 +16,7 @@ public sealed partial class PhysicalEditor
             header.Children.Add(new TextBlock { FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
                 FontSize = 13, Text = glyph, Foreground = (Brush)FindResource("FocusLine"), VerticalAlignment = VerticalAlignment.Center });
             header.Children.Add(new TextBlock { Text = title, FontWeight = parent == ModelTree ? FontWeights.SemiBold : FontWeights.Normal, FontSize = 12, Margin = new(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-            var branch = new TreeViewItem { Header = header, IsExpanded = open, Padding = new(2, 3, 0, 3) };
+            var branch = new TreeViewItem { Tag = title, Header = header, IsExpanded = open, Padding = new(2, 3, 0, 3) };
             parent.Items.Add(branch);
             return branch;
         }

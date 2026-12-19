@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Input;
 
 namespace Structural.Hosts.Desktop;
 
@@ -68,9 +69,26 @@ public sealed partial class PhysicalEditor
             MainMenu.Items.Add(menu);
             return menu;
         }
-        void Link(MenuItem parent, string name, Button tool)
+        void Link(MenuItem parent, string name, Button tool, string shortcut = "")
         {
-            var item = new MenuItem { Header = name };
+            var item = new MenuItem { Header = name, InputGestureText = shortcut };
+            if (tool.Content is TextBlock icon)
+            {
+                item.Icon = new TextBlock { FontFamily = icon.FontFamily, Text = icon.Text, FontSize = 14 };
+            }
+            else if (tool.Content is System.Windows.Shapes.Path path)
+            {
+                item.Icon = new System.Windows.Shapes.Path { Data = path.Data, Stroke = path.Stroke, StrokeThickness = 1.4,
+                    Width = 15, Height = 15, Stretch = Stretch.Uniform };
+            }
+            if (!string.IsNullOrEmpty(shortcut) && shortcut != "Delete" && shortcut != "Ctrl+Z" && shortcut != "Ctrl+Y")
+            {
+                var gesture = (KeyGesture)new KeyGestureConverter().ConvertFromInvariantString(shortcut)!;
+                InputBindings.Add(new KeyBinding(new CommunityToolkit.Mvvm.Input.RelayCommand(() =>
+                {
+                    if (tool.IsEnabled && operation == null) tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }), gesture));
+            }
             item.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding("IsEnabled") { Source = tool });
             item.Click += (_, _) => tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             parent.Items.Add(item);
@@ -89,25 +107,34 @@ public sealed partial class PhysicalEditor
         var file = Menu("_File");
         var edit = Menu("_Edit");
         var view = Menu("_View");
+        var define = Menu("De_fine");
         var draw = Menu("_Draw");
         var select = Menu("_Select");
+        var assign = Menu("Assi_gn");
         var analyze = Menu("_Analyze");
         var display = Menu("Dis_play");
+        var design = Menu("Des_ign");
+        var detailing = Menu("Detai_ling");
+        var options = Menu("_Options");
+        var tools = Menu("_Tools");
         var help = Menu("_Help");
         var files = new StackPanel { Orientation = Orientation.Horizontal };
         Tools.Children.Insert(0, files);
         if (examples != null)
         {
-            Link(file, "New blank model...", Tool(files, "New", () => NewDocument(examples), "\uE8A5"));
-            Link(file, "Open model...", Tool(files, "Open", () => OpenDocument(examples), "\uE8E5"));
+            Link(file, "New Model...", Tool(files, "New", () => NewDocument(examples), "\uE8A5"), "Ctrl+N");
+            Link(file, "Open...", Tool(files, "Open", () => OpenDocument(examples), "\uE8E5"), "Ctrl+O");
         }
-        Link(file, "Save as...", Tool(files, "Save as", SaveAs, "\uE74E"));
+        Command(file, "Close", Close);
+        file.Items.Add(new Separator());
+        Link(file, "Save", Tool(files, "Save", Save, "\uE74E"), "Ctrl+S");
+        Link(file, "Save As...", Tool(files, "Save as", SaveAs, "\uE792"), "Ctrl+Shift+S");
+        file.Items.Add(new Separator());
         files.Children.Add(Rule(true));
         if (examples != null) Command(file, "Examples and studies", examples);
-        Command(file, "Close", Close);
-        Link(edit, "Undo", undo);
-        Link(edit, "Redo", redo);
-        Link(edit, "Delete selected object", remove);
+        Link(edit, "Undo", undo, "Ctrl+Z");
+        Link(edit, "Redo", redo, "Ctrl+Y");
+        Link(edit, "Delete", remove, "Delete");
         Tools.Children.Add(Rule(true));
         void Zoom(int delta)
         {
@@ -166,7 +193,7 @@ public sealed partial class PhysicalEditor
                 i == 0 ? "Select and edit (Esc)" : $"Draw {label.ToLowerInvariant()} on plan";
             ToolTipService.SetShowOnDisabled(button, true);
             drawingButtons.Add(button);
-            Link(i == 0 ? select : draw, label, button);
+            Link(draw, i == 0 ? "Select Object" : "Draw " + label, button);
             if (i == 0) Rail.Children.Add(Rule(false));
         }
         Rail.Children.Add(Rule(false));
@@ -193,7 +220,8 @@ public sealed partial class PhysicalEditor
             ExplorerTabs.SelectedIndex = 1;
             Filter.Focus();
         });
-        Link(analyze, "Run selected case", runButton);
+        PopulateMenus(file, edit, define, draw, select, assign, analyze, display, design, detailing, options, tools);
+        Link(analyze, "Run Analysis", runButton, "F5");
         Link(display, "Analysis results", details);
         Command(help, "Drawing instructions", () => MessageBox.Show(this,
             "Choose a tool on the left and a level above the view.\n\n" +

@@ -73,7 +73,7 @@
      <ComboBox x:Name="DrawMode" Width="102" AutomationProperties.Name="Plan drawing tool"/>
      <TextBlock Text="Level" VerticalAlignment="Center" Margin="10,0,5,0"/>
      <ComboBox x:Name="ActiveLevel" Width="125" AutomationProperties.Name="Drawing level"/>
-     <TextBlock Text="Snap (m)" VerticalAlignment="Center" Margin="10,0,5,0"/>
+     <TextBlock x:Name="SnapText" Text="Snap (m)" VerticalAlignment="Center" Margin="10,0,5,0"/>
      <ComboBox x:Name="GridSnap" Width="76" AutomationProperties.Name="Grid snap in metres"/>
     </StackPanel>
    </DockPanel>
@@ -88,7 +88,7 @@
      <StackPanel x:Name="Rail" Margin="2,5" AutomationProperties.Name="Drawing toolbar"/>
     </ScrollViewer>
    </Border>
-   <DockPanel Grid.Column="1" Background="{DynamicResource Pane}">
+   <DockPanel x:Name="ExplorerPane" Grid.Column="1" Background="{DynamicResource Pane}">
     <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Background="{DynamicResource Chrome}" Height="31">
      <TextBlock Text="Model Explorer" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0"/>
     </Border>
@@ -127,7 +127,7 @@
      </TabItem>
     </TabControl>
    </DockPanel>
-   <GridSplitter Grid.Column="2" Width="4" HorizontalAlignment="Stretch" Background="{DynamicResource Rule}"/>
+   <GridSplitter x:Name="Splitter" Grid.Column="2" Width="4" HorizontalAlignment="Stretch" Background="{DynamicResource Rule}"/>
    <DockPanel Grid.Column="3">
     <DockPanel DockPanel.Dock="Top" Height="31" Background="{DynamicResource Chrome}">
      <TextBlock x:Name="Heading" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,12,0" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="220"/>

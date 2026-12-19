@@ -18,6 +18,12 @@ public sealed partial class PhysicalViewport : FrameworkElement
     public ViewportViewModel Camera { get; } = new();
     public ObjectId? Selected { get; private set; }
     public bool Dark { get; }
+    public Action<ObjectId>? Inspect { get; set; }
+    public StoryId? Level { get; set; }
+    public bool ShowJoints { get; set; } = true;
+    public bool ShowGrid { get; set; } = true;
+    public bool ShowDimensions { get; set; }
+    public IReadOnlyDictionary<ObjectId, double> FrameLengths { get; set; } = new Dictionary<ObjectId, double>();
     public Action<ObjectId>? PickCorner { get; set; }
     public List<ObjectId> Draft { get; } = [];
 
@@ -40,6 +46,21 @@ public sealed partial class PhysicalViewport : FrameworkElement
             view.Selected = message.Id;
             view.InvalidateVisual();
         });
+        MouseRightButtonUp += (_, e) =>
+        {
+            var point = e.GetPosition(this);
+            var stroke = new Pen(Brushes.Black, 9);
+            foreach (var hit in hits.AsEnumerable().Reverse())
+            {
+                if (hit.Shape is LineGeometry or RectangleGeometry &&
+                    (hit.Shape.StrokeContains(stroke, point) || hit.Shape.FillContains(point)))
+                {
+                    Inspect?.Invoke(hit.Id);
+                    e.Handled = true;
+                    return;
+                }
+            }
+        };
         MouseWheel += (_, e) =>
         {
             Camera.Wheel(e.Delta);
@@ -132,16 +153,25 @@ public sealed partial class PhysicalViewport : FrameworkElement
         var surface = Dark ? Resource("Night") : Brushes.White;
         dc.DrawRectangle(surface, null, new Rect(RenderSize));
         var points = Camera.Project(Model, RenderSize, out var project);
-        if (!Camera.Plan) DrawBasePlane(dc, project);
+        if (!Camera.Plan && ShowGrid) DrawBasePlane(dc, project);
         void Label(string text, Point point, Brush ink, double size = 12)
         {
             var formatted = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
                 new Typeface("Segoe UI Semibold"), size, ink, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             dc.DrawText(formatted, point);
         }
-        if (Camera.Plan && Camera.GridEnabled) DrawGrid(dc, foreground, accent);
+        if (Camera.Plan && Camera.GridEnabled && ShowGrid) DrawGrid(dc, foreground, accent);
+        var level = Camera.Plan ? Level : null;
+        var joints = level == null ? null : Model.Points.Where(p => p.Story == level).Select(p => p.Id).ToHashSet();
+        bool Visible(StructuralObject item) => level == null || item.Story == level;
+        var columns = new List<(ObjectId Id, RectangleGeometry Shape)>();
+        if (Camera.Plan)
+        {
+            pen = new Pen(Dark ? Brushes.LightSteelBlue : new SolidColorBrush(Color.FromRgb(87, 111, 172)), 5);
+        }
         foreach (var area in Model.Areas)
         {
+            if (!Visible(area) && !(area is WallObject && area.Corners.Any(joints!.Contains))) continue;
             var shape = new StreamGeometry();
             using (var geometry = shape.Open())
             {
@@ -151,17 +181,41 @@ public sealed partial class PhysicalViewport : FrameworkElement
             shape.Freeze();
             var wall = area is WallObject;
             var fill = (Selected == area.Id ? accent : Resource(wall ? "Load" : "Member")).Clone();
-            fill.Opacity = Selected == area.Id ? 0.5 : wall ? .35 : Dense ? .10 : .20;
+            if (Camera.Plan && !wall && Selected != area.Id) fill = Brushes.Gray.Clone();
+            fill.Opacity = Selected == area.Id ? 0.5 : wall ? .35 : Camera.Plan ? .18 : Dense ? .10 : .20;
             dc.DrawGeometry(fill, wall ? wallPen : shellPen, shape);
             if (Selected == area.Id) highlight = shape;
             hits.Add((area.Id, shape));
         }
         foreach (var frame in Model.Frames)
         {
-            var line = new LineGeometry(points[frame.I], points[frame.J]);
+            var a = points[frame.I];
+            var b = points[frame.J];
+            if (!Visible(frame) && !joints!.Contains(frame.I) && !joints.Contains(frame.J)) continue;
+            if (Camera.Plan && (a - b).Length < 0.001)
+            {
+                columns.Add((frame.Id, new RectangleGeometry(new Rect(a.X - 4, a.Y - 4, 8, 8))));
+                continue;
+            }
+            var line = new LineGeometry(a, b);
             dc.DrawGeometry(null, pen, line);
             if (Selected == frame.Id) highlight = line;
             hits.Add((frame.Id, line));
+            if (Camera.Plan && ShowDimensions && (b - a).Length > 60 && FrameLengths.TryGetValue(frame.Id, out var length))
+            {
+                var delta = b - a;
+                var angle = Math.Atan2(delta.Y, delta.X) * 180 / Math.PI;
+                if (angle > 90 || angle < -90) angle += 180;
+                var midpoint = a + delta * .5;
+                dc.PushTransform(new RotateTransform(angle, midpoint.X, midpoint.Y));
+                Label($"{length:0.###} m", midpoint + new Vector(-15, -19), foreground, 11);
+                dc.Pop();
+            }
+        }
+        foreach (var column in columns)
+        {
+            dc.DrawGeometry(Selected == column.Id ? accent : Resource("Load"), null, column.Shape);
+            hits.Add((column.Id, column.Shape));
         }
         if (highlight != null) dc.DrawGeometry(null, selected, highlight);
         var guide = new Pen(accent, 2) { DashStyle = DashStyles.Dash };
@@ -171,6 +225,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
         }
         foreach (var point in Model.Points)
         {
+            if (!Visible(point)) continue;
             var center = points[point.Id];
             int corner = Draft.IndexOf(point.Id);
             bool active = corner >= 0 || point.Id == Selected;
@@ -178,6 +233,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
             {
                 Label((corner + 1).ToString(CultureInfo.CurrentCulture), center + new Vector(-20, -20), accent, 15);
             }
+            if (!ShowJoints && !active && PickCorner == null) continue;
             if (Dense && !active && point.Label.StartsWith("mesh-", StringComparison.Ordinal)) continue;
             double radius = active ? 7 : Dense ? 1.1 : 4;
             var joint = new EllipseGeometry(center, radius, radius);
@@ -194,7 +250,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
                 Label(point.Label, center + new Vector(9, -17), active ? accent : foreground);
             }
         }
-        Label(Camera.Plan ? "XY   /   PLAN" : "XYZ   /   ORTHOGRAPHIC", new(18, 15), foreground);
+        Label(Camera.Plan ? $"XY   /   PLAN    {level?.Value}" : "XYZ   /   ORTHOGRAPHIC", new(18, 15), foreground);
         if (Camera.Plan && Camera.GridEnabled)
         {
             DrawCursor(dc, accent, foreground);

@@ -20,6 +20,8 @@ internal sealed class SourceInspector
         version = catalog.ProgramVersion;
     }
 
+    public SourceObject? Find(ObjectId id) => items.GetValueOrDefault(id);
+
     public bool Contains(ObjectId id) => items.ContainsKey(id);
 
     public void Render(StackPanel panel, ObjectId id)
