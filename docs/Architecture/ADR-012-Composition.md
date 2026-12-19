@@ -29,7 +29,14 @@ The abstract records are gone. PointObject, FrameObject, LinkObject and AreaObje
 
 AreaObjectConverter keeps the version 2 layout, including property order, because the checksum covers it. PhysicalV2Files reopens three files written before the change and requires identical bytes on save. Validation rejects a diaphragm on a wall and pier or spandrel labels on a floor, which version 2 cannot store.
 
-Still open in MP-P1: identity, geometry and metadata components, LineObject with a typed property reference, and the later rows of the table above marked MP-P1.
+Definitions now include diaphragms, link properties, grids, groups and section modifiers, with display colours on materials, sections and links. Points carry springs and added mass. Areas carry ten modifiers, an axis angle and the Opening role. Section and object modifiers multiply and are applied once, in Meshing. Definition commands rename a name with all its references and refuse to delete one in use.
+
+New fields are omitted when unset, so existing version 2 checksums hold. AnalysisSupport lists valid data that cannot be analysed yet: joint springs, added mass, openings, directional shell modifiers, rotated shell axes and semi-rigid diaphragms. These models can be saved. Analysis rejects them with MS1203.
+
+Two differences from the class map:
+
+- Identity stays as flat properties behind IStructuralObject. Grouping them in a record would only add a level of access.
+- FrameObject and LinkObject stay separate sealed records. A frame assignment therefore cannot attach to a link. Merging them into LineObject waits for the truss merge in MP-P8.
 
 ## Regression baseline
 

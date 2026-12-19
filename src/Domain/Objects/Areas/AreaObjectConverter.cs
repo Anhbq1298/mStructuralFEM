@@ -11,6 +11,7 @@ internal sealed class AreaObjectConverter : JsonConverter<AreaObject>
 {
     [JsonDerivedType(typeof(FloorRow), "Floor")]
     [JsonDerivedType(typeof(WallRow), "Wall")]
+    [JsonDerivedType(typeof(OpeningRow), "Opening")]
     private abstract record Row(
         [property: JsonPropertyOrder(1)] ImmutableArray<ObjectId> Corners,
         [property: JsonPropertyOrder(1)] ShellSectionId Section,
@@ -26,6 +27,16 @@ internal sealed class AreaObjectConverter : JsonConverter<AreaObject>
         public ImmutableArray<string> Groups { get; init; } = [];
         [JsonPropertyOrder(4)]
         public int SourceLine { get; init; }
+        // Modifiers are written only when the two version 2 scales cannot express them.
+        [JsonPropertyOrder(5)]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ShellModifiers? Modifiers { get; init; }
+        [JsonPropertyOrder(5)]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public double? LocalAxisDegrees { get; init; }
+        [JsonPropertyOrder(5)]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ObjectMetadata? Metadata { get; init; }
     }
 
     private sealed record FloorRow(ImmutableArray<ObjectId> Corners, ShellSectionId Section, ObjectId Id, string Label,
@@ -38,6 +49,9 @@ internal sealed class AreaObjectConverter : JsonConverter<AreaObject>
     private sealed record WallRow(ImmutableArray<ObjectId> Corners, ShellSectionId Section, ObjectId Id, string Label,
         StoryId Story, string? Pier = null, string? Spandrel = null) : Row(Corners, Section, Id, Label, Story);
 
+    private sealed record OpeningRow(ImmutableArray<ObjectId> Corners, ShellSectionId Section, ObjectId Id, string Label,
+        StoryId Story) : Row(Corners, Section, Id, Label, Story);
+
     public override AreaObject? Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
         var row = JsonSerializer.Deserialize<Row>(ref reader, options);
@@ -46,10 +60,13 @@ internal sealed class AreaObjectConverter : JsonConverter<AreaObject>
             return null;
         }
         var wall = row as WallRow;
-        return new(row.Id, row.Label, row.Story, row.Corners, row.Section, wall == null ? AreaRole.Floor : AreaRole.Wall)
+        return new(row.Id, row.Label, row.Story, row.Corners, row.Section,
+            row is OpeningRow ? AreaRole.Opening : wall == null ? AreaRole.Floor : AreaRole.Wall)
         {
-            MembraneScale = row.MembraneScale,
-            BendingScale = row.BendingScale,
+            Modifiers = row.Modifiers ?? new(row.MembraneScale, row.MembraneScale, row.MembraneScale,
+                row.BendingScale, row.BendingScale, row.BendingScale),
+            LocalAxisDegrees = row.LocalAxisDegrees,
+            Metadata = row.Metadata,
             Groups = row.Groups,
             SourceLine = row.SourceLine,
             Diaphragm = (row as FloorRow)?.Diaphragm,
@@ -60,19 +77,27 @@ internal sealed class AreaObjectConverter : JsonConverter<AreaObject>
 
     public override void Write(Utf8JsonWriter writer, AreaObject value, JsonSerializerOptions options)
     {
-        if (value.IsWall ? value.Diaphragm != null : value.Pier != null || value.Spandrel != null)
+        if (value.Role != AreaRole.Floor && value.Diaphragm != null ||
+            value.Role != AreaRole.Wall && (value.Pier != null || value.Spandrel != null))
         {
             throw new JsonException($"Version 2 cannot store the assignments on {value.Label}.");
         }
-        Row row = value.IsWall
-            ? new WallRow(value.Corners, value.Section, value.Id, value.Label, value.Story, value.Pier, value.Spandrel)
-            : new FloorRow(value.Corners, value.Section, value.Id, value.Label, value.Story) { Diaphragm = value.Diaphragm };
+        var m = value.Modifiers;
+        Row row = value.Role switch
+        {
+            AreaRole.Wall => new WallRow(value.Corners, value.Section, value.Id, value.Label, value.Story, value.Pier, value.Spandrel),
+            AreaRole.Opening => new OpeningRow(value.Corners, value.Section, value.Id, value.Label, value.Story),
+            _ => new FloorRow(value.Corners, value.Section, value.Id, value.Label, value.Story) { Diaphragm = value.Diaphragm }
+        };
         JsonSerializer.Serialize(writer, row with
         {
             MembraneScale = value.MembraneScale,
             BendingScale = value.BendingScale,
             Groups = value.Groups,
-            SourceLine = value.SourceLine
+            SourceLine = value.SourceLine,
+            Modifiers = m.IsIsotropic() && m.Mass == 1 && m.Weight == 1 ? null : m,
+            LocalAxisDegrees = value.LocalAxisDegrees,
+            Metadata = value.Metadata
         }, options);
     }
 }

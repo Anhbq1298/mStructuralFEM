@@ -10,6 +10,7 @@ public static class Meshing
     public static Building Build(PhysicalModel model, CancellationToken token = default)
     {
         model.Validate(token).ThrowIfInvalid();
+        AnalysisSupport.Check(model).ThrowIfInvalid();
         var imported = model.Imported;
         if (imported != null && imported.Binding != SnapshotEncoding.Binding(model))
         {
@@ -30,7 +31,11 @@ public static class Meshing
         var mass = new double[nodes.Length];
         var loads = new double[nodes.Length];
         var owners = new Dictionary<ObjectId, List<int>>();
-        bool resolve = plan.Transferred.Count > 0 || gravity != 1 || materials.Values.Any(m => m.MassDensity != m.WeightDensity / SiUnits.StandardGravity);
+        bool factored = model.Frames.Any(f => (f.MassModifier ?? 1) != 1 || (f.WeightModifier ?? 1) != 1) ||
+            model.Areas.Any(a => a.Modifiers.Mass != 1 || a.Modifiers.Weight != 1) ||
+            definitions.FrameSections.Any(s => s.Modifiers is { } m && (m.Mass != 1 || m.Weight != 1)) ||
+            definitions.ShellSections.Any(s => s.Modifiers is { } m && (m.Mass != 1 || m.Weight != 1));
+        bool resolve = factored || plan.Transferred.Count > 0 || gravity != 1 || materials.Values.Any(m => m.MassDensity != m.WeightDensity / SiUnits.StandardGravity);
 
         int Node(ObjectId id) => indices.TryGetValue(id, out int index) ? index :
             throw new InvalidDataException($"MS1202 Unknown mesh point {id}.");
@@ -44,6 +49,9 @@ public static class Meshing
             }
             cells.Add(index);
         }
+
+        static Material Scale(Material material, double mass, double weight) => mass == 1 && weight == 1 ? material :
+            material with { MassDensity = material.MassDensity * mass, WeightDensity = material.WeightDensity * weight };
 
         void Lump(Material material, double volume, params ReadOnlySpan<int> corners)
         {
@@ -76,6 +84,8 @@ public static class Meshing
                 loads[i] -= endLoad;
                 loads[j] -= endLoad;
             }
+            material = Scale(material, (owner.MassModifier ?? 1) * (section.Modifiers?.Mass ?? 1),
+                (owner.WeightModifier ?? 1) * (section.Modifiers?.Weight ?? 1));
             Lump(material, rectangle.Width * rectangle.Depth * (nodes[j].Position - nodes[i].Position).Length(), i, j);
         }
 
@@ -88,14 +98,15 @@ public static class Meshing
             var section = shells[owner.Section];
             var material = materials[section.Material];
             var elastic = new Elastic(material.E, material.Nu, material.WeightDensity);
-            var assignments = owner.Assignments;
-            double bending = section.Modeling is ShellModelingType.ShellThin or ShellModelingType.ShellThick ? assignments.BendingScale : 0;
+            var modifiers = owner.Modifiers.Combine(section.Modifiers);
+            double bending = section.Modeling is ShellModelingType.ShellThin or ShellModelingType.ShellThick ? modifiers.M11 : 0;
             Link(owner.Id, panels.Count);
-            panels.Add(new(label, i, j, k, elastic, section.Thickness, assignments.MembraneScale, bending, section.Id.Value)
+            panels.Add(new(label, i, j, k, elastic, section.Thickness, modifiers.F11, bending, section.Id.Value)
             {
                 Thick = section.Modeling == ShellModelingType.ShellThick
             });
             var normal = (nodes[j].Position - nodes[i].Position).Cross(nodes[k].Position - nodes[i].Position);
+            material = Scale(material, modifiers.Mass, modifiers.Weight);
             if (plan.Transferred.Contains(owner.Id))
             {
                 material = material with { WeightDensity = 0 };
@@ -176,6 +187,19 @@ public static class Meshing
     // Match area with a square reference. Scale each independent energy term to its supplied property.
     private static (double Width, double Depth, FrameFactors? Factors) Equivalent(FrameSection section, FrameFactors? factors)
     {
+        if (section.Modifiers is { } m)
+        {
+            var assigned = factors ?? new FrameFactors();
+            factors = assigned with
+            {
+                Axial = assigned.Axial * m.Area,
+                ShearY = assigned.ShearY * m.As2,
+                ShearZ = assigned.ShearZ * m.As3,
+                Torsion = assigned.Torsion * m.J,
+                Iy = assigned.Iy * m.I22,
+                Iz = assigned.Iz * m.I33
+            };
+        }
         if (section is RectangleSection rectangle)
         {
             return (rectangle.Width, rectangle.Depth, factors);

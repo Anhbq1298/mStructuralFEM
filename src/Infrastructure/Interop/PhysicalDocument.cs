@@ -37,7 +37,8 @@ public static partial class NativeBuilding
 
     private static void ValidateDocument(PhysicalModel model, CancellationToken token)
     {
-        if (model.Imported == null && model.Points.IsDefaultOrEmpty)
+        if (model.Imported == null && (model.Points.IsDefaultOrEmpty ||
+            model.Validate(token).IsValid && !AnalysisSupport.Check(model).IsValid))
         {
             model.Validate(token).ThrowIfInvalid();
             return;

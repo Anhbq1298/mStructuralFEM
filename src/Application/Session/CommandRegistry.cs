@@ -29,6 +29,27 @@ public sealed class CommandRegistry
         Register<AssignShellSection>();
         Register<AssignAreaBehavior>();
         Register<AssignShellModifiers>();
+        Register<DefineMaterial>();
+        Register<DefineFrameSection>();
+        Register<DefineShellSection>();
+        Register<DefineLinkProperty>();
+        Register<DefineDiaphragm>();
+        Register<DefineGridSystem>();
+        Register<DefineGroup>();
+        Register<AssignPointSprings>();
+        Register<AssignPointMass>();
+        Register<AssignPointRestraints>();
+        Register<AssignPointDiaphragm>();
+        Register<AssignFrameMassWeight>();
+        Register<AssignAreaModifiers>();
+        Register<AssignAreaLabels>();
+        Register<AssignAreaDiaphragm>();
+        Register<AssignAreaAxes>();
+        Register<DefineStories>();
+        Register<DeleteDefinition>();
+        Register<RenameDefinition>();
+        Register<DrawOpening>();
+        Register<AssignGroups>();
     }
 
     public void Register<T>() where T : IModelCommand => commands.Add(typeof(T).Name, typeof(T));

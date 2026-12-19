@@ -104,6 +104,7 @@ public static class PhysicalValidation
         {
             bag.Error("MS1203", document, "Require an assigned nonnegative gravity pattern and lateral element mass.");
         }
+        DefinitionRules.Validate(model, bag, token);
         var ids = new HashSet<ObjectId>();
         var names = new HashSet<(StoryId, string)>();
         var points = new Dictionary<ObjectId, PointObject>();
@@ -134,6 +135,11 @@ public static class PhysicalValidation
                     {
                         bag.Error("MS1202", at, "Invalid position or restraint.");
                     }
+                    if (point.Springs is { } springs && springs.Components().Any(k => !Density(k)) ||
+                        point.Mass is { } added && added.Components().Any(m => !Density(m)))
+                    {
+                        bag.Error("MS1202", at, "Joint springs and mass must be finite and nonnegative.");
+                    }
                     break;
                 case LinkObject link:
                     if (link.I == link.J || !points.ContainsKey(link.I) || !points.ContainsKey(link.J) ||
@@ -162,6 +168,10 @@ public static class PhysicalValidation
                             bag.Error(error[..6], at, error[7..]);
                         }
                     }
+                    if (!Density(frame.MassModifier ?? 1) || !Density(frame.WeightModifier ?? 1))
+                    {
+                        bag.Error("MS1202", at, "Mass and weight modifiers must be finite and nonnegative.");
+                    }
                     if (frame.Factors is { } f && (!double.IsFinite(f.Angle) || !Positive(f.Axial) ||
                         !Positive(f.Torsion) || !Positive(f.Iy) || !Positive(f.Iz) || !Positive(f.ShearY) || !Positive(f.ShearZ)))
                     {
@@ -169,9 +179,21 @@ public static class PhysicalValidation
                     }
                     break;
                 case AreaObject area:
+                    if (area.Role == AreaRole.Opening)
+                    {
+                        if (area.Section != default || area.Modifiers != ShellModifiers.One || area.LocalAxisDegrees != null ||
+                            area.Diaphragm != null || area.Pier != null || area.Spandrel != null || area.Corners.IsDefault ||
+                            area.Corners.Length < 3 || area.Corners.Distinct().Count() != area.Corners.Length ||
+                            area.Corners.Any(id => !points.ContainsKey(id)) ||
+                            !ConvexPlanar(area, points, false) && !ConvexPlanar(area, points, true))
+                        {
+                            bag.Error("MS1202", at, "An opening needs a convex horizontal or vertical outline and no assignments.");
+                        }
+                        break;
+                    }
                     if (!shells.TryGetValue(area.Section, out var section) ||
-                        !Enum.IsDefined(area.Role) || area.IsWall != (section is WallSection) || !Positive(area.MembraneScale) ||
-                        !Positive(area.BendingScale) || area.Corners.IsDefaultOrEmpty || area.Corners.Length < 3 ||
+                        !Enum.IsDefined(area.Role) || area.IsWall != (section is WallSection) || !ValidModifiers(area.Modifiers) ||
+                        area.LocalAxisDegrees is { } degrees && !double.IsFinite(degrees) || area.Corners.IsDefaultOrEmpty || area.Corners.Length < 3 ||
                         area.Corners.Distinct().Count() != area.Corners.Length || area.Corners.Any(id => !points.ContainsKey(id)))
                     {
                         bag.Error("MS1202", at, "Invalid area corners, modifiers or section family.");
@@ -181,7 +203,7 @@ public static class PhysicalValidation
                     {
                         bag.Error("MS1202", at, "Assign diaphragms to floors, and pier or spandrel labels to walls.");
                     }
-                    if (model.Imported == null && (area.Corners.Length > 4 || !ConvexPlanar(area, points)))
+                    if (model.Imported == null && (area.Corners.Length > 4 || !ConvexPlanar(area, points, area.IsWall)))
                     {
                         bag.Error("MS1202", at, "Require a convex planar triangle or quad, horizontal for a floor or vertical for a wall.");
                     }
@@ -203,7 +225,12 @@ public static class PhysicalValidation
         return bag.Result();
     }
 
-    private static bool ConvexPlanar(AreaObject area, Dictionary<ObjectId, PointObject> points)
+    // Stiffness factors stay positive. Mass and weight can be zero.
+    internal static bool ValidModifiers(ShellModifiers? m) => m != null &&
+        m.Components().Take(8).All(v => double.IsFinite(v) && v > 0) &&
+        double.IsFinite(m.Mass) && m.Mass >= 0 && double.IsFinite(m.Weight) && m.Weight >= 0;
+
+    private static bool ConvexPlanar(AreaObject area, Dictionary<ObjectId, PointObject> points, bool vertical)
     {
         var corners = area.Corners.Select(id => points[id].Position).ToArray();
         var normal = (corners[1] - corners[0]).Cross(corners[2] - corners[0]);
@@ -212,7 +239,7 @@ public static class PhysicalValidation
             return false;
         }
         var unit = normal.Unit();
-        if (area.IsWall ? Math.Abs(unit.Z) > Conventions.PanelOrientationTolerance
+        if (vertical ? Math.Abs(unit.Z) > Conventions.PanelOrientationTolerance
             : double.Hypot(unit.X, unit.Y) > Conventions.PanelOrientationTolerance)
         {
             return false;

@@ -14,4 +14,7 @@ public sealed record LinkObject([property: JsonPropertyOrder(2)] ObjectId Id, [p
     public ImmutableArray<string> Groups { get; init; } = [];
     [JsonPropertyOrder(2)]
     public int SourceLine { get; init; }
+    [JsonPropertyOrder(2)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ObjectMetadata? Metadata { get; init; }
 }

@@ -12,10 +12,17 @@ public sealed record PointObject([property: JsonPropertyOrder(2)] ObjectId Id, [
     public ImmutableArray<string> Groups { get; init; } = [];
     [JsonPropertyOrder(2)]
     public int SourceLine { get; init; }
+    [JsonPropertyOrder(2)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ObjectMetadata? Metadata { get; init; }
 
     [JsonIgnore]
-    public PointAssignments Assignments => new(Restraints, Diaphragm);
+    public PointAssignments Assignments => new(Restraints, Diaphragm, Springs, Mass);
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Diaphragm { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PointSprings? Springs { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PointMass? Mass { get; init; }
 }

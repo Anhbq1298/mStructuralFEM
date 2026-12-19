@@ -27,7 +27,7 @@ public static class FloorRules
             token.ThrowIfCancellationRequested();
             Assign(point.Id, point.Assignments.Diaphragm);
         }
-        var floors = model.Areas.Where(a => a is { IsWall: false }).ToArray();
+        var floors = model.Areas.Where(a => a is { Role: AreaRole.Floor }).ToArray();
         var gravity = model.Definitions.LoadPatterns.FirstOrDefault(p => p?.Id == model.GravityPattern)?.SelfWeightMultiplier ?? 0;
         var edges = new Lazy<ILookup<(ObjectId, ObjectId), FrameObject>>(() => model.Frames.ToLookup(f => (f.I, f.J)));
         foreach (var floor in floors)
@@ -38,7 +38,7 @@ public static class FloorRules
             var section = model.Definitions.ShellSections.FirstOrDefault(s => s?.Id == floor.Section);
             if (section?.Modeling != ShellModelingType.Membrane || model.Imported?.Input != null) continue;
             double pressure = (model.Definitions.Materials.FirstOrDefault(m => m?.Id == section.Material)?.WeightDensity ?? 0)
-                * section.Thickness * gravity;
+                * section.Thickness * gravity * floor.Modifiers.Weight * (section.Modifiers?.Weight ?? 1);
             if (pressure == 0) continue;
             var ids = floor.Corners;
             var spans = ids.Select((id, i) => points[ids[(i + 1) % ids.Length]].Position - points[id].Position).ToArray();

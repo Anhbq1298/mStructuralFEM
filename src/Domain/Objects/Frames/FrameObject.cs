@@ -14,9 +14,16 @@ public sealed record FrameObject([property: JsonPropertyOrder(2)] ObjectId Id, [
     public ImmutableArray<string> Groups { get; init; } = [];
     [JsonPropertyOrder(2)]
     public int SourceLine { get; init; }
+    [JsonPropertyOrder(2)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ObjectMetadata? Metadata { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FrameAssignments? Assignments { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? MassModifier { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? WeightModifier { get; init; }
 
     public double Length(IReadOnlyDictionary<ObjectId, PointObject> points) =>
         (points[J].Position - points[I].Position).Length();

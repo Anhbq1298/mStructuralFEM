@@ -192,6 +192,9 @@ internal sealed class PropertiesViewModel
                     ];
                 };
                 break;
+            case AreaObject { Role: AreaRole.Opening }:
+                form.build = () => throw new InvalidOperationException("An opening has no editable properties.");
+                break;
             case AreaObject area:
                 form.ShellSection(model, area.IsWall, area.Section);
                 form.Choose("Modeling", "Behavior", new[] { "Use section", "Membrane", "ShellThin", "ShellThick" }
@@ -206,12 +209,15 @@ internal sealed class PropertiesViewModel
                 {
                     string behavior = form.Get<string>("Modeling");
                     var group = !area.IsWall ? form.Get<string>("Diaphragm").Trim() : "";
-                    return [
-                        new AssignAreaBehavior(area.Id, form.Get<ShellSectionId>("Section"),
+                    var assign = new AssignAreaBehavior(area.Id, form.Get<ShellSectionId>("Section"),
                             behavior == "Use section" ? null : Enum.Parse<ShellModelingType>(behavior),
-                            group.Length == 0 ? null : group),
-                        new AssignShellModifiers(area.Id, form.Get<double>("Membrane"), form.Get<double>("Bending"))
-                    ];
+                            group.Length == 0 ? null : group);
+                    double membrane = form.Get<double>("Membrane");
+                    double bending = form.Get<double>("Bending");
+                    // Unchanged scales must not overwrite directional modifiers set elsewhere.
+                    return membrane == area.MembraneScale && bending == area.BendingScale
+                        ? [assign]
+                        : [assign, new AssignShellModifiers(area.Id, membrane, bending)];
                 };
                 break;
         }

@@ -11,4 +11,5 @@ public interface IStructuralObject
     StoryId Story { get; }
     ImmutableArray<string> Groups { get; }
     int SourceLine { get; }
+    ObjectMetadata? Metadata { get; }
 }
