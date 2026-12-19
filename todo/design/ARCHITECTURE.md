@@ -89,7 +89,7 @@ Project references today (from the `.csproj` files) are already one-directional.
 ## 5. Process boundary (D3)
 
 - mStructuralFEM runs as its own process. Desktop loads the core in process, as today.
-- Other hosts (Grasshopper/MGT, scripts, ETABS-side tools) talk to it over files (`.mstructural`, E2K) or a local JSON channel: a named pipe server inside the app or the CLI, and the MCP host (P2). Both expose the same command and query registries, so the same edit through UI, API, MCP or pipe gives the same snapshot (Phase 8 gate).
+- Other hosts (Grasshopper/MGT, scripts, ETABS-side tools) talk to it over files (`.mstructural`, E2K) or a local JSON channel: a named pipe server inside the app or the CLI, and the MCP host (P2). Both expose the same command and query registries, so the same edit through UI, API, MCP or pipe gives the same snapshot (P2 gate).
 - Messages are versioned DTOs: `{ "v": 1, "command": "DrawFrame", "args": {…} }` and query equivalents; units are SI in messages.
 - Access: the pipe is local only, created with an ACL that grants the current Windows user only, and refuses remote clients. A client must complete a handshake with a per-session token that the app writes to a file readable only by that user. The app shows when a client is connected, and a setting turns the pipe off (default off until the user enables it). Edits through the pipe go through the same commands, validation, lock and undo as the UI.
 - Proposed new project `mStructural.Client` (targets `netstandard2.0` so Rhino 7 and 8 can load it): DTOs and a pipe client only. Needs an ADR because it is a new project.
