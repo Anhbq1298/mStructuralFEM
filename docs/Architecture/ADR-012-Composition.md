@@ -46,6 +46,12 @@ PhysicalSchema writes version 2 unless the model uses a field that version 2 lac
 
 FloorRules used to reject a name used on more than one level. It now treats each level as a separate rigid body, which is the ETABS convention. Models that were valid before give the same results.
 
+## Loads and cases
+
+PhysicalModel.Loads holds one typed list per load kind. Geometry commands move loads with their objects, so dividing, joining, reversing, splitting, merging and copying keep the total force and moment. Extending or trimming a frame keeps relative load positions, so its resultant changes.
+
+Case options are one record per case kind. NonlinearStaticOptions asks for every step control because the ETABS defaults are not confirmed. The domain records do not replace CaseRegistry yet. That happens with the solver split in MP-P8.
+
 ## E2K exchange
 
 E2kExporter writes the physical model and E2kImporter reads it back with a report. BuildingText stays as the strict reader for the regression models. The exporter writes only keywords the repository's readers already know, and these come from synthetic samples. No exported file has been opened in ETABS 22, so checks R7 and R8 of the export design are open.

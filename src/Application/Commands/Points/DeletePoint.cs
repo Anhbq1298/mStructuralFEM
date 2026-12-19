@@ -13,6 +13,6 @@ public sealed record DeletePoint(ObjectId Point) : ModelCommand
         {
             throw new InvalidDataException("Remove connected frames and areas before deleting this point.");
         }
-        return d with { Points = d.Points.Remove(Find(d.Points)) };
+        return LoadCarry.Drop(d with { Points = d.Points.Remove(Find(d.Points)) }, Target);
     }
 }

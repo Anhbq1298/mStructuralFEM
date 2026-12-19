@@ -259,28 +259,26 @@ public static class E2kImporter
         var gravity = patterns.FirstOrDefault(p => p.SelfWeightMultiplier > 0)
             ?? throw new InvalidDataException("MS1802 Expected a load pattern with a self-weight multiplier.");
         string[] known = ["PROGRAM", "UNITS", "STORY", "DIAPHRAGM", "MATERIAL", "FRAMESECTION", "SHELLPROP", "POINT", "LINE", "AREA",
-            "POINTASSIGN", "LINEASSIGN", "AREAASSIGN", "LOADPATTERN", "MASSSOURCE"];
+            "POINTASSIGN", "LINEASSIGN", "AREAASSIGN", "LOADPATTERN", "MASSSOURCE", "MASSSOURCELOAD",
+            "SHELLUNIFORMLOADSET", "LINELOAD", "AREALOAD", "LOADCASE", "COMBO"];
         foreach (var group in tables.Where(g => !known.Contains(g.Key)).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             items.Add(new($"{group.Count()} record(s)", group.Key, ExchangeOutcome.NotTransferred, "Record type is not read yet."));
         }
         var mass = tables["MASSSOURCE"].FirstOrDefault();
-        if (mass != null && EtabsCatalog.Field(mass, "INCLUDELOADS", 1)?.ToUpperInvariant() == "YES")
-        {
-            items.Add(new(mass.Fields[0], "Mass source", ExchangeOutcome.NotTransferred, "Mass from loads is not read. Element mass used."));
-        }
         var model = new PhysicalModel(DocVersion.New(), new([.. materials], [.. frameSections.Values], [.. shellSections.Values],
             [.. stories], [.. patterns], new(mass?.Fields[0] ?? "Element mass"))
         {
             Diaphragms = diaphragms.IsEmpty ? default : diaphragms
         }, gravity.Id, [.. points.Values], [.. frames], [.. areas]);
-        model.Validate(token).ThrowIfInvalid();
         var counts = new Dictionary<string, int>
         {
             ["Stories"] = stories.Count, ["Diaphragms"] = diaphragms.Length, ["Materials"] = materials.Count,
             ["Frame sections"] = frameSections.Count, ["Shell sections"] = shellSections.Count, ["Points"] = points.Count,
             ["Frames"] = frames.Count, ["Areas"] = areas.Count, ["Load patterns"] = patterns.Count
         };
+        model = E2kLoadReader.Read(model, tables, units, items, counts);
+        model.Validate(token).ThrowIfInvalid();
         return new(model, new(counts.ToImmutableSortedDictionary(StringComparer.Ordinal), items.ToImmutable()));
     }
 }

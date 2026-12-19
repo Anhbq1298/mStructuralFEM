@@ -23,6 +23,7 @@ internal static class AreaSplitter
             SourceLine = 0,
             Metadata = null
         }).ToArray();
+        LoadCarry.Spread(edit, area.Id, [.. parts.Select(p => p.Id)]);
         int index = edit.Model.Areas.IndexOf(area);
         edit.Model = edit.Model with { Areas = edit.Model.Areas.RemoveAt(index).InsertRange(index, parts) };
     }

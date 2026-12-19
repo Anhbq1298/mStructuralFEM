@@ -19,11 +19,19 @@ internal sealed class GeometryEdit
     {
         Model = model;
         this.seed = seed;
-        ids = model.Objects().Select(o => o.Id).ToHashSet();
+        ids = model.Objects().Select(o => o.Id).Concat((model.Loads?.ObjectLoads() ?? []).Select(l => l.Id))
+            .Concat((model.Loads?.Diaphragm ?? []).Select(l => l.Id)).ToHashSet();
         labels = model.Objects().Select(o => (o.Story, o.Label)).ToHashSet();
     }
 
     public PhysicalModel Model { get; set; }
+
+    /// <summary>The loads of the working copy. An empty set is stored as none.</summary>
+    public LoadAssignments Loads
+    {
+        get => Model.Loads ?? new();
+        set => Model = Model with { Loads = value.IsEmpty ? null : value };
+    }
 
     public PointObject Point(ObjectId id) => Model.Points.FirstOrDefault(p => p.Id == id)
         ?? throw new InvalidDataException("Missing point.");
@@ -72,12 +80,16 @@ internal sealed class GeometryEdit
     public void DropUnused(params IEnumerable<ObjectId> candidates)
     {
         var used = Model.Frames.SelectMany(f => new[] { f.I, f.J }).Concat(Model.Areas.SelectMany(a => a.Corners)).ToHashSet();
-        var drop = candidates.Where(id => !used.Contains(id) && Plain(Point(id))).ToHashSet();
+        var drop = candidates.Where(id => !used.Contains(id) && Plain(id)).ToHashSet();
         Model = Model with { Points = Model.Points.RemoveAll(p => drop.Contains(p.Id)) };
     }
 
-    public static bool Plain(PointObject p) =>
-        p.Restraints == Restraint.Free && p.Springs == null && p.Mass == null && p.Groups.IsDefaultOrEmpty;
+    public bool Plain(ObjectId id)
+    {
+        var p = Point(id);
+        return p.Restraints == Restraint.Free && p.Springs == null && p.Mass == null && p.Groups.IsDefaultOrEmpty &&
+            !Loads.ObjectLoads().Any(l => l.Target == id);
+    }
 
     public void RejectCoincident(params IEnumerable<ObjectId> moved)
     {

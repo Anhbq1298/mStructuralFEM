@@ -48,7 +48,8 @@ public sealed record RenameDefinition(DefinitionKind Kind, string From, string T
             DefinitionKind.Diaphragm => d with {
                 Definitions = s with { Diaphragms = Edit(s.Diaphragms, x => x.Name, x => x with { Name = To }) },
                 Points = [.. d.Points.Select(x => x with { Diaphragm = SwapOptional(x.Diaphragm) })],
-                Areas = [.. d.Areas.Select(x => x with { Diaphragm = SwapOptional(x.Diaphragm) })] },
+                Areas = [.. d.Areas.Select(x => x with { Diaphragm = SwapOptional(x.Diaphragm) })],
+                Loads = d.Loads == null ? null : d.Loads with { Diaphragm = [.. d.Loads.Diaphragm.Select(x => x with { Diaphragm = Swap(x.Diaphragm) })] } },
             DefinitionKind.GridSystem => d with { Definitions = s with {
                 Grids = Edit(s.Grids, x => x.Name, x => x with { Name = To }) } },
             DefinitionKind.Group => d with {
@@ -63,10 +64,33 @@ public sealed record RenameDefinition(DefinitionKind Kind, string From, string T
                 Points = [.. d.Points.Select(x => x with { Story = new(Swap(x.Story.Value)) })],
                 Frames = [.. d.Frames.Select(x => x with { Story = new(Swap(x.Story.Value)) })],
                 Areas = [.. d.Areas.Select(x => x with { Story = new(Swap(x.Story.Value)) })],
-                Links = d.Links.IsDefault ? d.Links : [.. d.Links.Select(x => x with { Story = new(Swap(x.Story.Value)) })] },
-            DefinitionKind.LoadPattern => d with {
-                Definitions = s with { LoadPatterns = Edit(s.LoadPatterns, x => x.Id.Value, x => x with { Id = new(To) }) },
-                GravityPattern = new(Swap(d.GravityPattern.Value)) },
+                Links = d.Links.IsDefault ? d.Links : [.. d.Links.Select(x => x with { Story = new(Swap(x.Story.Value)) })],
+                Loads = d.Loads == null ? null : d.Loads with { Diaphragm = [.. d.Loads.Diaphragm.Select(x => x with { Story = new(Swap(x.Story.Value)) })] } },
+            DefinitionKind.LoadPattern => PatternRename.Apply(d with { Definitions = s with {
+                LoadPatterns = Edit(s.LoadPatterns, x => x.Id.Value, x => x with { Id = new(To) }) } }, new(From), new(To)),
+            DefinitionKind.UniformLoadSet => d with {
+                Definitions = s with { LoadSets = Edit(s.LoadSets, x => x.Name, x => x with { Name = To }) },
+                Loads = d.Loads == null ? null : d.Loads with { AreaLoadSets = [.. d.Loads.AreaLoadSets.Select(x => x with { LoadSet = Swap(x.LoadSet) })] } },
+            DefinitionKind.SpectrumFunction => d with { Definitions = s with {
+                Spectra = Edit(s.Spectra, x => x.Name, x => x with { Name = To }),
+                Cases = s.Cases.IsDefault ? s.Cases : [.. s.Cases.Select(c => c.Options is ResponseSpectrumOptions r
+                    ? c with { Options = r with { Spectra = [.. r.Spectra.Select(x => x with { Function = Swap(x.Function) })] } } : c)] } },
+            DefinitionKind.LoadCase => d with { Definitions = s with {
+                Cases = s.Cases.IsDefault ? s.Cases : [.. Edit(s.Cases, x => x.Name, x => x with { Name = To }).Select(c => c with
+                {
+                    Stiffness = c.Stiffness with { Case = SwapOptional(c.Stiffness.Case) },
+                    Options = c.Options switch
+                    {
+                        ResponseSpectrumOptions r => r with { ModalCase = Swap(r.ModalCase) },
+                        NonlinearStaticOptions n => n with { ContinueFrom = SwapOptional(n.ContinueFrom) },
+                        _ => c.Options
+                    }
+                })],
+                Combinations = s.Combinations.IsDefault ? s.Combinations : [.. s.Combinations.Select(c => c with {
+                    Terms = [.. c.Terms.Select(t => t.Nested ? t : t with { Name = Swap(t.Name) })] })] } },
+            DefinitionKind.Combination => d with { Definitions = s with {
+                Combinations = s.Combinations.IsDefault ? s.Combinations : [.. Edit(s.Combinations, x => x.Name, x => x with { Name = To }).Select(c => c with {
+                    Terms = [.. c.Terms.Select(t => t.Nested ? t with { Name = Swap(t.Name) } : t)] })] } },
             _ => throw new InvalidDataException("Unknown definition kind.")
         };
         return found ? next : throw new InvalidDataException($"Unknown {Kind} {From}.");

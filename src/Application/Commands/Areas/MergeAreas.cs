@@ -18,6 +18,7 @@ public sealed record MergeAreas(ObjectId Member, ObjectId Other) : GeometryComma
         static object Common(AreaObject x) =>
             (x.Story, x.Section, x.Role, x.Modifiers, x.LocalAxisDegrees, x.Diaphragm, x.Pier, x.Spandrel);
         if (!Common(a).Equals(Common(b))) throw new InvalidDataException("The areas have different assignments or stories.");
+        LoadCarry.MergeEqual(edit, a.Id, b.Id);
         int n = a.Corners.Length;
         int m = b.Corners.Length;
         int edge = Enumerable.Range(0, n).Where(i => Follows(b.Corners, a.Corners[(i + 1) % n], a.Corners[i])).DefaultIfEmpty(-1).First();

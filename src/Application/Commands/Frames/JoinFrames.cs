@@ -58,7 +58,7 @@ public sealed record JoinFrames(ImmutableArray<ObjectId> Members) : GeometryComm
         var gone = Members.ToHashSet();
         var others = edit.Model.Frames.Where(f => !gone.Contains(f.Id)).SelectMany(f => new[] { f.I, f.J })
             .Concat(edit.Model.Areas.SelectMany(a => a.Corners)).ToHashSet();
-        if (inner.FirstOrDefault(id => others.Contains(id) || !GeometryEdit.Plain(edit.Point(id))) is { } busy && busy != default)
+        if (inner.FirstOrDefault(id => others.Contains(id) || !edit.Plain(id)) is { } busy && busy != default)
         {
             throw new InvalidDataException($"Joint {edit.Point(busy).Label} carries other objects or assignments.");
         }
@@ -67,6 +67,7 @@ public sealed record JoinFrames(ImmutableArray<ObjectId> Members) : GeometryComm
         {
             joined = joined with { Label = edit.NextLabel("M", joined.Story) };
         }
+        LoadCarry.Join(edit, joined.Id, [.. chain.Select(f => (f.Id, (edit.Point(f.J).Position - edit.Point(f.I).Position).Length()))]);
         edit.Model = edit.Model with
         {
             Frames = [.. edit.Model.Frames.Where(f => f.Id == lead.Id || !gone.Contains(f.Id)).Select(f => f.Id == lead.Id ? joined : f)]

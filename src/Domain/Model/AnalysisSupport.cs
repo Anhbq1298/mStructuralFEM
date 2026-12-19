@@ -15,6 +15,18 @@ public static class AnalysisSupport
             if (point.Springs != null) Reject(point, "Joint springs are not analysed yet.");
             if (point.Mass != null) Reject(point, "Added joint mass is not analysed yet.");
         }
+        if (model.Loads is { IsEmpty: false })
+        {
+            bag.Error("MS1203", new("Document", "Loads"), "Assigned loads are not analysed yet. Only self-weight is.");
+        }
+        if (model.Definitions.MassSource is { Loads.IsDefaultOrEmpty: false } source)
+        {
+            bag.Error("MS1203", new("MassSource", source.Name), "Mass from loads is not analysed yet.");
+        }
+        foreach (var section in model.Definitions.ShellSections.Where(s => s.Distribution != null && s.Modeling == ShellModelingType.Membrane))
+        {
+            bag.Error("MS1203", new("ShellSection", section.Id.Value), "A chosen gravity distribution is not analysed yet.");
+        }
         var shells = model.Definitions.ShellSections.ToDictionary(s => s.Id);
         foreach (var area in model.Areas)
         {

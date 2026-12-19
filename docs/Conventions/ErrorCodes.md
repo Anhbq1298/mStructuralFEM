@@ -30,6 +30,7 @@ Each Diagnostic contains a stable code, severity, ObjectRef and message. Use the
 | MS1202 | Error | Check points, frame endpoints, modifiers, area topology, orientation and compatible section family. |
 | MS1203 | Error | Unsupported analysis behavior, result screening, mass option or down-conversion. |
 | MS1204 | Error | Review migration conflicts, choose a fresh destination or regenerate imported mesh preparation. |
+| MS1206 | Error | Correct the load, load set, case, combination, spectrum or mass source definition. |
 | MS1300 | Error | Unknown command, locked preparation, referenced point, duplicate geometry or missing edit target. Check the selection and object links. |
 | MS1301 | Error | Document changed while validating the proposed edit. Review the current version and submit again. |
 | MS1501 | Error | Release set allows internal rigid motion. Review the two ends together. |

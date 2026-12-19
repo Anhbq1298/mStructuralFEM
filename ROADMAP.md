@@ -36,7 +36,8 @@ The refactor follows [todo/MASTER_PROMPT.md](todo/MASTER_PROMPT.md). These phase
 | MP-P2 Files and I/O | Partial. Version 3 files, E2K export and reported import done. Pass-through, grids, loads, API, MCP and pipe hosts open. No file has been opened in ETABS 22 |
 | MP-P3 Geometry editing | Partial. Commands, checks and filters done. Forms, viewport window selection and areas over four corners open |
 | MP-P4 Modelling helpers | Partial. Replicate, extrude, grid drawing, template, stack and similar-story queries done. Forms, snaps and the ETABS comparison open |
-| MP-P5 to MP-P12 | Planned |
+| MP-P5 Loads, cases and combinations | Partial. Data, validation, commands, files and confirmed text records done. Forms and the ETABS check open. Nothing here is analysed yet |
+| MP-P6 to MP-P12 | Planned |
 
 # Native milestones
 

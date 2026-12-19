@@ -64,6 +64,7 @@ public abstract record ReplicateCommand(ImmutableArray<ObjectId> Members, bool W
                         var made = edit.Point(joint);
                         var kept = copy.Orient(p) with { Id = joint, Label = made.Label, Story = made.Story, Position = made.Position, SourceLine = 0, Metadata = null };
                         edit.Model = edit.Model with { Points = edit.Model.Points.Replace(made, kept) };
+                        LoadCarry.Copy(edit, p.Id, joint, copy, false);
                     }
                     added++;
                 }
@@ -89,6 +90,7 @@ public abstract record ReplicateCommand(ImmutableArray<ObjectId> Members, bool W
                     }
                     made = copy.Orient(made, points[f.J].Position - points[f.I].Position);
                     edit.Model = edit.Model with { Frames = edit.Model.Frames.Add(made) };
+                    if (WithAssignments) LoadCarry.Copy(edit, f.Id, made.Id, copy, false);
                     added++;
                 }
                 else if (item is AreaObject a)
@@ -112,6 +114,7 @@ public abstract record ReplicateCommand(ImmutableArray<ObjectId> Members, bool W
                         made = made with { Modifiers = ShellModifiers.One, LocalAxisDegrees = null, Diaphragm = null, Pier = null, Spandrel = null, Groups = [] };
                     }
                     edit.Model = edit.Model with { Areas = edit.Model.Areas.Add(copy.Orient(made)) };
+                    if (WithAssignments) LoadCarry.Copy(edit, a.Id, made.Id, copy, !a.IsWall);
                     added++;
                 }
             }

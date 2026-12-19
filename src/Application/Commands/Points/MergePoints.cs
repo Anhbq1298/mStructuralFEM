@@ -38,7 +38,8 @@ public sealed record MergePoints(ObjectId Keep, double Tolerance) : GeometryComm
         {
             throw new InvalidDataException($"Frames {string.Join(" and ", pair.Select(f => f.Label))} would overlap. Delete one first.");
         }
-        edit.Model = model with
+        LoadCarry.Retarget(edit, drop, Keep);
+        edit.Model = edit.Model with
         {
             Points = model.Points.RemoveAll(p => drop.Contains(p.Id)),
             Frames = frames,

@@ -105,6 +105,7 @@ public static class E2kExporter
             return name;
         }
 
+        var placed = new Dictionary<ObjectId, (string Label, string Story)>();
         var topology = new Dictionary<string, string>(StringComparer.Ordinal);
         var assigned = new HashSet<(string, StoryId)>();
         // A label names one plan shape. The same label with another shape gets a new one.
@@ -163,6 +164,7 @@ public static class E2kExporter
             if (f.MassModifier is { } mass) row.AddRange(["PROPMODM", N(mass)]);
             if (f.WeightModifier is { } weight) row.AddRange(["PROPMODW", N(weight)]);
             lineAssign.Add([.. row]);
+            placed.Add(f.Id, (label, j.Story.Value));
         }
         foreach (var a in model.Areas.OrderBy(a => level[a.Story]).ThenBy(a => a.Label, StringComparer.Ordinal))
         {
@@ -188,6 +190,7 @@ public static class E2kExporter
             if (a.Modifiers.Mass != 1) row.AddRange(["PROPMODM", N(a.Modifiers.Mass)]);
             if (a.Modifiers.Weight != 1) row.AddRange(["PROPMODW", N(a.Modifiers.Weight)]);
             areaAssign.Add([.. row]);
+            placed.Add(a.Id, (label, top.Value));
         }
 
         rows.Section("PROGRAM INFORMATION");
@@ -286,6 +289,7 @@ public static class E2kExporter
             {
                 Note(name, "Shell section", ExchangeOutcome.Mapped, "Written as a plain slab with the same material, thickness and behavior.");
             }
+            if (section.Distribution != null) Lost(name, "Shell section", $"Gravity distribution {section.Distribution}. {Unconfirmed}");
             if (section.Color != null) Lost(name, "Shell section", $"Display colour. {Unconfirmed}");
         }
         foreach (var section in d.ShellSections) ShellSection(section, section.Id.Value, ShellModifiers.One);
@@ -334,7 +338,13 @@ public static class E2kExporter
         rows.Section("MASS SOURCE");
         rows.Add("MASSSOURCE", Q(d.MassSource.Name), "ISDEFAULT", Q("Yes"), "INCLUDELATERALMASS", Q("Yes"),
             "INCLUDEVERTICALMASS", Q(d.MassSource.LateralOnly ? "No" : "Yes"), "INCLUDEADDEDMASS", Q("No"),
-            "INCLUDEELEMENTS", Q(d.MassSource.IncludeElements ? "Yes" : "No"), "INCLUDELOADS", Q("No"));
+            "INCLUDEELEMENTS", Q(d.MassSource.IncludeElements ? "Yes" : "No"),
+            "INCLUDELOADS", Q(d.MassSource.Loads.IsDefaultOrEmpty ? "No" : "Yes"));
+        foreach (var load in d.MassSource.Loads.IsDefault ? [] : d.MassSource.Loads)
+        {
+            rows.Add("MASSSOURCELOAD", Q(d.MassSource.Name), Q(load.Pattern.Value), N(load.Factor));
+        }
+        E2kLoadWriter.Write(model, units, rows, placed, counts, Lost);
 
         foreach (var group in model.Objects().SelectMany(o => o.Groups).Distinct().Order(StringComparer.Ordinal)) Lost(group, "Group", Unconfirmed);
         if (!d.LinkProperties.IsDefault)

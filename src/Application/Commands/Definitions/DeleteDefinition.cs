@@ -33,6 +33,10 @@ public sealed record DeleteDefinition(DefinitionKind Kind, string Key) : Definit
                 DefinitionKind.Group => s with { Groups = Drop(s.Groups, x => x.Name) },
                 DefinitionKind.Story => s with { Stories = Drop(s.Stories, x => x.Id.Value) },
                 DefinitionKind.LoadPattern => s with { LoadPatterns = Drop(s.LoadPatterns, x => x.Id.Value) },
+                DefinitionKind.UniformLoadSet => s with { LoadSets = Drop(s.LoadSets, x => x.Name) },
+                DefinitionKind.SpectrumFunction => s with { Spectra = Drop(s.Spectra, x => x.Name) },
+                DefinitionKind.LoadCase => s with { Cases = Drop(s.Cases, x => x.Name) },
+                DefinitionKind.Combination => s with { Combinations = Drop(s.Combinations, x => x.Name) },
                 _ => throw new InvalidDataException("Unknown definition kind.")
             }
         };

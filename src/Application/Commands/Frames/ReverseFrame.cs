@@ -5,11 +5,19 @@ using System.Collections.Immutable;
 namespace Structural.Application.Commands;
 
 /// <summary>Swaps the ends. End conditions, section rotation and insertion point follow, so nothing moves in space.</summary>
-public sealed record ReverseFrame(ObjectId Member) : FrameAssignment(Member)
+public sealed record ReverseFrame(ObjectId Member) : GeometryCommand
 {
+    public override ObjectId Target => Member;
     public override string Name => nameof(ReverseFrame);
 
-    protected override FrameObject Update(FrameObject frame)
+    private protected override void Edit(GeometryEdit edit)
+    {
+        var frame = Find(edit.Model.Frames);
+        LoadCarry.Reverse(edit, Member);
+        edit.Model = edit.Model with { Frames = edit.Model.Frames.Replace(frame, Turn(frame)) };
+    }
+
+    private static FrameObject Turn(FrameObject frame)
     {
         var factors = frame.Factors is { } f ? f with { Angle = f.Angle == 0 ? 0 : -f.Angle, ReleaseI = false } : null;
         var settings = frame.Assignments;

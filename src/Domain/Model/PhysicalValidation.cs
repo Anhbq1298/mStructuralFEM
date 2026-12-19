@@ -105,6 +105,7 @@ public static class PhysicalValidation
             bag.Error("MS1203", document, "Require an assigned nonnegative gravity pattern and lateral element mass.");
         }
         DefinitionRules.Validate(model, bag, token);
+        LoadRules.Validate(model, bag, token);
         var ids = new HashSet<ObjectId>();
         var names = new HashSet<(StoryId, string)>();
         var points = new Dictionary<ObjectId, PointObject>();

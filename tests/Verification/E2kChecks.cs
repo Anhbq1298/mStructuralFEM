@@ -131,9 +131,9 @@ public sealed class E2kChecks
     [Fact]
     public void ImportReportsWhatItDoesNotRead()
     {
-        var text = E2kExporter.Export(Demo()).Text.Replace("  END", "  COMBO \"U\" TYPE \"Linear Add\"\r\n  LINELOAD \"B0\" \"L1\" TYPE \"UNIFF\"\r\n  END");
+        var text = E2kExporter.Export(Demo()).Text.Replace("  END", "  COMBO \"U\" TYPE \"Envelope\"\r\n  FUNCTION \"F\" FUNCTYPE \"SPECTRUM\"\r\n  END");
         var report = E2kImporter.Import(text.Split('\n')).Report;
-        Assert.Equal(["COMBO", "LINELOAD"], report.Items.Select(i => i.Kind));
+        Assert.Equal(["COMBO", "FUNCTION"], report.Items.Select(i => i.Kind).Order(StringComparer.Ordinal));
         Assert.All(report.Items, i => Assert.Equal(ExchangeOutcome.NotTransferred, i.Outcome));
     }
 

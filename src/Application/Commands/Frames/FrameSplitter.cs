@@ -55,6 +55,8 @@ internal static class FrameSplitter
                 throw new InvalidDataException($"Another frame already occupies part of {frame.Label}.");
             }
         }
+        double[] limits = [0, .. cuts.Select(s => s / length), 1];
+        LoadCarry.Split(edit, frame.Id, [.. parts.Select((p, i) => (p.Id, limits[i], limits[i + 1]))]);
         int index = edit.Model.Frames.IndexOf(frame);
         edit.Model = edit.Model with { Frames = edit.Model.Frames.RemoveAt(index).InsertRange(index, parts) };
     }

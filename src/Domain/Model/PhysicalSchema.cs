@@ -9,8 +9,10 @@ public static class PhysicalSchema
     {
         var d = model.Definitions;
         bool extended = !d.Diaphragms.IsDefault || !d.LinkProperties.IsDefault || !d.Grids.IsDefault || !d.Groups.IsDefault ||
+            !d.LoadSets.IsDefault || !d.Spectra.IsDefault || !d.Cases.IsDefault || !d.Combinations.IsDefault || d.PDelta != null ||
+            d.MassSource is { Loads.IsDefault: false } || model.Loads != null ||
             d.Materials.Any(m => m.Color != null) || d.FrameSections.Any(s => s.Color != null || s.Modifiers != null) ||
-            d.ShellSections.Any(s => s.Color != null || s.Modifiers != null) ||
+            d.ShellSections.Any(s => s.Color != null || s.Modifiers != null || s.Distribution != null) ||
             model.Objects().Any(o => o.Metadata != null) ||
             model.Points.Any(p => p.Springs != null || p.Mass != null) ||
             model.Frames.Any(f => f.MassModifier != null || f.WeightModifier != null) ||

@@ -7,6 +7,14 @@ namespace Structural.Application.Commands;
 /// <summary>A rigid copy. Turn is the plan rotation, or twice the line angle for a mirror, in radians.</summary>
 internal sealed record CopyTransform(Func<V3, V3> Map, double Turn = 0, bool Mirror = false)
 {
+    /// <summary>Turns or mirrors a direction, without moving it.</summary>
+    public V3 Vector(V3 v)
+    {
+        if (Turn == 0 && !Mirror) return v;
+        var (sin, cos) = Math.SinCos(Turn);
+        return Mirror ? new(v.X * cos + v.Y * sin, v.X * sin - v.Y * cos, v.Z) : new(v.X * cos - v.Y * sin, v.X * sin + v.Y * cos, v.Z);
+    }
+
     public double Direction(double angle) => Mirror ? Turn - angle : Turn + angle;
 
     public FrameObject Orient(FrameObject frame, V3 axis)

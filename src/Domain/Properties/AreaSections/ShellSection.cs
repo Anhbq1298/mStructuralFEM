@@ -11,4 +11,6 @@ public abstract record ShellSection(ShellSectionId Id, MaterialId Material, doub
     public string? Color { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ShellModifiers? Modifiers { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GravityDistribution? Distribution { get; init; }
 }

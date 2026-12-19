@@ -479,5 +479,32 @@
     ],
     "acceptanceCriteria": "Each helper gives the same model as ETABS for a scripted sequence.",
     "knownLimitations": "No forms or snaps. The ETABS comparison has not been run."
+  },
+  {
+    "id": "MP-P5",
+    "phase": 5,
+    "title": "Loads, cases and combinations as data",
+    "dependencies": [
+      "MP-P2",
+      "MP-P3"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Typed load assignments and load sets",
+      "Cases, combinations, spectra and P-Delta options",
+      "Loads follow geometry edits",
+      "Text exchange for the known records"
+    ],
+    "relatedFiles": [
+      "src/Domain/Loads",
+      "src/Domain/Cases",
+      "src/Application/Commands/Loads",
+      "tests/Verification/LoadChecks.cs"
+    ],
+    "requiredTests": [
+      "LoadChecks"
+    ],
+    "acceptanceCriteria": "Every field survives a file. Edits act only on their own pattern and kind. ETABS opens the export with the same cases.",
+    "knownLimitations": "No forms. Analysis rejects assigned loads. The ETABS check has not been run."
   }
 ]
