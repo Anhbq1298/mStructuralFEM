@@ -199,7 +199,7 @@ public static class EtabsCatalog
         var connections = PointConnectivity.Enumerate(model, token).ToLookup(e => e.Point, e => e.Connection);
         var materials = model.Definitions.FrameSections.ToDictionary(s => s.Id, s => s.Material.Value);
         var shells = model.Definitions.ShellSections.ToDictionary(s => s.Id, s => s.Material.Value);
-        foreach (var item in model.Points.Cast<StructuralObject>().Concat(model.Frames).Concat(model.Areas))
+        foreach (var item in model.Points.Cast<IStructuralObject>().Concat(model.Frames).Concat(model.Areas))
         {
             token.ThrowIfCancellationRequested();
             string kind = item is FrameObject ? "LINE" : item is PointObject ? "POINT" : "AREA";
@@ -237,7 +237,7 @@ public static class EtabsCatalog
                 string? diaphragm = Field(row, "DIAPH");
                 var diaphragmRow = diaphragm == null ? null : tables.GetValueOrDefault(("DIAPHRAGM", diaphragm))?.FirstOrDefault();
                 var section = tables.GetValueOrDefault(("SHELLPROP", shell.Section.Value))?.FirstOrDefault();
-                area = new(shell.Corners, shell.Section, shell is WallObject, diaphragm,
+                area = new(shell.Corners, shell.Section, shell.IsWall, diaphragm,
                     diaphragmRow == null ? null : Field(diaphragmRow, "TYPE", 1),
                     Field(row, "PIER"), Field(row, "SPANDREL"), Optional(row, "ANG"),
                     Field(row, "OBJMESHTYPE"), Flag(row, "ADDRESTRAINT"), Field(row, "CARDINALPOINT"),

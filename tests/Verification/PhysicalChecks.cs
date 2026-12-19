@@ -81,7 +81,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
             Assert.Equal(16, model.Points.Length);
             Assert.Equal(24, model.Frames.Length);
             Assert.Equal(3, model.Areas.Length);
-            Assert.All(model.Areas, a => Assert.IsType<WallObject>(a));
+            Assert.All(model.Areas, a => Assert.Equal(AreaRole.Wall, a.Role));
             Assert.Equal(2, model.Definitions.FrameSections.Length);
             Assert.Single(model.Definitions.Materials);
             NativeBuilding.SavePhysical(saved, model);
@@ -234,7 +234,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
         var beam = Beam();
         var points = beam.Points.Add(new(ObjectId.New(), "C", new("Base"), new(2, 1, 0)))
             .Add(new(ObjectId.New(), "D", new("Base"), new(0, 1, 0)));
-        var floor = new FloorObject(ObjectId.New(), "F1", new("Base"), [.. points.Select(p => p.Id)], new("S1"));
+        var floor = AreaObject.Floor(ObjectId.New(), "F1", new("Base"), [.. points.Select(p => p.Id)], new("S1"));
         var slab = new SlabSection(floor.Section, beam.Definitions.Materials.Single().Id, 0.15);
         var model = beam with
         {

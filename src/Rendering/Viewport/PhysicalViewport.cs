@@ -163,7 +163,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
         if (Camera.Plan && Camera.GridEnabled && ShowGrid) DrawGrid(dc, foreground, accent);
         var level = Camera.Plan ? Level : null;
         var joints = level == null ? null : Model.Points.Where(p => p.Story == level).Select(p => p.Id).ToHashSet();
-        bool Visible(StructuralObject item) => level == null || item.Story == level;
+        bool Visible(IStructuralObject item) => level == null || item.Story == level;
         var columns = new List<(ObjectId Id, RectangleGeometry Shape)>();
         if (Camera.Plan)
         {
@@ -171,7 +171,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
         }
         foreach (var area in Model.Areas)
         {
-            if (!Visible(area) && !(area is WallObject && area.Corners.Any(joints!.Contains))) continue;
+            if (!Visible(area) && !(area.IsWall && area.Corners.Any(joints!.Contains))) continue;
             var shape = new StreamGeometry();
             using (var geometry = shape.Open())
             {
@@ -179,7 +179,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
                 geometry.PolyLineTo(area.Corners.Skip(1).Select(id => points[id]).ToArray(), true, true);
             }
             shape.Freeze();
-            var wall = area is WallObject;
+            var wall = area.IsWall;
             var fill = (Selected == area.Id ? accent : Resource(wall ? "Load" : "Member")).Clone();
             if (Camera.Plan && !wall && Selected != area.Id) fill = Brushes.Gray.Clone();
             fill.Opacity = Selected == area.Id ? 0.5 : wall ? .35 : Camera.Plan ? .18 : Dense ? .10 : .20;

@@ -32,7 +32,8 @@ The refactor follows [todo/MASTER_PROMPT.md](todo/MASTER_PROMPT.md). These phase
 |---|---|
 | MP-P0 Baseline | Complete. [ADR-012](docs/Architecture/ADR-012-Composition.md) |
 | MP-P0b UI re-analysis | Complete. [Gap list](docs/UI/INVENTORY.md). Separate approval waived by the owner |
-| MP-P1 to MP-P12 | Planned |
+| MP-P1 Model objects | Partial. Sealed objects and area roles done. Components, shared definitions, grids and new assignments open |
+| MP-P2 to MP-P12 | Planned |
 
 # Native milestones
 

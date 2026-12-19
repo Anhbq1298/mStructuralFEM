@@ -25,6 +25,6 @@ Editing the mesh directly would lose object continuity after remeshing. Persisti
 
 Follow the [object map](INDEX.md#object-and-result-folders). Use one top-level type per file in src. Private nested helpers remain encapsulated. A partial declaration may isolate WPF code-behind, test harness or persistence concerns. Preserve public C# namespaces and serialized discriminators across folder moves.
 
-PointObject derives from StructuralObject. FrameObject and LinkObject share two endpoint references through LineObject. Frame roles describe beams, columns and braces. AreaObject owns corners shared by FloorObject and WallObject. Compose section and assignment values independently of role. Keep analytical mesh identities separate from physical IDs.
+[ADR-012](ADR-012-Composition.md) replaced the object hierarchy. PointObject, FrameObject, LinkObject and AreaObject are sealed records that expose IStructuralObject. Frame roles describe beams, columns and braces. Area roles describe floors and walls. Compose section and assignment values independently of role. Keep analytical mesh identities separate from physical IDs.
 
 LinkObject is a two-point input contract only. Omitted Links preserves prior checksums. Check distinct endpoint IDs, references and property names. Reject active links with MS1203 during validation, including before normal save and analysis. No link stiffness, damping, editor, ETABS mapping or results are implemented.

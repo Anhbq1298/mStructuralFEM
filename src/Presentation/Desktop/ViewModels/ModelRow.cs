@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.Messaging;
 
 namespace Structural.Hosts.Desktop;
 
-internal sealed record ModelRow(StructuralObject Item, string Kind)
+internal sealed record ModelRow(IStructuralObject Item, string Kind)
 {
     public string Caption => $"{Item.Label}     {Kind}   ·   {Item.Story.Value}";
 }

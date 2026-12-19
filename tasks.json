@@ -374,5 +374,30 @@
     ],
     "acceptanceCriteria": "List every gap in the main window and the three load forms.",
     "knownLimitations": "Text layouts only. The owner waived separate approval."
+  },
+  {
+    "id": "MP-P1",
+    "phase": 1,
+    "title": "Compose physical objects from sealed records",
+    "dependencies": [
+      "MP-P0"
+    ],
+    "status": "partial",
+    "implemented": [
+      "Sealed object records with IStructuralObject",
+      "Floor and wall roles on AreaObject",
+      "Stored version 2 files"
+    ],
+    "relatedFiles": [
+      "src/Domain/Objects",
+      "benchmarks/Models/PhysicalV2",
+      "tests/Verification/PhysicalV2Files.cs"
+    ],
+    "requiredTests": [
+      "PhysicalV2Files",
+      "scripts/regression.ps1"
+    ],
+    "acceptanceCriteria": "Objects and definitions create, read and validate through commands. Regression outputs stay byte-equal.",
+    "knownLimitations": "Identity and metadata components, typed line properties, diaphragm definitions, shell modifiers, grids, springs, joint mass and display colours are open."
   }
 ]

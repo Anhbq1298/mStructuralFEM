@@ -156,7 +156,7 @@ internal sealed class PropertiesViewModel
         Choose("Section", "Shell section", model.Definitions.ShellSections.Where(s => (s is WallSection) == wall)
             .Select(s => new Option(s.Id.Value, s.Id)), current);
 
-    public static PropertiesViewModel Edit(PhysicalModel model, StructuralObject obj)
+    public static PropertiesViewModel Edit(PhysicalModel model, IStructuralObject obj)
     {
         var form = new PropertiesViewModel { Title = $"{obj.Label}   /   {obj.Story.Value}" };
         switch (obj)
@@ -193,19 +193,19 @@ internal sealed class PropertiesViewModel
                 };
                 break;
             case AreaObject area:
-                form.ShellSection(model, area is WallObject, area.Section);
+                form.ShellSection(model, area.IsWall, area.Section);
                 form.Choose("Modeling", "Behavior", new[] { "Use section", "Membrane", "ShellThin", "ShellThick" }
                     .Select(name => new Option(name, name)));
-                if (area is FloorObject floor)
+                if (!area.IsWall)
                 {
-                    form.Field("Diaphragm", "Rigid group", floor.Diaphragm ?? "");
+                    form.Field("Diaphragm", "Rigid group", area.Diaphragm ?? "");
                 }
                 form.Field("Membrane", "Membrane scale", area.MembraneScale);
                 form.Field("Bending", "Bending scale", area.BendingScale);
                 form.build = () =>
                 {
                     string behavior = form.Get<string>("Modeling");
-                    var group = area is FloorObject ? form.Get<string>("Diaphragm").Trim() : "";
+                    var group = !area.IsWall ? form.Get<string>("Diaphragm").Trim() : "";
                     return [
                         new AssignAreaBehavior(area.Id, form.Get<ShellSectionId>("Section"),
                             behavior == "Use section" ? null : Enum.Parse<ShellModelingType>(behavior),
@@ -254,8 +254,8 @@ internal sealed class PropertiesViewModel
             }
             var section = form.Get<ShellSectionId>("Section");
             return kind == "Wall"
-                ? [new DrawWall(new(id, Label(), Story(), corners, section))]
-                : [new DrawFloor(new(id, Label(), Story(), corners, section))];
+                ? [new DrawWall(AreaObject.Wall(id, Label(), Story(), corners, section))]
+                : [new DrawFloor(AreaObject.Floor(id, Label(), Story(), corners, section))];
         };
         return form;
     }

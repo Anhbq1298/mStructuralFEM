@@ -110,7 +110,7 @@ public sealed partial class PhysicalEditor
             if (selection?.Id != lastPoint.Id) throw new InvalidOperationException("Dense point selection failed.");
             Width += 40;
             Project(false);
-            var target = initial.Areas.OfType<Structural.Core.Domain.FloorObject>().First();
+            var target = initial.Areas.First(a => !a.IsWall);
             explorer.Select(file.Contains("EditorSourcePoint") ? target.Corners.First() : target.Id);
             await Idle();
             if (!PropertyMode.IsVisible || !PropertyMode.Focus() ||

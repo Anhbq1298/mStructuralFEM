@@ -36,7 +36,7 @@ public sealed partial class PhysicalEditor : Window
     private CancellationTokenSource? operation;
     private DocVersion saved;
     private string name;
-    private StructuralObject? selection;
+    private IStructuralObject? selection;
     private SourceInspector? inspector;
     private string? sourceError;
     private bool syncing;
@@ -290,7 +290,7 @@ public sealed partial class PhysicalEditor : Window
         if (viewport.PlanPick == null) ExplorerTabs.SelectedIndex = 2;
     }
 
-    private void ShowSelection(StructuralObject item)
+    private void ShowSelection(IStructuralObject item)
     {
         bool hasSource = inspector?.Contains(item.Id) == true;
         PropertyMode.Visibility = hasSource ? Visibility.Visible : Visibility.Collapsed;

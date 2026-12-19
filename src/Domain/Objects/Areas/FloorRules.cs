@@ -27,7 +27,7 @@ public static class FloorRules
             token.ThrowIfCancellationRequested();
             Assign(point.Id, point.Assignments.Diaphragm);
         }
-        var floors = model.Areas.OfType<FloorObject>().ToArray();
+        var floors = model.Areas.Where(a => a is { IsWall: false }).ToArray();
         var gravity = model.Definitions.LoadPatterns.FirstOrDefault(p => p?.Id == model.GravityPattern)?.SelfWeightMultiplier ?? 0;
         var edges = new Lazy<ILookup<(ObjectId, ObjectId), FrameObject>>(() => model.Frames.ToLookup(f => (f.I, f.J)));
         foreach (var floor in floors)

@@ -107,7 +107,7 @@ public static class PhysicalValidation
         var ids = new HashSet<ObjectId>();
         var names = new HashSet<(StoryId, string)>();
         var points = new Dictionary<ObjectId, PointObject>();
-        var objects = model.Points.Cast<StructuralObject>().Concat(model.Frames).Concat(model.Areas);
+        var objects = model.Points.Cast<IStructuralObject>().Concat(model.Frames).Concat(model.Areas);
         if (!model.Links.IsDefaultOrEmpty)
         {
             objects = objects.Concat(model.Links);
@@ -120,7 +120,7 @@ public static class PhysicalValidation
                 bag.Error("MS1200", document, "Null physical object.");
                 continue;
             }
-            var at = new ObjectRef(obj.GetType().Name, obj.Label, obj.Story.Value, obj.Id);
+            var at = new ObjectRef(obj is AreaObject shell ? $"{shell.Role}Object" : obj.GetType().Name, obj.Label, obj.Story.Value, obj.Id);
             if (obj.Id.Value == Guid.Empty || !ids.Add(obj.Id) || !stories.ContainsKey(obj.Story) ||
                 string.IsNullOrWhiteSpace(obj.Label) || !names.Add((obj.Story, obj.Label)) || obj.Groups.IsDefault)
             {
@@ -170,12 +170,16 @@ public static class PhysicalValidation
                     break;
                 case AreaObject area:
                     if (!shells.TryGetValue(area.Section, out var section) ||
-                        (area is WallObject) != (section is WallSection) || !Positive(area.MembraneScale) ||
+                        !Enum.IsDefined(area.Role) || area.IsWall != (section is WallSection) || !Positive(area.MembraneScale) ||
                         !Positive(area.BendingScale) || area.Corners.IsDefaultOrEmpty || area.Corners.Length < 3 ||
                         area.Corners.Distinct().Count() != area.Corners.Length || area.Corners.Any(id => !points.ContainsKey(id)))
                     {
                         bag.Error("MS1202", at, "Invalid area corners, modifiers or section family.");
                         break;
+                    }
+                    if (area.IsWall ? area.Diaphragm != null : area.Pier != null || area.Spandrel != null)
+                    {
+                        bag.Error("MS1202", at, "Assign diaphragms to floors, and pier or spandrel labels to walls.");
                     }
                     if (model.Imported == null && (area.Corners.Length > 4 || !ConvexPlanar(area, points)))
                     {
@@ -208,7 +212,7 @@ public static class PhysicalValidation
             return false;
         }
         var unit = normal.Unit();
-        if (area is WallObject ? Math.Abs(unit.Z) > Conventions.PanelOrientationTolerance
+        if (area.IsWall ? Math.Abs(unit.Z) > Conventions.PanelOrientationTolerance
             : double.Hypot(unit.X, unit.Y) > Conventions.PanelOrientationTolerance)
         {
             return false;

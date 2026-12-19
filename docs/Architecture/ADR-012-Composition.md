@@ -23,6 +23,14 @@ Version 1 and version 2 files stay readable and their digests are checked agains
 
 [The class map](../../todo/design/CLASS_MAP.md) has the full list.
 
+## Progress
+
+The abstract records are gone. PointObject, FrameObject, LinkObject and AreaObject are sealed and expose IStructuralObject. FloorObject and WallObject are now the Floor and Wall roles of AreaObject. This removes public types, so callers must use AreaObject.Floor and AreaObject.Wall.
+
+AreaObjectConverter keeps the version 2 layout, including property order, because the checksum covers it. PhysicalV2Files reopens three files written before the change and requires identical bytes on save. Validation rejects a diaphragm on a wall and pier or spandrel labels on a floor, which version 2 cannot store.
+
+Still open in MP-P1: identity, geometry and metadata components, LineObject with a typed property reference, and the later rows of the table above marked MP-P1.
+
 ## Regression baseline
 
 Recorded at commit 4803178 with .NET SDK 10.0.202 on Windows x64. The build had no warnings or errors and 126 tests passed (100 Verification, 26 Architecture).

@@ -141,7 +141,7 @@ public static class Meshing
                     Triangle(area, $"{area.Label}@{area.Story.Value}/{offset}", corners[0], corners[offset], corners[offset + 1]);
                 }
             }
-            links.Add(new(area.Label, area.Story.Value, area is WallObject ? "WALL" : "FLOOR", area.Section.Value,
+            links.Add(new(area.Label, area.Story.Value, area.IsWall ? "WALL" : "FLOOR", area.Section.Value,
                 [.. area.Corners.Select(Node)], [.. owners[area.Id]], area.SourceLine));
         }
         var input = imported?.Input;

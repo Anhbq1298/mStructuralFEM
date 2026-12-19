@@ -26,7 +26,7 @@ internal sealed class ModelExplorerViewModel(IMessenger messenger)
             lengths.Add(frame.Id, frame.Length(points));
             rows.Add(new(frame, frame.Role(points).ToString()));
         }
-        rows.AddRange(model.Areas.Select(a => new ModelRow(a, a is WallObject ? "Wall" : "Floor")));
+        rows.AddRange(model.Areas.Select(a => new ModelRow(a, a.Role.ToString())));
         rows.AddRange(model.Points.Select(p => new ModelRow(p, "Point")));
         Lengths = lengths;
         Rows = [.. rows];

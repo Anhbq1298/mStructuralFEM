@@ -1,13 +1,21 @@
 using Structural.Core.Diagnostics;
+using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 
 namespace Structural.Core.Domain;
 
-public sealed record FrameObject(ObjectId Id, string Label, StoryId Story, ObjectId I, ObjectId J,
+public sealed record FrameObject([property: JsonPropertyOrder(2)] ObjectId Id, [property: JsonPropertyOrder(2)] string Label,
+    [property: JsonPropertyOrder(2)] StoryId Story,
+    [property: JsonPropertyOrder(1)] ObjectId I, [property: JsonPropertyOrder(1)] ObjectId J,
     FrameSectionId Section, FrameRole? RoleOverride = null, FrameFactors? Factors = null)
-    : LineObject(Id, Label, Story, I, J)
+    : IStructuralObject
 {
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyOrder(2)]
+    public ImmutableArray<string> Groups { get; init; } = [];
+    [JsonPropertyOrder(2)]
+    public int SourceLine { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FrameAssignments? Assignments { get; init; }
 
     public double Length(IReadOnlyDictionary<ObjectId, PointObject> points) =>

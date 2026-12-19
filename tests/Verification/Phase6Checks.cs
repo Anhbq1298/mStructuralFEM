@@ -30,7 +30,7 @@ public sealed class Phase6Checks(ITestOutputHelper log)
     {
         var model = BuildingText.ParsePhysical(File.ReadLines(Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k")));
         var slab = new SlabSection(new("Slab"), model.Definitions.Materials.First().Id, .16);
-        var floor = new FloorObject(ObjectId.New(), "F1", new("L1"),
+        var floor = AreaObject.Floor(ObjectId.New(), "F1", new("L1"),
             [.. model.Points.Where(p => p.Story.Value == "L1").OrderBy(p => p.Label).Select(p => p.Id)], slab.Id);
         var session = new Session(model with
         {
@@ -223,7 +223,7 @@ public sealed class Phase6Checks(ITestOutputHelper log)
             frames = frames.Add(frame with { Id = ObjectId.New(), Label = "B3", I = points[1].Id, J = points[2].Id })
                 .Add(frame with { Id = ObjectId.New(), Label = "B4", I = points[3].Id, J = points[0].Id });
         }
-        var floor = new FloorObject(ObjectId.New(), "F", new("S"), [.. points.Select(p => p.Id)], new("Slab"));
+        var floor = AreaObject.Floor(ObjectId.New(), "F", new("S"), [.. points.Select(p => p.Id)], new("Slab"));
         var slab = new SlabSection(floor.Section, model.Definitions.Materials[0].Id, .1, ShellModelingType.Membrane);
         model = model with { Frames = frames, Areas = [floor], Definitions = model.Definitions with { ShellSections = [slab] } };
         var mesh = Meshing.Build(model);

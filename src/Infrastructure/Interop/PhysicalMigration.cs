@@ -104,8 +104,8 @@ public static class PhysicalMigration
             ImmutableArray<ObjectId> corners = original == null
                 ? [Point(panel.I), Point(panel.J), Point(panel.K)] : [.. original.Joints.Select(Point)];
             AreaObject area = member.Role == MemberRole.Wall
-                ? new WallObject(id, member.Label, story, corners, shellId)
-                : new FloorObject(id, member.Label, story, corners, shellId);
+                ? AreaObject.Wall(id, member.Label, story, corners, shellId)
+                : AreaObject.Floor(id, member.Label, story, corners, shellId);
             areas.Add(area with
             {
                 SourceLine = original?.SourceLine ?? 0,
