@@ -12,14 +12,46 @@ public sealed partial class PhysicalViewport
     public V3? FirstPick { get; set; }
     public bool RectangleDraft { get; set; }
 
+    private void DrawBasePlane(DrawingContext dc, Func<V3, Point> project)
+    {
+        if (Model.Points.Length < 2) return;
+        double xmin = Model.Points.Min(p => p.Position.X);
+        double xmax = Model.Points.Max(p => p.Position.X);
+        double ymin = Model.Points.Min(p => p.Position.Y);
+        double ymax = Model.Points.Max(p => p.Position.Y);
+        double z = Model.Points.Min(p => p.Position.Z);
+        double span = Math.Max(xmax - xmin, ymax - ymin);
+        if (span < 1e-6) return;
+        var step = Math.Pow(10, Math.Floor(Math.Log10(span / 24)));
+        if (span / step > 96) step *= 5;
+        else if (span / step > 48) step *= 2;
+        xmin = Math.Floor(xmin / step) * step - step * 3;
+        ymin = Math.Floor(ymin / step) * step - step * 3;
+        int nx = (int)Math.Ceiling((xmax - xmin) / step) + 3;
+        int ny = (int)Math.Ceiling((ymax - ymin) / step) + 3;
+        var pen = new Pen(Dark ? Brushes.SkyBlue : Brushes.CornflowerBlue, 0.9);
+        dc.PushOpacity(Dark ? .25 : .38);
+        for (int i = 0; i <= nx; i++)
+        {
+            double x = xmin + i * step;
+            dc.DrawLine(pen, project(new(x, ymin, z)), project(new(x, ymin + ny * step, z)));
+        }
+        for (int i = 0; i <= ny; i++)
+        {
+            double y = ymin + i * step;
+            dc.DrawLine(pen, project(new(xmin, y, z)), project(new(xmin + nx * step, y, z)));
+        }
+        dc.Pop();
+    }
+
     private void DrawGrid(DrawingContext dc, Brush ink, Brush accent)
     {
         var origin = Camera.Screen(default, RenderSize);
         double pitch = Camera.PixelsPerMetre * Camera.GridStep;
         if (!double.IsFinite(pitch) || pitch <= 0) return;
         while (pitch < 12) pitch *= 2;
-        var line = new Pen(ink, 1);
-        dc.PushOpacity(0.12);
+        var line = new Pen(Dark ? ink : Brushes.SteelBlue, 1);
+        dc.PushOpacity(Dark ? 0.12 : 0.19);
         for (double x = origin.X % pitch; x < ActualWidth; x += pitch)
         {
             dc.DrawLine(line, new(x, 0), new(x, ActualHeight));

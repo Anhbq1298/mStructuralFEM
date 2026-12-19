@@ -8,7 +8,7 @@ dotnet test mStructural.sln -c Release
 ./scripts/publish-preview.ps1
 ```
 
-Startup opens an empty XY plan. Click twice for a frame or choose Point, Column, Floor or Wall in **Draw on plan**. **New** configures levels in a new window. **Examples** opens the truss and study workspace.
+Startup opens an empty XY plan. Click twice for a frame or choose Point, Column, Floor or Wall in **Draw on plan**. **New** configures levels in a new window. **File > Examples and studies** opens the truss and study workspace. Use the left toolbar to draw and the pencil for coordinate entry.
 
 In **Examples**, use **Physical model → Edit demo** to try physical editing, **Edit file** for a version 2 or supported E2K file, or **New model** for an empty three-story template. See [editing and analysis](docs/UserManual/README.md#physical-model-editor).
 

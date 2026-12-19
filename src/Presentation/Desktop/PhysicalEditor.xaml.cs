@@ -70,55 +70,29 @@ public sealed partial class PhysicalEditor : Window
         {
             if (selection != null) ShowSelection(selection);
         };
-        Filter.TextChanged += (_, _) => FilterRows();
-        Button Tool(Panel panel, string label, Action action, bool accent = false)
+        ModelTree.SelectedItemChanged += (_, e) =>
         {
-            var button = new Button
+            if (e.NewValue is ModelRow row)
             {
-                Content = label,
-                Margin = new(0, 0, 5, 4),
-                MinHeight = 32,
-                Padding = new(11, 5, 11, 5),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            if (accent)
-            {
-                button.Background = (Brush)FindResource("Accent");
-                button.Foreground = Brushes.White;
-                button.FontWeight = FontWeights.SemiBold;
+                if (DrawMode.SelectedIndex > 0) DrawMode.SelectedIndex = 0;
+                explorer.Select(row.Item.Id);
             }
-            AutomationProperties.SetAutomationId(button, "Editor." + label.Replace(" ", ""));
-            button.Click += (_, _) => Guard(action);
-            panel.Children.Add(button);
-            return button;
-        }
-        if (examples != null)
-        {
-            Tool(Tools, "New", () => NewDocument(examples));
-            Tool(Tools, "Open", () => OpenDocument(examples));
-            Tool(Tools, "Examples", examples);
-        }
-        Tool(Tools, "Save as", SaveAs);
-        undo = Tool(Tools, "Undo", () => Navigate(false));
-        redo = Tool(Tools, "Redo", () => Navigate(true));
-        remove = Tool(Tools, "Delete", Delete);
-        Tools.Children.Add(new TextBlock { Text = "By coordinates / ID", VerticalAlignment = VerticalAlignment.Center,
-            Margin = new(8, 0, 8, 4), Opacity = .75 });
-        foreach (var kind in new[] { "Point", "Frame", "Floor", "Wall" })
-        {
-            Tool(Tools, kind, () => BeginDraw(kind)).IsEnabled = !locked;
-        }
-        Tool(Tools, "Plan", () => Project(true));
-        Tool(Tools, "3D", () => Project(false));
-        Tool(Tools, "Fit", () => Project(viewport.Camera.Plan));
+        };
+        Filter.TextChanged += (_, _) => FilterRows();
+        ConfigurePalette(dark);
+        undo = Tool(Tools, "Undo", () => Navigate(false), "\uE7A7");
+        redo = Tool(Tools, "Redo", () => Navigate(true), "\uE7A6");
+        remove = Tool(Tools, "Delete", Delete, "\uE74D");
         analysis.ItemsSource = new[] { "Gravity", "Gravity + 6 modes", "P-Delta + 6 modes" };
         analysis.SelectedIndex = 1;
-        analysis.Margin = new(0, 0, 8, 4);
+        analysis.Margin = new(4, 0, 4, 0);
         AutomationProperties.SetAutomationId(analysis, "Analysis.Case");
         AnalysisTools.Children.Add(analysis);
-        runButton = Tool(AnalysisTools, "Run", () => _ = RunAnalysis(), true);
-        details = Tool(AnalysisTools, "Results", ShowResults);
-        if (!locked && (examples != null || session.Document.Points.IsEmpty)) ConfigurePlan();
+        runButton = Tool(AnalysisTools, "Run", () => _ = RunAnalysis(), "\uE768");
+        details = Tool(AnalysisTools, "Results", ShowResults, "\uE9D2");
+        ConfigureChrome(examples);
+        if (!locked) ConfigurePlan();
+        UpdateTools();
         Closing += (_, e) =>
         {
             if (operation != null)
@@ -133,7 +107,11 @@ public sealed partial class PhysicalEditor : Window
                 e.Cancel = true;
             }
         };
-        Loaded += async (_, _) => await Busy(token => RefreshAsync(null, token));
+        Loaded += async (_, _) =>
+        {
+            await Busy(token => RefreshAsync(null, token));
+            ExplorerTabs.SelectedIndex = 0;
+        };
         PreviewKeyDown += (_, e) =>
         {
             if (operation == null && e.Key == Key.Escape && DrawMode.SelectedIndex > 0)
@@ -164,6 +142,7 @@ public sealed partial class PhysicalEditor : Window
     {
         if (!plan && DrawMode.SelectedIndex > 0) DrawMode.SelectedIndex = 0;
         viewport.Camera.Plan = plan;
+        UpdateTools();
         if (plan && viewport.Camera.GridEnabled) viewport.Camera.FitGrid(session.Document, viewport.RenderSize);
         else viewport.Camera.Fit();
         viewport.InvalidateVisual();
@@ -191,6 +170,7 @@ public sealed partial class PhysicalEditor : Window
         }
         using var source = new CancellationTokenSource();
         operation = source;
+        MainMenu.IsEnabled = false;
         PlanTools.IsEnabled = false;
         Tools.IsEnabled = false;
         AnalysisTools.IsEnabled = false;
@@ -211,6 +191,7 @@ public sealed partial class PhysicalEditor : Window
         finally
         {
             operation = null;
+            MainMenu.IsEnabled = true;
             PlanTools.IsEnabled = true;
             Tools.IsEnabled = true;
             AnalysisTools.IsEnabled = true;
@@ -250,6 +231,7 @@ public sealed partial class PhysicalEditor : Window
         Heading.Text = name + (Dirty ? "  *" : "");
         Counts.Text = $"Physical model    /    {model.Points.Length} points    ·    {model.Frames.Length} frames    ·    {model.Areas.Length} areas    /    SI";
         Title = "mStructural   /   " + Heading.Text;
+        RebuildTree(model);
         Filter.Clear();
         FilterRows();
         undo.IsEnabled = session.History.CanUndo;
@@ -262,6 +244,7 @@ public sealed partial class PhysicalEditor : Window
         {
             viewport.ClearDraft();
             Fields.Children.Clear();
+            ExplorerTabs.SelectedIndex = 0;
             if (viewport.Camera.GridEnabled) ShowDrawingHelp();
             selection = null;
             remove.IsEnabled = false;
@@ -294,6 +277,7 @@ public sealed partial class PhysicalEditor : Window
         syncing = false;
         remove.IsEnabled = !locked;
         ShowSelection(row.Item);
+        if (viewport.PlanPick == null) ExplorerTabs.SelectedIndex = 2;
     }
 
     private void ShowSelection(StructuralObject item)
@@ -323,6 +307,8 @@ public sealed partial class PhysicalEditor : Window
     {
         if (DrawMode.SelectedIndex > 0) DrawMode.SelectedIndex = 0;
         var form = PropertiesViewModel.Draw(session.Document, kind);
+        ExplorerTabs.SelectedIndex = 2;
+        PropertyMode.Visibility = Visibility.Collapsed;
         ShowForm(form);
         selection = null;
         remove.IsEnabled = false;
@@ -405,6 +391,7 @@ public sealed partial class PhysicalEditor : Window
                 await Task.Run(() => NativeBuilding.SavePhysical(file, session.Document, token), token);
                 saved = session.Document.Version;
                 name = Path.GetFileName(dialog.FileName);
+                RebuildTree(session.Document);
                 Heading.Text = name;
                 Title = "mStructural   /   " + name;
                 Status.Text = "Saved " + dialog.FileName;

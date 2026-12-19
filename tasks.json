@@ -329,5 +329,17 @@
     "requiredTests": ["Release solution and tests", "BlankModelChecks", "Blank light and dark keyboard and placement checks"],
     "acceptanceCriteria": "Start with no objects, save a blank file, draw connected objects, undo and redo whole members and preserve previous previews.",
     "knownLimitations": "Plan shows all levels. Rectangular quick floors. No crossing splits. Supports must be assigned explicitly."
+  },
+  {
+    "id": "Physical-Drawing-Toolbar",
+    "phase": 6,
+    "title": "Compact desktop menu, Model Explorer and vertical drawing tools",
+    "dependencies": ["Blank-Plan-Startup"],
+    "status": "complete",
+    "implemented": ["Shared menu and toolbar actions", "Drawing icons with active mode feedback", "Resizable model, object and property tabs", "Projected 3D base grid"],
+    "relatedFiles": ["src/Presentation/Desktop/PhysicalEditor.Chrome.cs", "src/Presentation/Desktop/PhysicalEditor.Tree.cs", "src/Presentation/Desktop/PhysicalEditor.xaml", "src/Rendering/Viewport/PhysicalViewport.Grid.cs"],
+    "requiredTests": ["Release solution build and tests", "Light and dark blank, editable and imported model harnesses", "Keyboard traversal and drawing by icon"],
+    "acceptanceCriteria": "Select plan tools from the left, draw shared objects and preserve precise entry and read-only source inspection.",
+    "knownLimitations": "A single viewport switches projections. Prepared imports remain locked. Display uses projected lines and surfaces."
   }
 ]

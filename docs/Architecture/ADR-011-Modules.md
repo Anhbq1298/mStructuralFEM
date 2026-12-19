@@ -19,3 +19,9 @@ Run dotnet build mStructural.sln -c Release and dotnet test mStructural.sln -c R
 App composes a fresh physical Session directly. The truss host is resolved on demand under Examples. The default empty model is independent of demo files. Grid projection and picking share a single pan, scale and origin. PlanDrawing constructs an atomic command batch with SI coordinates. Point identity is reused only for a single coincident match on the requested story. Physical validation still applies to empty drafts. Only native zero-point drafts skip the analytical mesh requirement in v2 storage.
 
 BlankModelChecks expects zero objects on startup, exact versioned round trips, a 3.5 m first level, six shared joints, two frames and four triangles from the combined fixture. All discrete and representable coordinate comparisons use zero absolute and relative tolerance. Interaction uses a separate 1e-9 m joint match tolerance. This preview does not split crossings or automatically assign supports.
+
+## Physical editor navigation
+
+The menu and vertical drawing toolbar invoke the same selection, plan drawing and precision entry handlers. The selected plan mode remains authoritative. Prepared models disable editing commands. Model Explorer projects the current session into a hierarchy and filtered object list. The Properties tab holds the same editor and read-only source inspector. The 3D base grid uses the camera projection used for joint placement and picking. It has no analytical meaning.
+
+Verify a fresh plan with the six left tool buttons and a 3D transition. The synthetic sequence expects two frames, two areas and seven points after joint reuse. Compare integer counts exactly. Check the pencil command, history, keyboard traversal, dense selection and source inspection in light and dark themes.

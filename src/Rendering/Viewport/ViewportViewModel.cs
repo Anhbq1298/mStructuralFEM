@@ -73,8 +73,11 @@ public sealed class ViewportViewModel
         }
     }
 
-    public Dictionary<ObjectId, Point> Project(PhysicalModel model, Size size)
+    public Dictionary<ObjectId, Point> Project(PhysicalModel model, Size size) => Project(model, size, out _);
+
+    internal Dictionary<ObjectId, Point> Project(PhysicalModel model, Size size, out Func<V3, Point> project)
     {
+        project = p => Screen(p, size);
         if (Plan && GridEnabled)
         {
             return model.Points.ToDictionary(p => p.Id, p => Screen(p.Position, size));
@@ -96,6 +99,7 @@ public sealed class ViewportViewModel
         var origin = new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
         double scale = Zoom * Math.Min(Math.Max(1, size.Width - 128) / Math.Max(0.001, bounds.Width),
             Math.Max(1, size.Height - 120) / Math.Max(0.001, bounds.Height));
+        project = p => center + (ProjectPoint(p) - origin) * scale;
         return points.ToDictionary(p => p.Key, p => center + (p.Value - origin) * scale);
     }
 }

@@ -28,6 +28,21 @@ public sealed partial class PhysicalEditor
         {
             throw new InvalidOperationException("Blank startup or keyboard traversal failed.");
         }
+        if (!drawingButtons[0].Focus() || !drawingButtons[0].MoveFocus(new(FocusNavigationDirection.Next)) ||
+            !drawingButtons[1].IsKeyboardFocused)
+        {
+            throw new InvalidOperationException("Drawing toolbar keyboard traversal failed.");
+        }
+        foreach (int index in new[] { 0, 1, 4, 5, 2 })
+        {
+            drawingButtons[index].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (DrawMode.SelectedIndex != index) throw new InvalidOperationException("Incorrect drawing mode.");
+        }
+        var drawMenu = MainMenu.Items.OfType<MenuItem>().Single(i => i.Header.ToString() == "_Draw");
+        if (!drawMenu.IsVisible || drawMenu.ActualHeight < 15 || drawMenu.ActualWidth < 20)
+        {
+            throw new InvalidOperationException("Draw menu is not visible.");
+        }
         viewport.Focus();
         await Idle();
         UiTestHarness.CaptureWindow(this, file);
@@ -44,14 +59,30 @@ public sealed partial class PhysicalEditor
         if (!session.Document.Points.IsEmpty) throw new InvalidOperationException("Undo failed.");
         Navigate(true);
         await Idle();
-        DrawMode.SelectedIndex = 3;
+        drawingButtons[3].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (DrawMode.SelectedIndex != 3) throw new InvalidOperationException("Column toolbar failed.");
         viewport.Pick(center);
         await Idle();
         if (session.Document.Frames.Length != 2 || session.Document.Points.Length != 3)
         {
             throw new InvalidOperationException(Status.Text);
         }
-        Project(false);
+        drawingButtons[4].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        viewport.Pick(center);
+        viewport.Pick(center + new Vector(144, -108));
+        await Idle();
+        drawingButtons[5].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        viewport.Pick(center);
+        viewport.Pick(center + new Vector(144, 0));
+        await Idle();
+        drawingButtons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        viewport.Pick(center + new Vector(72, -72));
+        await Idle();
+        if (session.Document.Areas.Length != 2 || session.Document.Points.Length != 7)
+        {
+            throw new InvalidOperationException("Plan object creation failed. " + Status.Text);
+        }
+        views[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Idle();
         if (viewport.Camera.Plan || viewport.FirstPick != null || viewport.PlanPick != null)
         {
@@ -83,8 +114,8 @@ public sealed partial class PhysicalEditor
             explorer.Select(file.Contains("EditorSourcePoint") ? target.Corners.First() : target.Id);
             await Idle();
             if (!PropertyMode.IsVisible || !PropertyMode.Focus() ||
-                !PropertyMode.MoveFocus(new(FocusNavigationDirection.Previous)) || !viewport.IsKeyboardFocused ||
-                !viewport.MoveFocus(new(FocusNavigationDirection.Next)) || !PropertyMode.IsKeyboardFocusWithin)
+                !PropertyMode.MoveFocus(new(FocusNavigationDirection.Previous)) || Keyboard.FocusedElement is not TabItem properties ||
+                !properties.MoveFocus(new(FocusNavigationDirection.Next)) || !PropertyMode.IsKeyboardFocusWithin)
                 throw new InvalidOperationException($"Source inspector traversal failed. Visible {PropertyMode.IsVisible}, focus {Keyboard.FocusedElement}, {Status.Text}");
             PropertyMode.SelectedIndex = 1;
             if (Fields.IsEnabled) throw new InvalidOperationException("Prepared settings were editable.");
@@ -96,6 +127,7 @@ public sealed partial class PhysicalEditor
                 throw new InvalidOperationException("Missing physical point connectivity.");
             }
             PropertyMode.Focus();
+            if (file.Contains("Explorer")) ExplorerTabs.SelectedIndex = 0;
             await Idle();
             UiTestHarness.CaptureWindow(this, file);
             return;
@@ -119,7 +151,9 @@ public sealed partial class PhysicalEditor
         Width += 80;
         Project(false);
         await Idle();
-        BeginDraw("Frame");
+        var byId = Rail.Children.OfType<Button>().Single(button => button.ContextMenu != null);
+        var exactFrame = byId.ContextMenu.Items.OfType<MenuItem>().Single(i => (string)i.Header == "Frame...");
+        exactFrame.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         var corners = initial.Points.Where(p => p.Story.Value == "Base").OrderBy(p => p.Label).ToArray();
         projected = viewport.Camera.Project(initial, viewport.RenderSize);
         viewport.Pick(projected[corners.First().Id]);

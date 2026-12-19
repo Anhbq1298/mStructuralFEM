@@ -2,7 +2,11 @@
 
 ## Blank startup and drawing
 
-Start with an empty plan at Base and 1 m snap. There are no joints, members, supports or applied loads. The starter has three 3 m stories with concrete, two rectangular frame sections, a slab, a wall and self-weight definitions. Choose New to set the number and uniform height of stories in a separate window. Open accepts physical v2 and supported E2K files. Examples opens the truss and study workspace.
+Start with an empty plan at Base and 1 m snap. There are no joints, members, supports or applied loads. The starter has three 3 m stories with concrete, two rectangular frame sections, a slab, a wall and self-weight definitions. Choose New to set the number and uniform height of stories in a separate window. Open accepts physical v2 and supported E2K files. File > Examples and studies opens the truss and study workspace.
+
+Use the vertical toolbar on the far left. The arrow selects objects. Below it are Point, Frame, Column, Floor and Wall. Hover over an icon for instructions. The pencil opens the coordinate and point-ID tools. The Draw menu and tool list provide keyboard alternatives. The highlighted button indicates the current drawing mode.
+
+Expand Model Explorer to view stories, materials, sections and object families. Use Objects to filter members and Properties to inspect or edit the selection. Drag the divider to resize the panel. The Plan view and 3D view buttons change the same viewport. The 3D base grid is a visual reference at the lowest point elevation. Its spacing adapts to the model extent. It does not control snap spacing.
 
 Choose a level and snap increment in metres. Point takes one click. Frame takes two endpoints. Column goes up one story from a single click. Floor uses opposite corners of an axis-aligned rectangle. Wall uses two base endpoints and rises one story. Coordinates snap to the global XY grid, even when zoomed out and only major grid lines are visible. All stories are shown together. Switch to 3D or use Explorer to distinguish overlapping objects. Esc exits plan drawing. Use the coordinate and ID tools for other positions, sloping members and polygon corners.
 

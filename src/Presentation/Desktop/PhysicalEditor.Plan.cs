@@ -41,6 +41,7 @@ public sealed partial class PhysicalEditor
                 PropertyMode.Visibility = Visibility.Collapsed;
             }
             if (selection == null) ShowDrawingHelp();
+            UpdateTools();
             Status.Text = DrawHint();
             viewport.InvalidateVisual();
         }
@@ -66,7 +67,7 @@ public sealed partial class PhysicalEditor
         Fields.Children.Add(new TextBlock { Text = "Start drawing", FontSize = 19, FontWeight = FontWeights.SemiBold });
         foreach (var text in new[] { DrawHint(),
             "Use the level and snap controls above the plan. All levels are visible.",
-            "Use the coordinate and ID tools for exact positions or sloping members.",
+            "Use the pencil tool on the left for exact coordinates or members between existing points.",
             "Press Esc to select and edit objects. Assign supports before running analysis." })
         {
             Fields.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap,

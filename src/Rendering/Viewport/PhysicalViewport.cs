@@ -124,13 +124,15 @@ public sealed partial class PhysicalViewport : FrameworkElement
         Brush Resource(string key) => (Brush)FindResource(key);
         var foreground = Resource(Dark ? "EditorLight" : "EditorInk");
         var accent = Resource(Dark ? "EditorHighlight" : "Accent");
-        var pen = new Pen(Resource("Member"), Dense ? 1.15 : 3);
-        var shellPen = new Pen(Resource("Support"), Dense ? .55 : 1.5);
+        var pen = new Pen(Dark ? Brushes.LightSteelBlue : Brushes.DarkSlateBlue, Dense ? 1.7 : 3);
+        var shellPen = new Pen(Resource("Member"), Dense ? .65 : 1.5);
+        var wallPen = new Pen(Resource("Load"), Dense ? 1.15 : 2);
         Geometry? highlight = null;
         var selected = new Pen(accent, 6);
-        var surface = Resource(Dark ? "Night" : "Paper");
+        var surface = Dark ? Resource("Night") : Brushes.White;
         dc.DrawRectangle(surface, null, new Rect(RenderSize));
-        var points = Camera.Project(Model, RenderSize);
+        var points = Camera.Project(Model, RenderSize, out var project);
+        if (!Camera.Plan) DrawBasePlane(dc, project);
         void Label(string text, Point point, Brush ink, double size = 12)
         {
             var formatted = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
@@ -147,9 +149,10 @@ public sealed partial class PhysicalViewport : FrameworkElement
                 geometry.PolyLineTo(area.Corners.Skip(1).Select(id => points[id]).ToArray(), true, true);
             }
             shape.Freeze();
-            var fill = (Selected == area.Id ? accent : Resource("Support")).Clone();
-            fill.Opacity = Selected == area.Id ? 0.44 : Dense ? .065 : .2;
-            dc.DrawGeometry(fill, shellPen, shape);
+            var wall = area is WallObject;
+            var fill = (Selected == area.Id ? accent : Resource(wall ? "Load" : "Member")).Clone();
+            fill.Opacity = Selected == area.Id ? 0.5 : wall ? .35 : Dense ? .10 : .20;
+            dc.DrawGeometry(fill, wall ? wallPen : shellPen, shape);
             if (Selected == area.Id) highlight = shape;
             hits.Add((area.Id, shape));
         }
