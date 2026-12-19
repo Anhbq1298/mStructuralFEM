@@ -38,7 +38,18 @@ public static class DefinitionUsage
                 .Select(c => new ObjectRef("Combination", c.Name)),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
-        return [.. found];
+        return [.. found.Select(r => Shown(d, r))];
+    }
+
+    // Messages show names, not keys.
+    private static ObjectRef Shown(Definitions d, ObjectRef item)
+    {
+        var kind = item.Kind == "DiaphragmLoad" ? DefinitionKind.Diaphragm : Enum.TryParse<DefinitionKind>(item.Kind, out var found) ? found : (DefinitionKind?)null;
+        return item with
+        {
+            Label = kind is { } k ? d.NameOf(k, item.Label) : item.Label,
+            Story = item.Story is { } story ? d.NameOf(DefinitionKind.Story, story) : item.Story
+        };
     }
 
     private static ImmutableArray<LoadCaseDefinition> Cases(Definitions d) => d.Cases.IsDefault ? [] : d.Cases;

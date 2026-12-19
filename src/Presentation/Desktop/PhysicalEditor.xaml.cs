@@ -419,7 +419,7 @@ public sealed partial class PhysicalEditor : Window
 
     private static readonly string[] GravityStudies = ["Gravity", "Gravity + 6 modes", "P-Delta + 6 modes"];
 
-    private string[] StaticCases() => session.Document.Definitions.Cases is { IsDefault: false } cases
+    private string[] StaticCases() => session.Document.WithNames().Definitions.Cases is { IsDefault: false } cases
         ? [.. cases.Where(c => c.Options is LinearStaticOptions).Select(c => c.Name)] : [];
 
     private void ListCases()

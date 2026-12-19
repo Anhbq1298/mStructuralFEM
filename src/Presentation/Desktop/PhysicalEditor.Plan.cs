@@ -20,7 +20,7 @@ public sealed partial class PhysicalEditor
         var stories = session.Document.Definitions.Stories.OrderBy(s => s.Elevation).ToArray();
         if (stories.Length == 0) return;
         PlanTools.Visibility = Visibility.Visible;
-        ActiveLevel.ItemsSource = stories.Select(s => $"{s.Id.Value}   {s.Elevation:G6} m").ToArray();
+        ActiveLevel.ItemsSource = stories.Select(s => $"{session.Document.Definitions.NameOf(s.Id)}   {s.Elevation:G6} m").ToArray();
         ActiveLevel.SelectedIndex = locked && stories.Length > 1 ? 1 : 0;
         void SyncLevel()
         {

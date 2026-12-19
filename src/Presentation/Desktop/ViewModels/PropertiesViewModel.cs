@@ -111,15 +111,15 @@ internal sealed class PropertiesViewModel
     }
 
     private void FrameSection(PhysicalModel model, FrameSectionId? current = null) =>
-        Choose("Section", "Frame section", model.Definitions.FrameSections.Select(s => new Option(s.Id.Value, s.Id)), current);
+        Choose("Section", "Frame section", model.Definitions.FrameSections.Select(s => new Option(model.Definitions.NameOf(s.Id), s.Id)), current);
 
     private void ShellSection(PhysicalModel model, bool wall, ShellSectionId? current = null) =>
         Choose("Section", "Shell section", model.Definitions.ShellSections.Where(s => (s is WallSection) == wall)
-            .Select(s => new Option(s.Id.Value, s.Id)), current);
+            .Select(s => new Option(model.Definitions.NameOf(s.Id), s.Id)), current);
 
     public static PropertiesViewModel Edit(PhysicalModel model, IStructuralObject obj)
     {
-        var form = new PropertiesViewModel { Title = $"{obj.Label}   /   {obj.Story.Value}" };
+        var form = new PropertiesViewModel { Title = $"{obj.Label}   /   {model.Definitions.NameOf(obj.Story)}" };
         switch (obj)
         {
             case PointObject point:
@@ -162,7 +162,7 @@ internal sealed class PropertiesViewModel
                     .Select(name => new Option(name, name)));
                 if (!area.IsWall)
                 {
-                    form.Field("Diaphragm", "Rigid group", area.Diaphragm ?? "");
+                    form.Field("Diaphragm", "Rigid group", area.Diaphragm is { } rigid ? model.Definitions.NameOf(DefinitionKind.Diaphragm, rigid) : "");
                 }
                 form.Field("Membrane", "Membrane scale", area.MembraneScale);
                 form.Field("Bending", "Bending scale", area.BendingScale);
@@ -172,7 +172,7 @@ internal sealed class PropertiesViewModel
                     var group = !area.IsWall ? form.Get<string>("Diaphragm").Trim() : "";
                     var assign = new AssignAreaBehavior(area.Id, form.Get<ShellSectionId>("Section"),
                             behavior == "Use section" ? null : Enum.Parse<ShellModelingType>(behavior),
-                            group.Length == 0 ? null : group);
+                            group.Length == 0 ? null : model.Definitions.KeyOf(DefinitionKind.Diaphragm, group) ?? group);
                     double membrane = form.Get<double>("Membrane");
                     double bending = form.Get<double>("Bending");
                     // Unchanged scales must not overwrite directional modifiers set elsewhere.
@@ -189,7 +189,7 @@ internal sealed class PropertiesViewModel
     {
         var form = new PropertiesViewModel { Title = $"New {kind.ToLowerInvariant()}" };
         form.Field("Label", "Label", "");
-        form.Choose("Story", "Story", model.Definitions.Stories.Select(s => new Option(s.Id.Value, s.Id)));
+        form.Choose("Story", "Story", model.Definitions.Stories.Select(s => new Option(model.Definitions.NameOf(s.Id), s.Id)));
         var id = ObjectId.New();
         string Label() => form.Get<string>("Label").Trim();
         StoryId Story() => form.Get<StoryId>("Story");
@@ -200,7 +200,7 @@ internal sealed class PropertiesViewModel
             form.build = () => [new AddPoint(new(id, Label(), Story(), form.Position(), form.Locks()))];
             return form;
         }
-        var options = model.Points.Select(p => new Option($"{p.Label} · {p.Story.Value}", p.Id)).ToArray();
+        var options = model.Points.Select(p => new Option($"{p.Label} · {model.Definitions.NameOf(p.Story)}", p.Id)).ToArray();
         form.Choose("I", "Point I", options);
         form.Choose("J", "Point J", options);
         if (kind == "Frame")

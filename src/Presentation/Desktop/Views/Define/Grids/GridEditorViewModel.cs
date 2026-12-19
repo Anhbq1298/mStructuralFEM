@@ -8,8 +8,7 @@ internal sealed class GridEditorViewModel : DefinitionViewModelBase
 {
     private readonly GridSystem? own;
 
-    public GridEditorViewModel(FormContext context, string? original, string? source) : base(context, DefinitionKind.GridSystem, original, source, "G1",
-        (context.Model.Definitions.Grids.IsDefault ? [] : context.Model.Definitions.Grids).Select(g => g.Name))
+    public GridEditorViewModel(FormContext context, string? original, string? source) : base(context, DefinitionKind.GridSystem, original, source, "G1")
     {
         own = context.Model.Definitions.Grids.IsDefault ? null : context.Model.Definitions.Grids.FirstOrDefault(g => g.Name == (original ?? source));
         X = Add(new NumericField("Origin X", Dimension.Distance, context.Units, initial: own?.X ?? 0));
@@ -55,6 +54,6 @@ internal sealed class GridEditorViewModel : DefinitionViewModelBase
         // A line keeps its hidden state, which has no field here.
         IEnumerable<GridLine> Read(GridRow[] rows, GridAxis axis) => rows.Where(r => !r.IsBlank).Select(r => new GridLine(r.Label.Text.Trim(), axis, r.Ordinate.Value!.Value,
             Lines(axis).FirstOrDefault(l => l.Label == r.Label.Text.Trim())?.Visible ?? true, r.AtEnd.IsChecked == true));
-        return new DefineGridSystem(new(NewName, X.Value!.Value, Y.Value!.Value, Angle.Value!.Value, [.. Read(XLines, GridAxis.X), .. Read(YLines, GridAxis.Y)]));
+        return new DefineGridSystem(new(Key, X.Value!.Value, Y.Value!.Value, Angle.Value!.Value, [.. Read(XLines, GridAxis.X), .. Read(YLines, GridAxis.Y)]));
     }
 }

@@ -17,8 +17,8 @@ internal sealed class DefinitionManagerViewModel : DialogViewModelBase
     {
         this.family = family;
         AddCommand = new RelayCommand(() => Edit(null, null), () => Context.LockReason == null);
-        CopyCommand = new RelayCommand(() => Edit(null, Selected!.Name), () => Selected != null && Context.LockReason == null);
-        ModifyCommand = new RelayCommand(() => Edit(Selected!.Name, Selected.Name), () => Selected != null);
+        CopyCommand = new RelayCommand(() => Edit(null, Selected!.Key), () => Selected != null && Context.LockReason == null);
+        ModifyCommand = new RelayCommand(() => Edit(Selected!.Key, Selected.Key), () => Selected != null);
         DeleteCommand = new AsyncRelayCommand(Delete, () => Selected != null && Context.LockReason == null);
         Refresh();
     }
@@ -59,14 +59,14 @@ internal sealed class DefinitionManagerViewModel : DialogViewModelBase
 
     public void Refresh(string? select = null)
     {
-        select ??= Selected?.Name;
+        select ??= Selected?.Key;
         Rows = [.. family.Rows(Context).Where(r => r.Name.Contains(Search, StringComparison.CurrentCultureIgnoreCase) ||
             r.Detail.Contains(Search, StringComparison.CurrentCultureIgnoreCase))];
         OnPropertyChanged(nameof(Rows));
-        Selected = Rows.FirstOrDefault(r => r.Name == select) ?? Rows.FirstOrDefault();
+        Selected = Rows.FirstOrDefault(r => r.Key == select) ?? Rows.FirstOrDefault();
     }
 
-    private void Edit(string? name, string? source)
+    private void Edit(string? key, string? source)
     {
         if (family.Refuse(Context.Model, source) is { } reason)
         {
@@ -74,28 +74,29 @@ internal sealed class DefinitionManagerViewModel : DialogViewModelBase
             return;
         }
         Say("");
-        var before = family.Rows(Context).Select(r => r.Name).ToHashSet();
-        Show(family.Editor(name, source));
-        Refresh(family.Rows(Context).Select(r => r.Name).FirstOrDefault(n => !before.Contains(n)));
+        var before = family.Rows(Context).Select(r => r.Key).ToHashSet();
+        Show(family.Editor(key, source));
+        Refresh(family.Rows(Context).Select(r => r.Key).FirstOrDefault(n => !before.Contains(n)));
     }
 
     private async Task Delete()
     {
-        string name = Selected!.Name;
-        var used = DefinitionUsage.Find(Context.Model, family.Kind, name);
+        string key = Selected!.Key;
+        string name = Selected.Name;
+        var used = DefinitionUsage.Find(Context.Model, family.Kind, key);
         if (used.Length > 0)
         {
             Say($"{name} is used by {used.Length}: {string.Join(", ", used.Take(6).Select(u => u.Label))}{(used.Length > 6 ? "..." : "")}. Replace it there first.", true);
             return;
         }
-        if (confirming != name)
+        if (confirming != key)
         {
-            confirming = name;
+            confirming = key;
             Say($"{name} is not used. Press Delete again to remove it.");
             return;
         }
         confirming = null;
-        if (await Context.Submit([new DeleteDefinition(family.Kind, name)]) is { } error) Say(error, true);
+        if (await Context.Submit([new DeleteDefinition(family.Kind, key)]) is { } error) Say(error, true);
         else
         {
             Say($"Deleted {name}.");

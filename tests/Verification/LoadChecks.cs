@@ -213,7 +213,7 @@ public sealed class LoadChecks
         Assert.Contains("No matching load", Assert.Throws<InvalidDataException>(() => new Session(model).Execute(empty)).Message);
         Assert.Contains("is used by", Assert.Throws<InvalidDataException>(() => new Session(model).Execute(new DeleteDefinition(DefinitionKind.LoadPattern, "LIVE"))).Message);
         var renamed = Run(model, new RenameDefinition(DefinitionKind.LoadPattern, "LIVE", "Q"));
-        Assert.DoesNotContain("LIVE", JsonSerializer.Serialize(renamed));
+        Assert.DoesNotContain("LIVE", JsonSerializer.Serialize(renamed.WithNames()));
         Assert.Contains("not analysed yet", Assert.Throws<InvalidDataException>(() => Meshing.Build(model)).Message);
     }
 
@@ -257,6 +257,9 @@ public sealed class LoadChecks
         }
         var renamed = Run(model, new RenameDefinition(DefinitionKind.LoadCase, "NL", "Start"), new RenameDefinition(DefinitionKind.Combination, "ULS", "U1"),
             new RenameDefinition(DefinitionKind.SpectrumFunction, "EC8", "S1"), new RenameDefinition(DefinitionKind.Diaphragm, "D1", "Deck"));
+        Assert.Equal("NL", renamed.Definitions.Cases.Single(c => c.Name == "Modes").Stiffness.Case);
+        Assert.Equal("D1", renamed.Loads!.Diaphragm[0].Diaphragm);
+        renamed = renamed.WithNames();
         Assert.Equal("Start", renamed.Definitions.Cases.Single(c => c.Name == "Modes").Stiffness.Case);
         Assert.Equal("Deck", renamed.Loads!.Diaphragm[0].Diaphragm);
         Assert.Contains("is used by 2", Assert.Throws<InvalidDataException>(() => new Session(model).Execute(new DeleteDefinition(DefinitionKind.LoadCase, "NL"))).Message);

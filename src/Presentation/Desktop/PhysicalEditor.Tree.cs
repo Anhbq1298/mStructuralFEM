@@ -28,15 +28,15 @@ public sealed partial class PhysicalEditor
         var layout = Branch(root, "Structure layout", "");
         foreach (var story in defs.Stories.OrderByDescending(s => s.Elevation))
         {
-            layout.Items.Add($"{story.Id.Value}    {story.Elevation:G6} m");
+            layout.Items.Add($"{defs.NameOf(story.Id)}    {story.Elevation:G6} m");
         }
         var properties = Branch(root, "Properties", "");
         var materials = Branch(properties, "Materials", "");
-        foreach (var material in defs.Materials) materials.Items.Add(material.Id.Value);
+        foreach (var material in defs.Materials) materials.Items.Add(defs.NameOf(material.Id));
         var sections = Branch(properties, "Frame sections", "");
-        foreach (var section in defs.FrameSections) sections.Items.Add(section.Id.Value);
+        foreach (var section in defs.FrameSections) sections.Items.Add(defs.NameOf(section.Id));
         var shells = Branch(properties, "Area sections", "");
-        foreach (var shell in defs.ShellSections) shells.Items.Add(shell.Id.Value);
+        foreach (var shell in defs.ShellSections) shells.Items.Add(defs.NameOf(shell.Id));
         string groupName = model.Imported == null ? "Structural objects" : "Objects and mesh points";
         var objects = Branch(root, $"{groupName} ({explorer.Rows.Length})", "", true);
         foreach (var kind in new[] { "Point", "Beam", "Column", "Brace", "Floor", "Wall" }
@@ -48,7 +48,7 @@ public sealed partial class PhysicalEditor
             branch.DisplayMemberPath = nameof(ModelRow.Caption);
         }
         var loads = Branch(root, "Load patterns", "");
-        foreach (var pattern in defs.LoadPatterns) loads.Items.Add(pattern.Id.Value);
+        foreach (var pattern in defs.LoadPatterns) loads.Items.Add(defs.NameOf(pattern.Id));
         var mass = Branch(root, "Mass source", "");
         mass.Items.Add(defs.MassSource.Name);
     }

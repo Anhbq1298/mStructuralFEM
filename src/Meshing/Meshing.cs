@@ -13,12 +13,13 @@ public static class Meshing
     public static (Building Building, MeshReport? Report) Compile(PhysicalModel model, CancellationToken token = default)
     {
         model.Validate(token).ThrowIfInvalid();
-        AnalysisSupport.Check(model).ThrowIfInvalid();
+        AnalysisSupport.Check(model.WithNames()).ThrowIfInvalid();
         var imported = model.Imported;
         if (imported != null && imported.Binding != SnapshotEncoding.Binding(model))
         {
             throw new InvalidDataException("MS1204 Imported topology or its source changed. Regenerate the preparation.");
         }
+        model = model.WithNames();
         var definitions = model.Definitions;
         var materials = definitions.Materials.ToDictionary(m => m.Id);
         var frameSections = definitions.FrameSections.ToDictionary(s => s.Id);

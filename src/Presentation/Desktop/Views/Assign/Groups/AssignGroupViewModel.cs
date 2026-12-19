@@ -21,7 +21,7 @@ internal sealed class AssignGroupViewModel : GeometryViewModelBase<IStructuralOb
     protected override string Done => "Assigned.";
 
     private static IReadOnlyList<Option> Names(PhysicalModel model) =>
-        [.. (model.Definitions.Groups.IsDefault ? [] : model.Definitions.Groups).Select(g => new Option(g.Name, g.Name))];
+        [.. (model.Definitions.Groups.IsDefault ? [] : model.Definitions.Groups).Select(g => new Option(model.Definitions.NameOf(DefinitionKind.Group, g.Name), g.Name))];
 
     protected override void LoadFields() => Group.Options = Names(Context.Model);
 

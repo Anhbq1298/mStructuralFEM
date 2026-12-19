@@ -9,7 +9,7 @@ internal sealed class MassSourceViewModel : DialogViewModelBase
     public MassSourceViewModel(FormContext context) : base(context)
     {
         own = context.Model.Definitions.MassSource;
-        Rows = [.. context.Model.Definitions.LoadPatterns.Where(p => p.SelfWeightMultiplier == 0).Select(p => new AmountRow(p.Id.Value, false, Add(new NumericField(p.Id.Value,
+        Rows = [.. context.Model.Definitions.LoadPatterns.Where(p => p.SelfWeightMultiplier == 0).Select(p => new AmountRow(p.Id.Value, context.Model.Definitions.NameOf(p.Id), false, Add(new NumericField(context.Model.Definitions.NameOf(p.Id),
             Dimension.None, context.Units, NumericField.Nonnegative, true, own.Loads.IsDefault ? null : own.Loads.FirstOrDefault(l => l.Pattern == p.Id)?.Factor))))];
     }
 
@@ -19,7 +19,7 @@ internal sealed class MassSourceViewModel : DialogViewModelBase
 
     protected override ImmutableArray<IModelCommand> Commands()
     {
-        ImmutableArray<MassLoad> loads = [.. Rows.Where(r => r.Amount.Value is > 0).Select(r => new MassLoad(new(r.Name), r.Amount.Value!.Value))];
+        ImmutableArray<MassLoad> loads = [.. Rows.Where(r => r.Amount.Value is > 0).Select(r => new MassLoad(new(r.Key), r.Amount.Value!.Value))];
         return [new DefineMassSource(own with { Loads = loads.IsEmpty ? default : loads })];
     }
 

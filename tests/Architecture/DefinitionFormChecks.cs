@@ -21,7 +21,7 @@ public sealed class DefinitionFormChecks
     }
 
     [Fact]
-    public async Task RenamingASectionMovesItsFramesInOneStep()
+    public async Task RenamingASectionKeepsItsKeyAndFrames()
     {
         var context = Open();
         var before = context.Model;
@@ -33,9 +33,23 @@ public sealed class DefinitionFormChecks
         form.Sizes[0].Text = "700";
         form.Modifiers[4].Text = "0.35";
         await Commit(form);
-        var section = Assert.IsType<RectangleSection>(context.Model.Definitions.FrameSections.Single(s => s.Id.Value == "B300x700"));
+        var section = Assert.IsType<RectangleSection>(context.Model.Definitions.FrameSections.Single(s => s.Id.Value == "B300x500"));
+        Assert.Equal("B300x700", context.Model.Definitions.NameOf(section.Id));
         Assert.Equal((0.7, 0.3, 0.35), (section.Depth, section.Width, section.Modifiers!.I22));
         Assert.Equal(4, context.Model.Frames.Count(f => f.Section == section.Id));
+        Assert.Equal(before.Frames, context.Model.Frames);
+        // The list shows the name. The editor opens by key and shows the name too.
+        var manager = new DefinitionManagerViewModel(context, DefinitionFamilies.FrameSections);
+        Assert.Equal("B300x500", manager.Rows.Single(r => r.Name == "B300x700").Key);
+        Assert.Equal("B300x700", new FrameSectionEditorViewModel(context, "B300x500", "B300x500").Name.Text);
+        Assert.Contains(DefinitionOptions.FrameSections(context.Model), o => o.Text.StartsWith("B300x700"));
+        // A new section may take the name that is free now.
+        var again = new FrameSectionEditorViewModel(context, null, null);
+        again.Name.Text = "B300x500";
+        await Commit(again);
+        Assert.Equal(4, context.Model.Frames.Count(f => f.Section == section.Id));
+        Assert.Equal("B300x500~2", context.Model.Definitions.KeyOf(DefinitionKind.FrameSection, "B300x500"));
+        context.Session.Undo();
         context.Session.Undo();
         Assert.Same(before, context.Model);
     }
@@ -133,8 +147,8 @@ public sealed class DefinitionFormChecks
         var rename = new LoadPatternEditorViewModel(context, "LIVE", "LIVE");
         rename.Name.Text = "Office";
         await Commit(rename);
-        Assert.Contains(context.Model.Definitions.Cases.Single().Loads.OfType<PatternCaseLoad>(), l => l.Pattern.Value == "Office");
-        Assert.Equal("Office", context.Model.Definitions.LoadSets.Single().Rows.Single().Pattern.Value);
+        Assert.Contains(context.Model.Definitions.Cases.Single().Loads.OfType<PatternCaseLoad>(), l => l.Pattern.Value == "LIVE");
+        Assert.Equal("Office", context.Model.WithNames().Definitions.LoadSets.Single().Rows.Single().Pattern.Value);
     }
 
     [Fact]
@@ -221,11 +235,11 @@ public sealed class DefinitionFormChecks
         top.Master.IsChecked = true;
         form.AddCommand.Execute(null);
         Assert.Equal("4.5", form.Rows[0].Height.Text);
-        form.Rows[0].Similar.Selected = form.Rows[0].Similar.Options.Single(o => Equals(o.Value, top.Own!.Id.Value));
+        form.Rows[0].Similar.Selected = form.Rows[0].Similar.Options.Single(o => Equals(o.Value, top.Own!.Id));
         await Commit(form);
         var stories = context.Model.Definitions.Stories.OrderBy(s => s.Elevation).ToArray();
         Assert.Equal([lowest, lowest + 4.5, lowest + 9], stories.Select(s => s.Elevation));
-        Assert.Equal(("Roof", new StoryId("Roof")), (stories[1].Id.Value, stories[2].SimilarTo));
+        Assert.Equal(("Roof", top.Own!.Id, (StoryId?)top.Own.Id), (context.Model.Definitions.NameOf(stories[1].Id), stories[1].Id, stories[2].SimilarTo));
         Assert.All(before.Points.Zip(context.Model.Points), p =>
             Assert.Equal(p.First.Position.Z == oldTop ? lowest + 4.5 : p.First.Position.Z, p.Second.Position.Z));
         context.Session.Undo();

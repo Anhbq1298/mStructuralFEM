@@ -12,7 +12,7 @@ internal sealed class PDeltaViewModel : DialogViewModelBase
         Method = Add(new ChoiceField("Method", [new("None", PDeltaMethod.None), new("Non-iterative, based on mass", PDeltaMethod.NonIterativeMass),
             new("Iterative, based on loads", PDeltaMethod.IterativeLoads)], own?.Method ?? PDeltaMethod.None));
         Tolerance = Add(new NumericField("Relative tolerance", Dimension.None, context.Units, NumericField.Positive, initial: own?.Tolerance ?? 1e-4));
-        Rows = [.. context.Model.Definitions.LoadPatterns.Select(p => new AmountRow(p.Id.Value, false, Add(new NumericField(p.Id.Value, Dimension.None, context.Units,
+        Rows = [.. context.Model.Definitions.LoadPatterns.Select(p => new AmountRow(p.Id.Value, context.Model.Definitions.NameOf(p.Id), false, Add(new NumericField(context.Model.Definitions.NameOf(p.Id), Dimension.None, context.Units,
             optional: true, initial: own?.Loads.FirstOrDefault(l => l.Pattern == p.Id)?.Factor))))];
         FieldEdited();
     }
@@ -31,7 +31,7 @@ internal sealed class PDeltaViewModel : DialogViewModelBase
     }
 
     protected override ImmutableArray<IModelCommand> Commands() => [new DefinePDelta(new(Method.Get<PDeltaMethod>(), Tolerance.Value ?? 1e-4,
-        Iterative ? [.. Rows.Where(r => r.Amount.Value != null).Select(r => new PatternCaseLoad(new(r.Name), r.Amount.Value!.Value))] : []))];
+        Iterative ? [.. Rows.Where(r => r.Amount.Value != null).Select(r => new PatternCaseLoad(new(r.Key), r.Amount.Value!.Value))] : []))];
 
     public override string Help => "Settings shared by the cases that use preset P-Delta. The iterative method needs the gravity loads that cause the effect. These settings can be stored but are not analysed yet. The P-Delta run in the toolbar uses story masses.";
 }

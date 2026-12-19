@@ -15,6 +15,7 @@ public sealed class ObjectColors
 
     public ObjectColors(PhysicalModel model, ColorMode mode)
     {
+        model = model.WithNames();
         var points = model.Points.ToDictionary(p => p.Id);
         var frames = model.Definitions.FrameSections.ToDictionary(s => s.Id);
         var shells = model.Definitions.ShellSections.ToDictionary(s => s.Id);

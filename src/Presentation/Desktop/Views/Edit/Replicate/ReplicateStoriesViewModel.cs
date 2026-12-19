@@ -10,10 +10,12 @@ internal sealed class ReplicateStoriesViewModel : GeometryViewModelBase<IStructu
     public ReplicateStoriesViewModel(FormContext context) : base(context, "objects")
     {
         WithAssignments = Add(new FlagField("Copy assignments and loads", true));
-        Stories = [.. context.Model.Definitions.Stories.OrderByDescending(s => s.Elevation).Select(s => Add(new FlagField(s.Id.Value)))];
+        keys = [.. context.Model.Definitions.Stories.OrderByDescending(s => s.Elevation).Select(s => s.Id)];
+        Stories = [.. keys.Select(id => Add(new FlagField(context.Model.Definitions.NameOf(id))))];
         Refresh();
     }
 
+    private readonly StoryId[] keys;
     public FlagField WithAssignments { get; }
     public override string Help => "Copies the selected objects to the ticked stories at the same plan position. A copy that would land on an object of the same type is left out.";
     public FlagField[] Stories { get; }
@@ -24,5 +26,5 @@ internal sealed class ReplicateStoriesViewModel : GeometryViewModelBase<IStructu
 
     private ReplicateCommand? command;
 
-    protected override IEnumerable<IModelCommand> Edits() => [command = new ReplicateToStories(Chosen, [.. Stories.Where(s => s.IsChecked == true).Select(s => new StoryId(s.Label))], WithAssignments.IsChecked == true)];
+    protected override IEnumerable<IModelCommand> Edits() => [command = new ReplicateToStories(Chosen, [.. keys.Where((_, i) => Stories[i].IsChecked == true)], WithAssignments.IsChecked == true)];
 }

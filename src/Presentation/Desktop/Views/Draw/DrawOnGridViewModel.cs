@@ -10,8 +10,8 @@ internal sealed class DrawOnGridViewModel : DialogViewModelBase
     public DrawOnGridViewModel(FormContext context) : base(context)
     {
         Kind = Add(new ChoiceField("Draw", EnumOptions.Of<GridDrawing>(), GridDrawing.Columns));
-        Grid = Add(new ChoiceField("Grid system", [.. Grids(context.Model).Select(g => new Option(g.Name, g.Name))], Grids(context.Model).FirstOrDefault()?.Name));
-        Story = Add(new ChoiceField("Story", [.. context.Model.Definitions.Stories.OrderBy(s => s.Elevation).Skip(1).Select(s => new Option(s.Id.Value, s.Id))], context.Model.Definitions.Stories.OrderBy(s => s.Elevation).Skip(1).FirstOrDefault()?.Id));
+        Grid = Add(new ChoiceField("Grid system", [.. Grids(context.Model).Select(g => new Option(context.Model.Definitions.NameOf(DefinitionKind.GridSystem, g.Name), g.Name))], Grids(context.Model).FirstOrDefault()?.Name));
+        Story = Add(new ChoiceField("Story", [.. context.Model.Definitions.Stories.OrderBy(s => s.Elevation).Skip(1).Select(s => new Option(context.Model.Definitions.NameOf(s.Id), s.Id))], context.Model.Definitions.Stories.OrderBy(s => s.Elevation).Skip(1).FirstOrDefault()?.Id));
         Section = Add(new ChoiceField("Section", []));
         ShowSections();
     }
@@ -31,8 +31,9 @@ internal sealed class DrawOnGridViewModel : DialogViewModelBase
     private void ShowSections()
     {
         var d = Context.Model.Definitions;
-        Section.Options = [.. DefinitionOptions.Names(Kind.Get<GridDrawing>() is GridDrawing.Columns or GridDrawing.Beams
-            ? d.FrameSections.Select(s => s.Id.Value) : d.ShellSections.Where(s => s is not WallSection).Select(s => s.Id.Value))];
+        Section.Options = [.. Kind.Get<GridDrawing>() is GridDrawing.Columns or GridDrawing.Beams
+            ? DefinitionOptions.Names(Context.Model, DefinitionKind.FrameSection, d.FrameSections.Select(s => s.Id.Value))
+            : DefinitionOptions.Names(Context.Model, DefinitionKind.ShellSection, d.ShellSections.Where(s => s is not WallSection).Select(s => s.Id.Value))];
     }
 
     protected override ImmutableArray<IModelCommand> Commands() => [new DrawOnGrid(Grid.Name!, Story.Get<StoryId>(), Kind.Get<GridDrawing>(), Section.Name!)];

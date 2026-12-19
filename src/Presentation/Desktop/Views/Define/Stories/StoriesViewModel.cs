@@ -13,7 +13,7 @@ internal sealed class StoriesViewModel : DialogViewModelBase
     public StoriesViewModel(FormContext context) : base(context)
     {
         var stories = context.Model.Definitions.Stories.OrderBy(s => s.Elevation).ToArray();
-        existing = [new("None", ChoiceField.None), .. stories.Select(s => new Option(s.Id.Value, s.Id.Value))];
+        existing = [new("None", ChoiceField.None), .. stories.Select(s => new Option(context.Model.Definitions.NameOf(s.Id), s.Id))];
         Base = Add(new NumericField("Elevation of the lowest story", Dimension.Distance, context.Units, initial: stories[0].Elevation));
         Rows = [.. stories.Select((s, i) => Row(s, i == 0 ? 0 : s.Elevation - stories[i - 1].Elevation)).Reverse()];
         Original = Rows;
@@ -35,16 +35,15 @@ internal sealed class StoriesViewModel : DialogViewModelBase
     public override string Help => "Height is measured to the story below. Joints keep their distance from their own story, so columns follow a changed height. " +
         "Removing a story moves the stories above it down, and a story with objects cannot be removed. " +
         "Mark one story as master and set others similar to it to repeat one edit on all of them.";
-    public override string? Blocked => base.Blocked ?? (Rows.GroupBy(r => r.NewName).Any(g => g.Count() > 1) ? "Two stories have the same name."
-        : Rows.Any(r => r.NewName != r.Own?.Id.Value && Rows.Any(o => o != r && o.Own?.Id.Value == r.NewName)) ? "A story cannot take the earlier name of another story in one step." : null);
+    public override string? Blocked => base.Blocked ?? (Rows.GroupBy(r => r.NewName).Any(g => g.Count() > 1) ? "Two stories have the same name." : null);
 
     private StoryRow Row(StoryDefinition? own, double gap)
     {
         bool lowest = own != null && own.Elevation == Context.Model.Definitions.Stories.Min(s => s.Elevation);
         var height = Add(new NumericField("Height", Dimension.Distance, Context.Units, lowest ? null : NumericField.Positive, initial: gap));
         height.IsEnabled = !lowest;
-        return new(own, gap, Add(new TextField("Name", own?.Id.Value ?? NextName())), height, Add(new FlagField("Master", own?.IsMaster ?? false)),
-            Add(new ChoiceField("Similar to", existing, own?.SimilarTo is { } similar ? similar.Value : ChoiceField.None)));
+        return new(own, gap, Add(new TextField("Name", own == null ? NextName() : Context.Model.Definitions.NameOf(own.Id))), height, Add(new FlagField("Master", own?.IsMaster ?? false)),
+            Add(new ChoiceField("Similar to", existing, own?.SimilarTo is { } similar ? similar : ChoiceField.None)));
     }
 
     private string NextName()
@@ -74,7 +73,14 @@ internal sealed class StoriesViewModel : DialogViewModelBase
 
     protected override ImmutableArray<IModelCommand> Commands()
     {
-        var names = Rows.Where(r => r.Own != null).ToDictionary(r => r.Own!.Id.Value, r => r.NewName);
+        var d = Context.Model.Definitions;
+        var taken = d.Keys(DefinitionKind.Story).ToHashSet(StringComparer.Ordinal);
+        string NewKey(string name)
+        {
+            string key = d.NewKey(DefinitionKind.Story, name);
+            while (!taken.Add(key)) key += "~";
+            return key;
+        }
         var stories = new List<StoryDefinition>();
         foreach (var row in Rows.Reverse())
         {
@@ -83,12 +89,11 @@ internal sealed class StoriesViewModel : DialogViewModelBase
             // An untouched story keeps its stored elevation exactly.
             double elevation = below == null ? Base.Value!.Value
                 : row.Own != null && row.Own.Elevation - below.Elevation == height ? row.Own.Elevation : below.Elevation + height;
-            StoryId? similar = row.Similar.Name is { } name ? new(names.GetValueOrDefault(name, name)) : null;
-            stories.Add(new(new(row.NewName), elevation, row.Own != null && height == row.Gap ? row.Own.Height : height, row.Master.IsChecked == true, similar));
+            stories.Add(new(row.Own?.Id ?? new(NewKey(row.NewName)), elevation, row.Own != null && height == row.Gap ? row.Own.Height : height, row.Master.IsChecked == true, row.Similar.Value as StoryId?));
         }
         ImmutableArray<StoryDefinition> table = [.. stories];
-        var renames = Rows.Where(r => r.Own != null && r.Own.Id.Value != r.NewName)
-            .Select(r => (IModelCommand)new RenameDefinition(DefinitionKind.Story, r.Own!.Id.Value, r.NewName));
-        return renames.Any() || !table.SequenceEqual(Context.Model.Definitions.Stories.OrderBy(s => s.Elevation)) ? [.. renames, new DefineStories(table)] : [];
+        ImmutableArray<string> names = [.. Rows.Reverse().Select(r => r.NewName)];
+        var before = d.Stories.OrderBy(s => s.Elevation).ToArray();
+        return table.SequenceEqual(before) && names.SequenceEqual(before.Select(s => d.NameOf(s.Id))) ? [] : [new DefineStories(table, names)];
     }
 }

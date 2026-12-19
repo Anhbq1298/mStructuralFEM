@@ -8,7 +8,7 @@ namespace Structural.Hosts.Desktop;
 internal sealed class LinkPropertyViewModel : DefinitionViewModelBase
 {
     public LinkPropertyViewModel(FormContext context, string? original, string? source)
-        : base(context, DefinitionKind.LinkProperty, original, source, "LINK", All(context.Model).Select(l => l.Name))
+        : base(context, DefinitionKind.LinkProperty, original, source, "LINK")
     {
         var own = All(context.Model).FirstOrDefault(l => l.Name == (original ?? source)) ?? new("");
         var k = own.Components();
@@ -25,7 +25,7 @@ internal sealed class LinkPropertyViewModel : DefinitionViewModelBase
     protected override IModelCommand Define()
     {
         double[] k = [.. Translations.Concat(Rotations).Select(f => f.Value!.Value)];
-        return new DefineLinkProperty(new(NewName, k[0], k[1], k[2], k[3], k[4], k[5]) { Color = ColorOf(Color) });
+        return new DefineLinkProperty(new(Key, k[0], k[1], k[2], k[3], k[4], k[5]) { Color = ColorOf(Color) });
     }
 
     public override string Help => "Linear stiffness of a link in its local axes. Rotational stiffness is per radian. Link objects cannot be drawn or analysed yet.";

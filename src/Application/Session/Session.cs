@@ -137,10 +137,10 @@ public sealed class Session
     public Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, IAnalysisCase analysis, CancellationToken token = default) =>
         AnalyzeAsync(solver, _ => analysis, token);
 
-    /// <summary>Runs a load case of the document.</summary>
+    /// <summary>Runs a load case of the document by its displayed name.</summary>
     public Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, string caseName, CancellationToken token = default)
     {
-        var cases = Document.Definitions.Cases;
+        var cases = Document.WithNames().Definitions.Cases;
         var definition = cases.IsDefault ? null : cases.FirstOrDefault(c => c.Name == caseName);
         return definition == null ? throw new KeyNotFoundException($"Unknown load case {caseName}.")
             : AnalyzeAsync(solver, model => CaseFactory.Static(model, definition), token);

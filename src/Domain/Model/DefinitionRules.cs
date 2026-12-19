@@ -25,6 +25,22 @@ internal static class DefinitionRules
             }
             return names;
         }
+        foreach (var group in (d.Names.IsDefault ? [] : d.Names).GroupBy(n => n?.Kind))
+        {
+            token.ThrowIfCancellationRequested();
+            if (group.Key is not { } kind || !Enum.IsDefined(kind) || group.Any(n => string.IsNullOrWhiteSpace(n.Name) || n.Name == n.Key) ||
+                group.Select(n => n.Key).Distinct().Count() != group.Count())
+            {
+                bag.Error("MS1201", new("DefinitionName", group.Key?.ToString() ?? "?"), "Use one name, different from the key, for each renamed definition.");
+                continue;
+            }
+            var keys = d.Keys(kind).ToHashSet(StringComparer.Ordinal);
+            foreach (var lost in group.Where(n => !keys.Contains(n.Key))) bag.Error("MS1202", new(kind.ToString(), lost.Name), "A name without a definition.");
+            foreach (var same in keys.GroupBy(k => d.NameOf(kind, k)).Where(g => g.Count() > 1))
+            {
+                bag.Error("MS1201", new(kind.ToString(), same.Key), "Two definitions show the same name.");
+            }
+        }
         static bool Nonnegative(double v) => double.IsFinite(v) && v >= 0;
         var diaphragms = Names(d.Diaphragms, "Diaphragm", x => x.Name, x => Enum.IsDefined(x.Rigidity));
         var links = Names(d.LinkProperties, "LinkProperty", x => x.Name,

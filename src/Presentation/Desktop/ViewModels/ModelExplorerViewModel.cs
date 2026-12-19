@@ -24,10 +24,10 @@ internal sealed class ModelExplorerViewModel(IMessenger messenger)
         {
             token.ThrowIfCancellationRequested();
             lengths.Add(frame.Id, frame.Length(points));
-            rows.Add(new(frame, frame.Role(points).ToString()));
+            rows.Add(new(frame, frame.Role(points).ToString(), model.Definitions.NameOf(frame.Story)));
         }
-        rows.AddRange(model.Areas.Select(a => new ModelRow(a, a.Role.ToString())));
-        rows.AddRange(model.Points.Select(p => new ModelRow(p, "Point")));
+        rows.AddRange(model.Areas.Select(a => new ModelRow(a, a.Role.ToString(), model.Definitions.NameOf(a.Story))));
+        rows.AddRange(model.Points.Select(p => new ModelRow(p, "Point", model.Definitions.NameOf(p.Story))));
         Lengths = lengths;
         Rows = [.. rows];
     }

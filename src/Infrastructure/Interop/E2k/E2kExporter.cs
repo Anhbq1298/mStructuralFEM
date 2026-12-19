@@ -13,6 +13,7 @@ public static class E2kExporter
     public static E2kExport Export(PhysicalModel model, E2kUnits? fileUnits = null, CancellationToken token = default)
     {
         model.Validate(token).ThrowIfInvalid();
+        model = model.WithNames();
         var units = fileUnits ?? E2kUnits.NewtonMetre;
         var d = model.Definitions;
         var rows = new E2kRows();

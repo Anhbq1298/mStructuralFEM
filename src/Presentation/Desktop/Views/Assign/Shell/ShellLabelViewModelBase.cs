@@ -19,7 +19,7 @@ internal abstract class ShellLabelViewModelBase : AssignmentViewModelBase<AreaOb
     public TextField NewLabel { get; }
     public override string Help => "Walls with the same label are read as one when forces are summed and checked. Labels add no stiffness. None removes the label.";
 
-    private IReadOnlyList<Option> Options() => [DefinitionOptions.None, .. DefinitionOptions.Names(Context.Model.Areas.Select(own))];
+    private IReadOnlyList<Option> Options() => [DefinitionOptions.None, .. Context.Model.Areas.Select(own).OfType<string>().Distinct().Order(StringComparer.CurrentCulture).Select(n => new Option(n, n))];
 
     protected override bool Accepts(AreaObject item) => item.IsWall;
 

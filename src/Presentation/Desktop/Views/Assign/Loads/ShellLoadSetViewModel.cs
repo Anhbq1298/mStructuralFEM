@@ -35,7 +35,7 @@ internal sealed class ShellLoadSetViewModel : AssignmentViewModelBase<AreaObject
         var sets = Context.Model.Definitions.LoadSets;
         var set = sets.IsDefault ? null : sets.FirstOrDefault(s => s.Name == LoadSet.Name);
         Contents = set == null ? "" : string.Join("\n", set.Rows.Select(r =>
-            $"{r.Pattern.Value}   {Context.Units.Format(r.Value, Dimension.Pressure)} {Context.Units.Symbol(Dimension.Pressure)}"));
+            $"{Context.Model.Definitions.NameOf(r.Pattern)}   {Context.Units.Format(r.Value, Dimension.Pressure)} {Context.Units.Symbol(Dimension.Pressure)}"));
         OnPropertyChanged(nameof(Contents));
     }
 

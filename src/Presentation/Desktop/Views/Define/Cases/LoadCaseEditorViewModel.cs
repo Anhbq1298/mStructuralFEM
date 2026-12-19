@@ -7,13 +7,13 @@ namespace Structural.Hosts.Desktop;
 internal sealed class LoadCaseEditorViewModel : DefinitionViewModelBase
 {
     public LoadCaseEditorViewModel(FormContext context, string? original, string? source)
-        : base(context, DefinitionKind.LoadCase, original, source, "CASE", (context.Model.Definitions.Cases.IsDefault ? [] : context.Model.Definitions.Cases).Select(c => c.Name))
+        : base(context, DefinitionKind.LoadCase, original, source, "CASE")
     {
         var cases = context.Model.Definitions.Cases;
         var own = cases.IsDefault ? null : cases.FirstOrDefault(c => c.Name == (original ?? source));
         Stiffness = Add(new ChoiceField("Initial stiffness", [new("Zero initial conditions", StiffnessSource.Unstressed),
             new("Preset P-Delta settings", StiffnessSource.PresetPDelta)], own?.Stiffness.Source ?? StiffnessSource.Unstressed));
-        Rows = [.. context.Model.Definitions.LoadPatterns.Select(p => new AmountRow(p.Id.Value, false, Add(new NumericField(p.Id.Value, Dimension.None, context.Units,
+        Rows = [.. context.Model.Definitions.LoadPatterns.Select(p => new AmountRow(p.Id.Value, context.Model.Definitions.NameOf(p.Id), false, Add(new NumericField(context.Model.Definitions.NameOf(p.Id), Dimension.None, context.Units,
             optional: true, initial: own?.Loads.OfType<PatternCaseLoad>().FirstOrDefault(l => l.Pattern == p.Id)?.Factor))))];
     }
 
@@ -31,7 +31,7 @@ internal sealed class LoadCaseEditorViewModel : DefinitionViewModelBase
             ? null : "Only linear static cases with one row per pattern can be edited here.";
     }
 
-    protected override IModelCommand Define() => new DefineLoadCase(new(NewName, new(Stiffness.Get<StiffnessSource>()),
-        [.. Rows.Where(r => r.Amount.Value != null).Select(r => new PatternCaseLoad(new(r.Name), r.Amount.Value!.Value))], new LinearStaticOptions()));
+    protected override IModelCommand Define() => new DefineLoadCase(new(Key, new(Stiffness.Get<StiffnessSource>()),
+        [.. Rows.Where(r => r.Amount.Value != null).Select(r => new PatternCaseLoad(new(r.Key), r.Amount.Value!.Value))], new LinearStaticOptions()));
     public override string Help => "A linear static case sums load patterns with scale factors. A blank pattern is left out. Other case types, and P-Delta stiffness, can be stored but not run from here yet.";
 }

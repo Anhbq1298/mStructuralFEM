@@ -7,7 +7,7 @@ namespace Structural.Hosts.Desktop;
 internal sealed class ShellSectionEditorViewModel : DefinitionViewModelBase
 {
     public ShellSectionEditorViewModel(FormContext context, string? original, string? source)
-        : base(context, DefinitionKind.ShellSection, original, source, "Slab", context.Model.Definitions.ShellSections.Select(s => s.Id.Value))
+        : base(context, DefinitionKind.ShellSection, original, source, "Slab")
     {
         own = context.Model.Definitions.ShellSections.FirstOrDefault(s => s.Id.Value == (original ?? source));
         Category = Add(new ChoiceField("Category", [new("Slab", 0), new("Wall", 1), new("Deck", 2)], own is WallSection ? 1 : own is DeckSection ? 2 : 0));
@@ -34,7 +34,7 @@ internal sealed class ShellSectionEditorViewModel : DefinitionViewModelBase
 
     protected override IModelCommand Define()
     {
-        var id = new ShellSectionId(NewName);
+        var id = new ShellSectionId(Key);
         var material = Material.Get<MaterialId>();
         var modeling = Modeling.Get<ShellModelingType>();
         double t = Thickness.Value!.Value;

@@ -7,7 +7,7 @@ namespace Structural.Hosts.Desktop;
 internal sealed class FrameSectionEditorViewModel : DefinitionViewModelBase
 {
     public FrameSectionEditorViewModel(FormContext context, string? original, string? source)
-        : base(context, DefinitionKind.FrameSection, original, source, "Section", context.Model.Definitions.FrameSections.Select(s => s.Id.Value))
+        : base(context, DefinitionKind.FrameSection, original, source, "Section")
     {
         var own = context.Model.Definitions.FrameSections.FirstOrDefault(s => s.Id.Value == (original ?? source));
         var rectangle = own as RectangleSection;
@@ -56,8 +56,8 @@ internal sealed class FrameSectionEditorViewModel : DefinitionViewModelBase
         var p = Properties.Select(x => x.Value ?? 0).ToArray();
         var m = Modifiers.Select(x => x.Value!.Value).ToArray();
         var factors = new FrameModifiers(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7]);
-        FrameSection section = IsGeneral ? new GeneralSection(new(NewName), material, p[0], p[1], p[2], p[3], p[4], p[5])
-            : new RectangleSection(new(NewName), material, Sizes[1].Value!.Value, Sizes[0].Value!.Value);
+        FrameSection section = IsGeneral ? new GeneralSection(new(Key), material, p[0], p[1], p[2], p[3], p[4], p[5])
+            : new RectangleSection(new(Key), material, Sizes[1].Value!.Value, Sizes[0].Value!.Value);
         return new DefineFrameSection(section with { Modifiers = factors == new FrameModifiers() ? null : factors, Color = ColorOf(Color), Behavior = Behavior.Get<FrameBehavior>() });
     }
     public override string Help => "Depth lies along local axis 2 and width along local axis 3. A general section takes its properties directly. A truss section needs an area only. Modifiers here multiply the modifiers of each frame.";

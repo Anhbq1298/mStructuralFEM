@@ -7,7 +7,7 @@ namespace Structural.Hosts.Desktop;
 internal sealed class MaterialViewModel : DefinitionViewModelBase
 {
     public MaterialViewModel(FormContext context, string? original, string? source)
-        : base(context, DefinitionKind.Material, original, source, "Material", context.Model.Definitions.Materials.Select(m => m.Id.Value))
+        : base(context, DefinitionKind.Material, original, source, "Material")
     {
         var own = context.Model.Definitions.Materials.FirstOrDefault(m => m.Id.Value == (original ?? source));
         loaded = original == null ? null : own;
@@ -35,7 +35,7 @@ internal sealed class MaterialViewModel : DefinitionViewModelBase
         Add(new NumericField(label, Dimension.Pressure, Context.Units, NumericField.Positive, true, value));
 
     // An unchanged weight keeps a mass density that was set on its own.
-    protected override IModelCommand Define() => new DefineMaterial(new(new(NewName), Kind.Get<MaterialKind>(), E.Value!.Value, Nu.Value!.Value,
+    protected override IModelCommand Define() => new DefineMaterial(new(new(Key), Kind.Get<MaterialKind>(), E.Value!.Value, Nu.Value!.Value,
         Weight.Value!.Value, loaded != null && !Weight.IsEdited ? loaded.MassDensity : Weight.Value.Value / 9.80665, Fc.Value, Fy.Value, Fu.Value) { Color = ColorOf(Color) });
     public override string Help => "The mass density follows from the weight density and standard gravity. Strengths are optional and are not used by the analysis.";
 }

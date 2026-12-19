@@ -37,4 +37,8 @@ public sealed record Definitions(ImmutableArray<Material> Materials, ImmutableAr
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MeshSettings? Mesh { get; init; }
+
+    /// <summary>Names that differ from their keys. A definition without an entry is shown by its key.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<DefinitionName> Names { get; init; }
 }

@@ -12,14 +12,14 @@ public sealed record DeleteDefinition(DefinitionKind Kind, string Key) : Definit
         if (used.Length > 0)
         {
             var names = string.Join(", ", used.Take(5).Select(r => r.Label));
-            throw new InvalidDataException($"{Kind} {Key} is used by {used.Length} item(s): {names}. Replace them first.");
+            throw new InvalidDataException($"{Kind} {d.Definitions.NameOf(Kind, Key)} is used by {used.Length} item(s): {names}. Replace them first.");
         }
         ImmutableArray<T> Drop<T>(ImmutableArray<T> items, Func<T, string> name) where T : class
         {
             var item = items.IsDefault ? null : items.FirstOrDefault(x => name(x) == Key);
             return item == null ? throw new InvalidDataException($"Unknown {Kind} {Key}.") : items.Remove(item);
         }
-        var s = d.Definitions;
+        var s = d.Definitions with { Names = Without(d.Definitions.Names, Kind, Key) };
         return d with
         {
             Definitions = Kind switch

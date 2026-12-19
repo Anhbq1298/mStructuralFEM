@@ -10,9 +10,10 @@ internal sealed class SelectObjectsViewModel : DialogViewModelBase
 {
     public SelectObjectsViewModel(FormContext context) : base(context)
     {
-        Story = Add(new ChoiceField("Story", [new Option("Any", ChoiceField.None), .. context.Model.Definitions.Stories.Select(s => new Option(s.Id.Value, s.Id))], ChoiceField.None));
-        Section = Add(new ChoiceField("Section", [new Option("Any", ChoiceField.None), .. DefinitionOptions.Names(context.Model.Definitions.FrameSections.Select(s => s.Id.Value).Concat(context.Model.Definitions.ShellSections.Select(s => s.Id.Value)))], ChoiceField.None));
-        Group = Add(new ChoiceField("Group", [new Option("Any", ChoiceField.None), .. DefinitionOptions.Names(context.Model.Objects().SelectMany(o => o.Groups))], ChoiceField.None));
+        Story = Add(new ChoiceField("Story", [new Option("Any", ChoiceField.None), .. context.Model.Definitions.Stories.Select(s => new Option(context.Model.Definitions.NameOf(s.Id), s.Id))], ChoiceField.None));
+        Section = Add(new ChoiceField("Section", [new Option("Any", ChoiceField.None), .. DefinitionOptions.Names(context.Model, DefinitionKind.FrameSection, context.Model.Definitions.FrameSections.Select(s => s.Id.Value)),
+            .. DefinitionOptions.Names(context.Model, DefinitionKind.ShellSection, context.Model.Definitions.ShellSections.Select(s => s.Id.Value))], ChoiceField.None));
+        Group = Add(new ChoiceField("Group", [new Option("Any", ChoiceField.None), .. DefinitionOptions.Names(context.Model, DefinitionKind.Group, context.Model.Objects().SelectMany(o => o.Groups))], ChoiceField.None));
         Kind = Add(new ChoiceField("Objects", [new("All", 0), new("Joints", 1), new("Frames", 2), new("Shells", 3)], 0));
         Extend = Add(new FlagField("Add to the current selection"));
     }

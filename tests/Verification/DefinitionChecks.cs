@@ -2,9 +2,11 @@ using Structural.Analysis.AnalysisCases;
 using Structural.Analysis.Meshing;
 using Structural.Application.Commands;
 using Structural.Application.Interop;
+using Structural.Application.Interop.E2k;
 using Structural.Application.Sessions;
 using Structural.Core.Diagnostics;
 using Structural.Core.Domain;
+using System.Text.Json;
 using Xunit;
 
 namespace Verification;
@@ -36,12 +38,84 @@ public sealed class DefinitionChecks
         {
             int uses = DefinitionUsage.Find(session.Document, kind, name).Length;
             session.Execute(new RenameDefinition(kind, name, "Renamed"));
-            Assert.Empty(DefinitionUsage.Find(session.Document, kind, name));
-            Assert.Equal(uses, DefinitionUsage.Find(session.Document, kind, "Renamed").Length);
+            var after = session.Document;
+            // No object and no definition changes, only the table of names.
+            Assert.Equal(JsonSerializer.Serialize(before), JsonSerializer.Serialize(after with { Version = before.Version, Definitions = after.Definitions with { Names = default } }));
+            Assert.Equal(uses, DefinitionUsage.Find(after, kind, name).Length);
+            var named = after.WithNames();
+            Assert.Empty(DefinitionUsage.Find(named, kind, name));
+            Assert.Equal(uses, DefinitionUsage.Find(named, kind, "Renamed").Length);
+            Assert.Equal(name, after.Definitions.KeyOf(kind, "Renamed"));
+            Assert.Null(after.Definitions.KeyOf(kind, name));
             session.Undo();
             Assert.Same(before, session.Document);
         }
         Assert.Throws<InvalidDataException>(() => session.Execute(new RenameDefinition(DefinitionKind.Material, "None", "X")));
+    }
+
+    [Fact]
+    public void NamesCanBeSwappedReusedAndStored()
+    {
+        var session = new Session(Stored());
+        session.Execute(new DefineFrameSection(new RectangleSection(new("Spare"), new("Concrete"), 0.2, 0.2)));
+        const DefinitionKind Section = DefinitionKind.FrameSection;
+        Assert.Throws<InvalidDataException>(() => session.Execute(new RenameDefinition(Section, "Spare", "C400x400")));
+        session.Execute([new RenameDefinition(Section, "Spare", "T"), new RenameDefinition(Section, "C400x400", "Spare")]);
+        // The name "C400x400" is free now although its key is not.
+        Assert.Equal("C400x400~2", session.Document.Definitions.NewKey(Section, "C400x400"));
+        session.Execute(new RenameDefinition(Section, "Spare", "C400x400"));
+        Assert.Equal("Spare", session.Document.Definitions.NameOf(Section, "C400x400"));
+        Assert.Equal("Spare", session.Document.Definitions.KeyOf(Section, "C400x400"));
+        Assert.Equal("Spare", session.Document.WithNames().Frames[0].Section.Value);
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.mstructural");
+        try
+        {
+            NativeBuilding.SavePhysical(path, session.Document);
+            Assert.StartsWith("{\"Version\":3,", File.ReadAllText(path));
+            Assert.Equal(JsonSerializer.Serialize(session.Document), JsonSerializer.Serialize(NativeBuilding.ReadPhysical(path)));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+        session.Execute(new DeleteDefinition(Section, "Spare"));
+        Assert.Equal("C400x400", Assert.Single(session.Document.Definitions.Names).Key);
+        // Back to the key: the table is empty again and the file needs no new version for it.
+        session.Execute(new RenameDefinition(Section, "C400x400", "C400x400"));
+        Assert.True(session.Document.Definitions.Names.IsDefault);
+    }
+
+    [Fact]
+    public void TwoStoriesSwapNamesInOneStep()
+    {
+        var session = new Session(Demo());
+        var stories = session.Document.Definitions.Stories;
+        string[] names = [.. stories.Select(s => s.Id.Value)];
+        (names[1], names[2]) = (names[2], names[1]);
+        session.Execute(new DefineStories(stories, [.. names]));
+        Assert.Equal(stories, session.Document.Definitions.Stories);
+        Assert.Equal(names, session.Document.WithNames().Definitions.Stories.Select(s => s.Id.Value));
+        session.Undo();
+        Assert.True(session.Document.Definitions.Names.IsDefault);
+    }
+
+    [Fact]
+    public void AnalysisAndExportShowNames()
+    {
+        var model = Demo();
+        var section = model.Frames[0].Section.Value;
+        var story = model.Frames[0].Story.Value;
+        var session = new Session(model);
+        session.Execute([new RenameDefinition(DefinitionKind.FrameSection, section, "Shown section"), new RenameDefinition(DefinitionKind.Story, story, "Shown story")]);
+        var building = Meshing.Build(session.Document);
+        Assert.Contains(building.Members, o => o.Story == "Shown story");
+        Assert.DoesNotContain(building.Members, o => o.Story == story);
+        // Names change no number.
+        Assert.Equal(Weight(model), Weight(session.Document));
+        var text = string.Join("\n", E2kExporter.Export(session.Document).Text);
+        Assert.Contains("\"Shown section\"", text);
+        Assert.DoesNotContain($"\"{section}\"", text);
+        Assert.DoesNotContain($"\"{story}\"", text);
     }
 
     [Fact]
