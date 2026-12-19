@@ -52,9 +52,10 @@ Status: proposal, 19 Dec 2026, commit `e5033bb`. Signatures of the core contract
 |---|---|---|---|
 | `AnalyticalCompiler` | sealed class | `Meshing.Build` | Physical model → `AnalyticalModel` + `CompileReport` |
 | `PointCollector`, `EdgeGraph`, `EdgeDiscretizer`, `RegionBuilder` | sealed class | inside `Meshing.Build` | Bottom-up pipeline |
-| `IRegionMesher` with `MappedMesher`, `QuadDominantMesher` | interface + sealed class | fan triangulation | Selected per region by the area's auto-mesh setting |
+| `IRegionMesher` with `MappedMesher`, `GeneralQuadMesher`, `ScaffoldQuadMesher` (fallback), `TriangleMesher` | interface + sealed class | fan triangulation | Selected per region by the area's auto-mesh setting ([MESHING.md](MESHING.md) §3.6) |
+| `FrontalDelaunay`, `PerfectMatching`, `QuadCleanup`, `MeshOptimizer`, `MeshRepairLoop` | sealed class | new | Steps of the general mesher; each unit-tested alone |
 | `SizeField` | sealed class | new | Element size at a point |
-| `MeshQuality` | record | new | Per-element metrics and warnings |
+| `MeshQuality` | record | new | Per-element metrics, histograms, share meeting targets |
 | `LoadCompiler`, `DiaphragmLoadDistributor` | sealed class | `FloorRules`, story load code in `BuildingAnalysis` | D4, D8, D9 |
 
 ## 5. Analysis

@@ -1,10 +1,10 @@
 # Meshing: the analytical model compiler
 
-Status: proposal, 19 Dec 2026, commit `e5033bb`. Phases 5 (mapped, cookie-cut, frame auto mesh) and 5c (general quad-dominant, with the D10 quad element). UI: `UI_FORMS_SPEC.md` §7 (Frame Auto Mesh, Shell Auto Mesh, Automatic Mesh Settings).
+Status: proposal, 19 Dec 2026, commit `e5033bb`. Phases 5 (mapped, cookie-cut, frame auto mesh) and 5c (general quality-optimised all-quad mesher, with the D10 quad element). UI: `UI_FORMS_SPEC.md` §7 (Frame Auto Mesh, Shell Auto Mesh, Automatic Mesh Settings).
 
 ## 1. Why it changes
 
-`Meshing.Build` today fan-triangulates each area from its first corner and does not subdivide. With the constant-strain T3 membrane that gives stiff, direction-dependent walls and floors (the "triangle artifacts"). The target produces conforming, mostly quadrilateral meshes from a size field, and keeps a map from every analytical node and element back to its physical object.
+`Meshing.Build` today fan-triangulates each area from its first corner and does not subdivide. With the constant-strain T3 membrane that gives stiff, direction-dependent walls and floors (the "triangle artifacts"). The target builds the best mesh it can by itself: conforming, all-quadrilateral, optimised for element quality, with a map from every analytical node and element back to its physical object. Quality limits are targets of an automatic improvement loop, not a list of problems for the user to fix.
 
 ## 2. Inputs and outputs
 
@@ -36,7 +36,7 @@ Intersections use robust predicates (adaptive `orient2d`/`orient3d`, Shewchuk's 
 
 - `h_global`: Automatic Mesh Settings, maximum element size.
 - `h_object`: the area's or frame's own maximum size, if assigned.
-- `p`: feature points (column points, opening corners, re-entrant corners) with a local size `h_p` (refine factor × `h_global`, refinement only where the user asks for it).
+- `p`: hard points and features: column points, wall ends, opening corners and re-entrant corners, with a local size `h_p` = refine factor × `h_global` (default 0.5, on by default; the user can turn it off per area).
 - `g`: gradation, default 0.3, so neighbouring elements differ in size by at most about 30 %.
 
 ### 3.4 Edge discretization
@@ -57,7 +57,7 @@ Case: one floor polygon drawn around all columns, with overhangs and no beams. W
 2. **Draw one line per row and per column**, through the points, extended both ways to the slab boundary and stopped at openings. Lines are edges of the edge graph (§3.2), so they are split and discretized once like any other edge.
 3. **Faces.** Interior faces between column lines are 4-sided with a column at each corner and get a mapped mesh. Overhang strips between the outer column line and the slab edge are 4-sided as long as the edge is straight, slanted or not (transfinite interpolation follows a slanted edge), and get a mapped mesh too. Faces that are not 4-sided (a corner cut by a chamfer, a curved or stepped edge) go to the general mesher.
 4. **Counts per strip.** Each column strip and row strip gets one segment count, `n = ceil(width / h)`, used by every face in that strip, so opposite sides of every face match and shared edges conform.
-5. **Irregular points.** A point more than the alignment tolerance (default 0.25·h) off a row or column gets its own line only if that line does not leave a strip narrower than 0.3·h. Otherwise the faces around it are meshed by the scaffold-quad method (§3.6 item 3) with the point as a fixed node, which gives an all-quad mesh with every column on a node.
+5. **Irregular points.** A point more than the alignment tolerance (default 0.25·h) off a row or column gets its own line only if that line does not leave a strip narrower than 0.3·h. Otherwise the faces around it are meshed by the general mesher (§3.6 item 2) with the point as a fixed node: all-quad, every column on a node.
 6. **Analysis only.** Partition lines never change the physical model, are not exported to E2K and are not stored; the mesh preview draws them dashed.
 
 Until Phase 5c, mapped faces are split into triangles as §3.6 says.
@@ -68,23 +68,22 @@ The area's auto-mesh method picks the mesher (UI names in brackets):
 
 1. **Mapped** (Mapped; Cookie-cut + maximum size). A region whose boundary splits into exactly 4 sides at its 4 sharpest corners (interior angle below 160°), with node counts `n1 = n3` and `n2 = n4`, gets a structured grid by transfinite (Coons) interpolation:
    `x(ξ,η) = (1−η)·b(ξ) + η·t(ξ) + (1−ξ)·l(η) + ξ·r(η) − [(1−ξ)(1−η)·x00 + ξ(1−η)·x10 + (1−ξ)η·x01 + ξη·x11]`
-   Otherwise the region falls back to the general mesher and the report says why. In Phase 5, before the D10 quad element exists, mapped quads are split along their shorter diagonal into two triangles, and the fallback is steps 2.1–2.2 below (triangles only); recombination into quads arrives with Phase 5c.
-2. **Quad-dominant** (General, Phase 5c):
-   1. Constrained Delaunay triangulation of the boundary and internal edge nodes (incremental Bowyer–Watson, constraint recovery by edge flips), holes removed by flood fill from the boundary.
-   2. Interior points inserted from the size field (frontal-Delaunay or circumcentre insertion) until every triangle is below `√3·h` and above the minimum angle.
-   3. Recombination: pair triangles across interior edges into quads, best quad quality first (greedy, quality-ordered). A perfect matching (Blossom) can replace the greedy step later if quality statistics call for it; the result contract does not change.
-   4. Optional all-quad split (Quad only): each quad → 4 quads, each remaining triangle → 3 quads, at edge midpoints and centroids. To keep the target size and conformity, every edge bounding such a region is discretized (§3.4) with an even number of segments; steps 1–3 use every second boundary node at size `2h`, and the split puts back exactly the shared edge nodes in between.
-   5. Smoothing: Laplacian moves of interior nodes, accepted only if the worst quality of the elements around the node does not drop. Boundary and constrained nodes never move.
-3. **Scaffold quad** (irregular hard points, all-quad, Phase 5c). Used for faces around columns that do not line up (§3.5.1 step 5), and by General when the shape is Quad only and the region has hard points:
-   1. Scaffold: constrained Delaunay triangulation of the hard points only (columns, region boundary vertices, opening corners, wall ends), with Steiner points added only if a scaffold triangle's smallest angle is under 20°. The scaffold is never an analysis mesh.
-   2. Split each scaffold triangle into 3 quads through its centroid and its edge midpoints. Neighbouring triangles share the midpoint of their common edge, so the quads conform, and every hard point is a quad corner.
-   3. Refine each quad bilinearly to the target size. Segment counts come from the count classes of §3.4 (opposite sides of each quad in one class), so refined quads conform across scaffold edges and with neighbouring regions.
-   4. Smooth interior free nodes only (Laplacian, or angle-based where Laplacian lowers quality), accepting a move only if the worst quality around the node does not drop. Columns, hard points and boundary nodes never move.
-   5. Quality report as §5 (aspect ratio, corner angles, Jacobian ratio). The result has no triangles. In Phase 5, before the quad element, the region uses steps 2.1–2.2 (triangles) instead.
-4. **Triangles** (only when the user picks it): steps 2.1–2.2 alone, with a warning about T3 membrane stiffness.
+   Otherwise the region falls back to the general mesher and the report says why. In Phase 5, before the D10 quad element exists, mapped quads are split along their shorter diagonal into two triangles, and the fallback is item 4 below (triangles); the general all-quad mesher arrives with Phase 5c.
+2. **General, quality-optimised all-quad** (Phase 5c). For every region that is not mapped:
+   1. **Triangulate for quads.** Frontal-Delaunay triangulation from the size field, with every hard point and constrained edge embedded, aiming at right isosceles triangles whose legs are about `h`, so that pairs recombine into near-square quads (the frontal-Delaunay-for-quads approach). Each region's boundary node count is made even through the count classes of §3.4, which makes the triangle count even and a perfect matching possible.
+   2. **Blossom-Quad recombination.** Minimum-cost perfect matching on the graph of triangles sharing an interior edge, with cost = 1 − quality of the quad the pair would form. The matching is implemented in the repository (weighted perfect matching, Edmonds type; the graph has degree ≤ 3, so a sparse implementation is practical; profile in Phase 5c). If no perfect matching exists, leftover triangles are paired along a path of edge flips; if that also fails, the region gets the uniform split (each quad → 4, each triangle → 3 quads at edge midpoints and centroids, on a mesh built at `2h` with even edge counts), so the result is all-quad in every case.
+   3. **Topological cleanup.** Remove doublets (interior node of valence 2) and diamonds (quad with two opposite valence-3 nodes); flip and collapse to bring interior valence toward 4, and boundary valence toward 2 on straight edges and 1 at convex corners.
+   4. **Geometric optimisation.** Untangle first (maximise the smallest Jacobian until no element is inverted). Then angle-based smoothing of free interior nodes, then a quality-driven local optimisation that moves each free node to maximise the worst scaled Jacobian of its patch. Hard points and region boundary nodes stay fixed, because neighbouring regions share them.
+   5. **Repair loop.** Every element is measured against the targets of §5. An element that misses a target triggers local repair: remove a cavity of elements around it, refine the size field there, remesh the cavity with steps 1–4, and try flips and collapses. The loop repeats until every element meets the targets or a full round brings no improvement (and stops after a set number of rounds). The user is never asked to fix elements.
+   6. **Geometry warnings only.** Where the geometry itself makes a target impossible (two lines closer than about `0.3·h`, a boundary angle sharper than the minimum angle target, a sliver between near-coincident edges), the mesher still builds the best mesh it can and reports one warning that names the objects and the place causing it, not the elements.
+3. **Scaffold quad** (last-resort fallback, all-quad). Used only if item 2 cannot produce a valid mesh for a region (for example a matching or untangling failure the repair loop cannot clear); the report says which region and why:
+   1. Constrained Delaunay triangulation of the hard points only (columns, region boundary vertices, opening corners, wall ends), as a scaffold that is never an analysis mesh.
+   2. Split each scaffold triangle into 3 quads through its centroid and edge midpoints; shared midpoints keep the quads conforming and every hard point a quad corner.
+   3. Refine each quad bilinearly with counts from the count classes of §3.4, then run item 2 steps 3–5 on the result.
+4. **Triangles** (only when the user picks it): constrained Delaunay triangulation from the size field (item 2 step 1 without the quad target), with a warning about T3 membrane stiffness. In Phase 5, before the D10 quad element, this is also the fallback for regions that are not mapped.
 5. **No auto mesh**: a 3- or 4-node area becomes one element.
 
-Licences: implement CDT and recombination in the repository or use a permissively licensed library. Triangle (Shewchuk) and Blossom V are not under permissive licences; gmsh is GPL and is used only as an external reference (§7), never linked.
+Licences: implement triangulation, matching and optimisation in the repository or use a permissively licensed library. Triangle (Shewchuk) and Blossom V are not under permissive licences; gmsh is GPL and is used only as an external reference (§7), never linked.
 
 ### 3.7 Frames
 
@@ -103,29 +102,32 @@ Objects are processed in `ObjectId` order; edges in key order; boundary nodes by
 
 | Setting | Where | Default |
 |---|---|---|
-| Global maximum size, gradation, quality thresholds | Automatic Mesh Settings | 1.0 m, 0.3, §5 |
-| Area method: No auto mesh, Mapped, Cookie-cut + maximum size, General | Shell Auto Mesh | Floors: Cookie-cut; walls: Mapped |
-| Area shape: Quad only, Quad-dominant, Triangles | Shell Auto Mesh | Quad only (after D10 lands) |
-| Cut at points (with partition lines through aligned points, §3.5.1), cut at lines, refine around openings | Shell Auto Mesh | on, on, off |
+| Global maximum size, gradation, refine factor at hard points | Automatic Mesh Settings | 1.0 m, 0.3, 0.5 |
+| Quality targets (§5) | Automatic Mesh Settings, advanced | §5 values |
+| Area method: No auto mesh, Mapped, Cookie-cut + maximum size, General | Shell Auto Mesh | Floors: Cookie-cut (mapped where faces qualify, General elsewhere); walls: Mapped |
+| Area shape: Quad only, Triangles | Shell Auto Mesh | Quad only (after D10 lands) |
+| Cut at points (with partition lines through aligned points, §3.5.1), cut at lines, refine at hard points | Shell Auto Mesh | on, on, on |
 | Frame: none, or min segments, max length, at intersections, at intermediate joints | Frame Auto Mesh | at intersections and joints |
 
-## 5. Quality metrics
+## 5. Quality targets
 
-Computed per element in its own plane; thresholds are settings.
+Computed per element in its own plane. These are the targets the repair loop (§3.6 item 2 step 5) works to; they are settings, but the user does not act on individual elements.
 
-| Metric | Definition | Warn | Error |
-|---|---|---|---|
-| Aspect ratio | quad: longest side / shortest side; triangle: longest edge × perimeter / (4√3 × area), 1 for equilateral | > 4 | > 10 |
-| Corner angles | quad interior angles | < 45° or > 135° | < 15° or > 165° |
-| Minimum angle | triangle | < 20° | < 10° |
-| Warping | largest node distance from the best-fit plane / √area | > 0.02 | > 0.1 |
-| Jacobian ratio | min / max of det J at the four corners of the bilinear map | < 0.4 | ≤ 0 (inverted, always an error) |
+| Metric | Definition | Target |
+|---|---|---|
+| Corner angles | quad interior angles | 45° to 135° |
+| Aspect ratio | longest side / shortest side | ≤ 3 |
+| Scaled Jacobian | smallest det J at a corner divided by the product of the two edge lengths there (1 for a square) | ≥ 0.5 |
+| Jacobian ratio | min / max of det J at the four corners | ≥ 0.4 |
+| Skew | deviation of the angle between the two mid-edge lines from 90° | ≤ 30° |
+| Warping | largest node distance from the best-fit plane / √area | ≤ 0.02 |
+| Triangle minimum angle | only in Triangles mode | ≥ 30° |
 
-An inverted element stops compilation. Others are reported with their owner object and shown in the mesh quality view.
+An inverted element is never output. The result summary gives element and node counts and a histogram per metric, plus the share of elements meeting every target; geometry warnings (§3.6 item 2 step 6) name the objects that cause them.
 
 ## 6. Failure handling
 
-Every failure is a `Diagnostic` naming the object and position: unmerged near-duplicate points, self-intersecting boundary, opening outside its area, internal line partly outside, edge count mismatch blocking a mapped mesh (falls back, information), inverted element (error). No silent fallback that changes results without a report line.
+Every failure is a `Diagnostic` naming the object and position: unmerged near-duplicate points, self-intersecting boundary, opening outside its area, internal line partly outside, edge count mismatch blocking a mapped mesh (falls back to General, information), a region that needed the scaffold fallback (information), geometry that makes a quality target impossible (warning naming the objects). No silent fallback that changes results without a report line.
 
 ## 7. Verification
 
@@ -135,10 +137,11 @@ Every failure is a `Diagnostic` naming the object and position: unmerged near-du
 | Area conservation | Σ element area vs object area minus openings | relative 1e-12 |
 | Mapped exactness | 4 × 6 m rectangle, 4 × 6 divisions | 24 quads at exact coordinates |
 | Determinism | Compile twice, and with shuffled input order | Byte-identical model |
-| Quality | Reference set: L-shaped floor, floor with 8 column points and 2 openings, wall with a door, sloped ramp | No error; warnings listed and stable |
-| Irregular column grid | One slab polygon with 12 columns at random positions (fixed seed in the test data), two openings, no beams | All-quad (no triangles); every column a node; conforming across scaffold edges; no inverted element; worst corner angle and aspect ratio reported and stable between runs |
-| Flat slab | One polygon around a 3 × 3-bay column grid, 1.5 m overhang, one slanted edge, one column 0.4 m off its row, no beams | Every column on a node; interior and overhang faces mapped; the off-row column handled by §3.5.1 step 5; no element past the error thresholds; the same slab in ETABS (E2K) gives equal total reaction and mid-panel deflection within 5 % |
+| Quality | Reference set: L-shaped floor, floor with 8 column points and 2 openings, wall with a door, sloped ramp | Every element meets every §5 target, or a geometry warning names the cause; no inverted element |
+| Repair loop | Seeded bad elements (a deliberately distorted patch) inside a reference floor | Loop brings them within targets; terminates; output stable between runs |
+| Irregular column grid | One slab polygon with 12 columns at random positions (fixed seed in the test data), two openings, no beams | All-quad; every column a node; every element meets the §5 targets; no scaffold fallback needed |
+| Flat slab | One polygon around a 3 × 3-bay column grid, 1.5 m overhang, one slanted edge, one column 0.4 m off its row, no beams | Every column on a node; interior and overhang faces mapped; the off-row column handled by §3.5.1 step 5; every element meets the §5 targets; the same slab in ETABS (E2K) gives equal total reaction and mid-panel deflection within 5 % |
 | Load conservation | Uniform load on every reference floor | Σ nodal loads = q × net area |
 | Structural convergence | Simply supported Navier plate; Scordelis-Lo roof; MacNeal-Harder distorted patch; cantilever wall in-plane bending (needs D10 element) | Navier centre deflection within 1 % of the series solution on a 16 × 16 mesh; Scordelis-Lo 0.3024 within 2 % on 16 × 16; MacNeal-Harder pass bands written into `docs/Verification` from a cited reference before Phase 5c; monotonic convergence on every refinement series |
-| External, gmsh | Same geometry and size in gmsh (Delaunay + recombination), used as a separate tool | Quality histograms comparable; no claim of identical meshes |
+| External, gmsh | Same geometry and size in gmsh with Frontal-Delaunay for quads and Blossom recombination, run as a separate tool | Median and 5th percentile of minimum corner angle and scaled Jacobian equal to gmsh's or better (within 5 %); no claim of identical meshes |
 | External, ETABS | Same floor exported by E2K, meshed by ETABS at a similar maximum size, uniform load | Total reaction equal; mid-panel deflection within 5 %; the difference reported, not tuned away |

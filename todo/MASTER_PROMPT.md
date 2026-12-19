@@ -33,7 +33,7 @@ Pick the agent by what the task needs, and load only the context listed for it. 
 | Phase 5 mapped mesher, frame subdivision, quality metrics | Claude, mid. Property tests: Codex | Well defined once the edge graph exists | `design/MESHING.md` §3.6–3.7, §5, §7 |
 | Phase 5b lateral diaphragm loads (D8, D9) | Claude, mid | Formulas given | §6.6, `design/MESHING.md` §3.8 |
 | Phase 5c MITC4 + QM6 element (D10) | Claude, most capable | Numerical formulation, locking behaviour | §2 D10, §5.1, `design/MESHING.md` §7 |
-| Phase 5c general mesher (CDT, recombination, smoothing) | Claude, most capable. Benchmark runs: Codex | Algorithmic | `design/MESHING.md` §3.6 |
+| Phase 5c general mesher (frontal-Delaunay, Blossom-Quad matching, cleanup, optimisation, repair loop) | Claude, most capable. Benchmark runs: Codex | Algorithmic | `design/MESHING.md` §3.6 |
 | Phase 6 PARDISO binding, diagnostics, eigen with Sturm check | Claude, most capable | Native interop and numerical diagnostics | `design/SOLVER.md`, `design/ILL_CONDITIONING.md` |
 | Phase 6 sparse storage, AMD, parity and `dump-system` tests | Claude, mid. Parity and SciPy tests: Codex | Specified | `design/SOLVER.md` §3, §6, §9–10 |
 | Phase 7 geometric stiffness, buckling, RSA | Claude, most capable | Numerical formulation | §8 Phase 7, `design/SOLVER.md` §8 |
@@ -271,7 +271,7 @@ Lateral diaphragm loads (D8): per load pattern, a story diaphragm carries global
 
 ### 6.7 Meshing
 
-`Meshing` becomes the analytical compiler: points, then edges, then regions, so every shared edge is meshed once and neighbours conform without edge constraints; mapped meshes for 4-sided regions, quad-dominant meshes for the rest (Phase 5c, with the D10 element); quality metrics and deterministic numbering. Full design and verification: `design/MESHING.md`.
+`Meshing` becomes the analytical compiler: points, then edges, then regions, so every shared edge is meshed once and neighbours conform without edge constraints; mapped meshes for 4-sided regions and a quality-optimised all-quad mesher for the rest (Phase 5c, with the D10 element) that improves its own mesh until every element meets the quality targets; deterministic numbering. Full design and verification: `design/MESHING.md`.
 
 ## 7. Verification
 
@@ -333,7 +333,7 @@ Each domain phase is paired with the solver step that lets its new data reach th
 ### Phase 5: Analytical compiler
 
 - In scope: object-to-element mapping with parametric positions; frame subdivision (intermediate joints, intersections, segments, maximum length); end offsets and rigid zones; constraint compiler for diaphragm and equal DOF; validation of analytical connectivity; the bottom-up edge graph (`design/MESHING.md` §3) with structured (mapped) meshing of 4-sided regions and cookie-cut at beams, walls and points. Until the D10 quad element exists (Phase 5c), each mapped quad is split along its shorter diagonal into two triangles for the existing T3, DKT and MITC3 elements, and regions that do not qualify for a mapped mesh get a constrained Delaunay triangle mesh from the size field (`design/MESHING.md` §3.6, steps 2.1–2.2).
-- Out of scope: auto edge constraints (conforming edges make them unnecessary for native meshes); quad elements, recombination into quads and quad-dominant meshing (Phase 5c).
+- Out of scope: auto edge constraints (conforming edges make them unnecessary for native meshes); quad elements and the general all-quad mesher (Phase 5c).
 - Gate: mesh-independent load transfer; split-member results aggregate back to the physical object.
 
 ### Phase 5b: Manual lateral loads on diaphragms (D8)
@@ -344,7 +344,7 @@ Each domain phase is paired with the solver step that lets its new data reach th
 
 ### Phase 5c: Quad shell element and general mesher
 
-- In scope: the D10 quad element (MITC4 bending and shear, QM6-type membrane) as `ElementKind` Quad4Shell, with element contract tests (patch tests, rigid-body modes, locking checks for thin plates and in-plane wall bending); unstructured quad-dominant meshing of any region (`design/MESHING.md` §3.6) including openings; quality report.
+- In scope: the D10 quad element (MITC4 bending and shear, QM6-type membrane) as `ElementKind` Quad4Shell, with element contract tests (patch tests, rigid-body modes, locking checks for thin plates and in-plane wall bending); the general quality-optimised all-quad mesher for any region including openings (`design/MESHING.md` §3.6 item 2: frontal-Delaunay, Blossom-Quad matching, topological cleanup, optimisation, automatic repair loop); quality summary.
 - Gate: MacNeal-Harder and Scordelis-Lo benchmarks within pass bands written into `docs/Verification` before the phase starts, each from a cited independent reference (Scordelis-Lo: 0.3024 at the midside of the free edge, within 2 % on a 16 × 16 mesh); a cantilever wall in in-plane bending converges without locking; mesh refinement converges monotonically on the plate benchmarks; meshes are conforming and deterministic.
 
 ### Phase 6: Numerics scale and PARDISO backend (D2)
