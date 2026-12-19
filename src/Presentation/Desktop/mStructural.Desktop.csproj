@@ -6,6 +6,7 @@
     <OutputType>WinExe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Architecture" />
     <ProjectReference Include="../../API/mStructural.API.csproj" />
     <ProjectReference Include="../../Application/mStructural.Application.csproj" />
     <ProjectReference Include="../../Infrastructure/Interop/mStructural.Persistence.csproj" />

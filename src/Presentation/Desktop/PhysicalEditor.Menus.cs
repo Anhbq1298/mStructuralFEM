@@ -10,10 +10,13 @@ namespace Structural.Hosts.Desktop;
 
 public sealed partial class PhysicalEditor
 {
+    private readonly Dictionary<string, MenuItem> menuRoots = [];
+
     private void PopulateMenus(MenuItem file, MenuItem edit, MenuItem define, MenuItem draw, MenuItem select,
         MenuItem assign, MenuItem analyze, MenuItem display, MenuItem design, MenuItem detailing,
         MenuItem options, MenuItem tools)
     {
+        foreach (var (key, root) in new[] { ("Edit", edit), ("Define", define), ("Draw", draw), ("Select", select), ("Assign", assign) }) menuRoots.Add(key, root);
         MenuItem Entry(MenuItem parent, string text, Action action, string shortcut = "")
         {
             var entry = new MenuItem { Header = text, InputGestureText = shortcut };
@@ -125,9 +128,18 @@ public sealed partial class PhysicalEditor
         Pending(design, "Steel Frame Design", "Concrete Frame Design", "Composite Beam Design",
             "Shear Wall Design", "Concrete Slab Design");
         Pending(detailing, "Bar Selection and Curtailment", "Concrete Detailing", "Steel Detailing", "Drawing Management");
-        Entry(options, "Display Units", () => MessageBox.Show(this,
-            "The native workspace uses metres, newtons, kilograms and seconds. Field labels indicate other units.",
-            "Display units"), "Ctrl+U");
+        var unitMenu = new MenuItem { Header = "Display Units for Forms" };
+        options.Items.Add(unitMenu);
+        foreach (var set in UnitDisplayService.Sets)
+        {
+            var entry = new MenuItem { Header = set.Title, IsCheckable = true, IsChecked = set == units.Current };
+            entry.Click += (_, _) =>
+            {
+                units.Current = set;
+                foreach (var item in unitMenu.Items.OfType<MenuItem>()) item.IsChecked = Equals(item.Header, set.Title);
+            };
+            unitMenu.Items.Add(entry);
+        }
         Toggle(options, "Show Grid", true, value => viewport.ShowGrid = value);
         Toggle(options, "Show Model Explorer", true, value =>
         {

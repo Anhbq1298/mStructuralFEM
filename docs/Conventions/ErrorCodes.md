@@ -33,6 +33,7 @@ Each Diagnostic contains a stable code, severity, ObjectRef and message. Use the
 | MS1206 | Error | Correct the load, load set, case, combination, spectrum or mass source definition. |
 | MS1300 | Error | Unknown command, locked preparation, referenced point, duplicate geometry or missing edit target. Check the selection and object links. |
 | MS1301 | Error | Document changed while validating the proposed edit. Review the current version and submit again. |
+| MS1302 | Error | Unlock the model before editing. Its results then become stale with the next edit. |
 | MS1501 | Error | Release set allows internal rigid motion. Review the two ends together. |
 | MS1502 | Error | Invalid spring, offset, insertion, output count or version for frame settings. |
 | MS1601 | Error | Review diaphragm names, joint restraints, elevations and rectangular membrane supports. |

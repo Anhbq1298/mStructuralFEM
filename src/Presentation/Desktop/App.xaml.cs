@@ -45,7 +45,7 @@ public partial class App : System.Windows.Application
             }
             else examples.Activate();
         }
-        var editor = new PhysicalEditor(new Session(BlankModel.Create()), "Untitled", dark, solver, ShowExamples);
+        var editor = new PhysicalEditor(new Session(BlankModel.Create()) { LockAfterAnalysis = true }, "Untitled", dark, solver, ShowExamples);
         MainWindow = editor;
         if (UiTestHarness.FileName is { } file)
         {

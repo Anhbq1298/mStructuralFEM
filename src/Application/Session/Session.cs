@@ -20,6 +20,26 @@ public sealed class Session
     public PhysicalModel Document { get; private set; }
     public UndoStack History { get; } = new();
     public VersionedStudy? Output { get; private set; }
+    /// <summary>Set by interactive hosts. A finished analysis then blocks edits until Unlock.</summary>
+    public bool LockAfterAnalysis { get; init; }
+    public bool Locked { get; private set; }
+    public event Action? LockChanged;
+
+    // Results stay available. The next edit makes them stale.
+    public void Unlock()
+    {
+        lock (gate)
+        {
+            if (!Locked) return;
+            Locked = false;
+        }
+        LockChanged?.Invoke();
+    }
+
+    private void RequireUnlocked()
+    {
+        if (Locked) throw new InvalidOperationException("MS1302 The model is locked by its analysis results. Unlock it to edit.");
+    }
 
     public Session(PhysicalModel document, CommandRegistry? registry = null, CancellationToken token = default)
     {
@@ -43,6 +63,7 @@ public sealed class Session
         long start;
         lock (gate)
         {
+            RequireUnlocked();
             snapshot = Document;
             start = revision;
         }
@@ -58,6 +79,7 @@ public sealed class Session
         lock (gate)
         {
             token.ThrowIfCancellationRequested();
+            RequireUnlocked();
             if (start != revision)
             {
                 throw new InvalidOperationException("MS1301 Document changed during the edit.");
@@ -88,6 +110,7 @@ public sealed class Session
         PhysicalModel restored;
         lock (gate)
         {
+            RequireUnlocked();
             restored = History.Move(Document, redo);
             if (ReferenceEquals(Document, restored))
             {
@@ -129,6 +152,7 @@ public sealed class Session
             var mesh = Meshing.Build(snapshot, token);
             return StudyQuery.Run(mesh, analysis, solver, token);
         }, token).ConfigureAwait(false);
+        VersionedStudy output;
         lock (gate)
         {
             token.ThrowIfCancellationRequested();
@@ -141,7 +165,10 @@ public sealed class Session
                 CaseName = analysis.Name,
                 HasStaticStations = analysis is LinearStaticCase or PDeltaCase
             };
-            return Output;
+            output = Output;
+            Locked = LockAfterAnalysis;
         }
+        if (LockAfterAnalysis) LockChanged?.Invoke();
+        return output;
     }
 }

@@ -17,6 +17,8 @@ public sealed partial class PhysicalViewport : FrameworkElement
     public PhysicalModel Model { get; set; }
     public ViewportViewModel Camera { get; } = new();
     public ObjectId? Selected { get; private set; }
+    public SelectionService Selection { get; }
+    private Rect? window;
     public bool Dark { get; }
     public Action<ObjectId>? Inspect { get; set; }
     public StoryId? Level { get; set; }
@@ -39,6 +41,8 @@ public sealed partial class PhysicalViewport : FrameworkElement
         Model = model;
         messenger = bus;
         Dark = dark;
+        Selection = new(bus);
+        Selection.Changed += InvalidateVisual;
         ClipToBounds = true;
         Focusable = true;
         bus.Register<PhysicalViewport, SelectionChanged>(this, static (view, message) =>
@@ -92,7 +96,12 @@ public sealed partial class PhysicalViewport : FrameworkElement
                 return;
             }
             var p = e.GetPosition(this);
-            if ((p - start).Length >= 4)
+            if (Choosing)
+            {
+                window = new(start, p);
+                InvalidateVisual();
+            }
+            else if ((p - start).Length >= 4)
             {
                 Camera.Drag(p - last, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
                 InvalidateVisual();
@@ -103,14 +112,29 @@ public sealed partial class PhysicalViewport : FrameworkElement
         {
             ReleaseMouseCapture();
             var p = e.GetPosition(this);
-            if ((p - start).Length < 4)
-            {
-                Pick(p);
-            }
+            bool moved = (p - start).Length >= 4;
+            if (window is { } box && moved) Selection.Add(InWindow(box, p.X < start.X));
+            window = null;
+            if (!moved) Pick(p, Choosing);
+            InvalidateVisual();
         };
     }
 
-    public void Pick(Point point)
+    // Ctrl extends the selection, unless a drawing or corner pick is running.
+    private bool Choosing => Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && PlanPick == null && PickCorner == null;
+
+    // Dragging right takes objects wholly inside the window. Dragging left also takes those it touches.
+    internal IEnumerable<ObjectId> InWindow(Rect box, bool crossing)
+    {
+        var area = new RectangleGeometry(box);
+        return hits.Where(hit => crossing
+            ? area.FillContainsWithDetail(hit.Shape) != IntersectionDetail.Empty || hit.Shape is LineGeometry line &&
+                area.StrokeContainsWithDetail(new Pen(Brushes.Black, 1), line) != IntersectionDetail.Empty ||
+                hit.Shape is LineGeometry && hit.Shape.StrokeContainsWithDetail(new Pen(Brushes.Black, 1), area) != IntersectionDetail.Empty
+            : box.Contains(hit.Shape.Bounds)).Select(hit => hit.Id).ToArray();
+    }
+
+    public void Pick(Point point, bool extend = false)
     {
         if (Camera.Plan && PlanPick != null)
         {
@@ -131,7 +155,8 @@ public sealed partial class PhysicalViewport : FrameworkElement
                     }
                     return;
                 }
-                messenger.Send(new SelectionChanged(hit.Id));
+                if (extend) Selection.Toggle(hit.Id);
+                else messenger.Send(new SelectionChanged(hit.Id));
                 return;
             }
         }
@@ -148,7 +173,8 @@ public sealed partial class PhysicalViewport : FrameworkElement
         var pen = new Pen(Dark ? Brushes.LightSteelBlue : Brushes.DarkSlateBlue, Dense ? 1.7 : 3);
         var shellPen = new Pen(Resource("Member"), Dense ? .65 : 1.5);
         var wallPen = new Pen(Resource("Load"), Dense ? 1.15 : 2);
-        Geometry? highlight = null;
+        var highlights = new List<Geometry>();
+        var chosen = Selection.Ids.ToHashSet();
         var selected = new Pen(accent, 6);
         var surface = Dark ? Resource("Night") : Brushes.White;
         dc.DrawRectangle(surface, null, new Rect(RenderSize));
@@ -180,11 +206,12 @@ public sealed partial class PhysicalViewport : FrameworkElement
             }
             shape.Freeze();
             var wall = area.IsWall;
-            var fill = (Selected == area.Id ? accent : Resource(wall ? "Load" : "Member")).Clone();
-            if (Camera.Plan && !wall && Selected != area.Id) fill = Brushes.Gray.Clone();
-            fill.Opacity = Selected == area.Id ? 0.5 : wall ? .35 : Camera.Plan ? .18 : Dense ? .10 : .20;
+            bool picked = chosen.Contains(area.Id);
+            var fill = (picked ? accent : Resource(wall ? "Load" : "Member")).Clone();
+            if (Camera.Plan && !wall && !picked) fill = Brushes.Gray.Clone();
+            fill.Opacity = picked ? 0.5 : wall ? .35 : Camera.Plan ? .18 : Dense ? .10 : .20;
             dc.DrawGeometry(fill, wall ? wallPen : shellPen, shape);
-            if (Selected == area.Id) highlight = shape;
+            if (picked) highlights.Add(shape);
             hits.Add((area.Id, shape));
         }
         foreach (var frame in Model.Frames)
@@ -199,7 +226,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
             }
             var line = new LineGeometry(a, b);
             dc.DrawGeometry(null, pen, line);
-            if (Selected == frame.Id) highlight = line;
+            if (chosen.Contains(frame.Id)) highlights.Add(line);
             hits.Add((frame.Id, line));
             if (Camera.Plan && ShowDimensions && (b - a).Length > 60 && FrameLengths.TryGetValue(frame.Id, out var length))
             {
@@ -214,10 +241,10 @@ public sealed partial class PhysicalViewport : FrameworkElement
         }
         foreach (var column in columns)
         {
-            dc.DrawGeometry(Selected == column.Id ? accent : Resource("Load"), null, column.Shape);
+            dc.DrawGeometry(chosen.Contains(column.Id) ? accent : Resource("Load"), null, column.Shape);
             hits.Add((column.Id, column.Shape));
         }
-        if (highlight != null) dc.DrawGeometry(null, selected, highlight);
+        foreach (var highlight in highlights) dc.DrawGeometry(null, selected, highlight);
         var guide = new Pen(accent, 2) { DashStyle = DashStyles.Dash };
         for (int i = 1; i < Draft.Count; i++)
         {
@@ -228,7 +255,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
             if (!Visible(point)) continue;
             var center = points[point.Id];
             int corner = Draft.IndexOf(point.Id);
-            bool active = corner >= 0 || point.Id == Selected;
+            bool active = corner >= 0 || chosen.Contains(point.Id);
             if (corner >= 0)
             {
                 Label((corner + 1).ToString(CultureInfo.CurrentCulture), center + new Vector(-20, -20), accent, 15);
@@ -250,6 +277,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
                 Label(point.Label, center + new Vector(9, -17), active ? accent : foreground);
             }
         }
+        if (window is { } choosing) dc.DrawRectangle(null, guide, choosing);
         Label(Camera.Plan ? $"XY   /   PLAN    {level?.Value}" : "XYZ   /   ORTHOGRAPHIC", new(18, 15), foreground);
         if (Camera.Plan && Camera.GridEnabled)
         {

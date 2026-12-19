@@ -10,8 +10,8 @@
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Environment.txt"
-                     Condition="'$(MSBuildProjectName)' != 'mStructural.Desktop' and '$(MSBuildProjectName)' != 'mStructural.Cli'" />
+                     Condition="!$(MSBuildProjectName.StartsWith('mStructural.Desktop')) and '$(MSBuildProjectName)' != 'mStructural.Cli'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Dialogs.txt"
-                     Condition="'$(MSBuildProjectName)' != 'mStructural.Desktop'" />
+                     Condition="!$(MSBuildProjectName.StartsWith('mStructural.Desktop'))" />
   </ItemGroup>
 </Project>

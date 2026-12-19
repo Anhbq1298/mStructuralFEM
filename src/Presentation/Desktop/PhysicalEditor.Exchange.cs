@@ -38,7 +38,7 @@ public sealed partial class PhysicalEditor
             var (document, report) = await Task.Run(() =>
             {
                 var import = E2kImporter.Import(File.ReadLines(file), token);
-                return (new Session(import.Model, token: token), import.Report);
+                return (new Session(import.Model, token: token) { LockAfterAnalysis = true }, import.Report);
             }, token);
             token.ThrowIfCancellationRequested();
             var editor = new PhysicalEditor(document, Path.GetFileName(file), viewport.Dark, solver, examples);

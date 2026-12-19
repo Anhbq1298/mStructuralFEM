@@ -1,0 +1,21 @@
+# ADR-013 Forms and the model lock
+
+Status: accepted.
+
+## Forms
+Each form has its own view and view model in Desktop. FormRegistry lists every form, and the menus are built from it. A form is listed only when its command exists.
+
+Two levels of shared base classes are allowed below DialogViewModelBase. They hold the draft, validation, units, selection and buttons. The frame load forms and the pier and spandrel forms add one small base each because they share most of their code. Values of a form are DraftField objects, so a new field needs no new lifecycle code.
+
+A field knows its stored values. Different values show as Mixed. Only edited fields reach a command. If the stored value of an edited field changes while the same objects are selected, the form drops that draft value and says so. One OK or Apply is one undo step.
+
+Forms show values in display units. Commands receive SI. Absolute distances along frames are converted for each frame.
+
+## Model lock
+An interactive session sets LockAfterAnalysis. A finished analysis then blocks edits, undo and redo with MS1302 until Unlock. Unlock keeps the results. The next edit makes them stale. The session checks the lock when an edit starts and again when it commits, so an open form cannot pass it. The CLI and the API keep the old behaviour by default.
+
+## Selection
+SelectionService in Viewport holds the selected IDs. Click replaces the selection and Ctrl-click adds or removes one object. Ctrl-drag selects with a window: to the right takes objects inside it, to the left also those it touches. Plain drag still orbits or pans, unlike ETABS.
+
+## Banned symbols
+XAML that names project types makes WPF compile a temporary project. The existing Desktop exemption now covers that name, and the one file WPF generates is exempt.

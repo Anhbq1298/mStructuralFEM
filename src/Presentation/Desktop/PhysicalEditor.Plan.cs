@@ -148,7 +148,7 @@ public sealed partial class PhysicalEditor
                 {
                     throw new InvalidDataException("Enter a whole story count and a height in metres.");
                 }
-                var document = new Session(BlankModel.Create(levels, metres));
+                var document = new Session(BlankModel.Create(levels, metres)) { LockAfterAnalysis = true };
                 new PhysicalEditor(document, "Untitled", viewport.Dark, solver, examples).Show();
                 dialog.DialogResult = true;
             }
@@ -172,7 +172,7 @@ public sealed partial class PhysicalEditor
                 var model = file.EndsWith(".e2k", StringComparison.OrdinalIgnoreCase)
                     ? BuildingText.ParsePhysical(File.ReadLines(file), token)
                     : NativeBuilding.ReadPhysical(file, token);
-                return new Session(model, token: token);
+                return new Session(model, token: token) { LockAfterAnalysis = true };
             }, token);
             token.ThrowIfCancellationRequested();
             new PhysicalEditor(document, Path.GetFileName(file), viewport.Dark, solver, examples)

@@ -95,12 +95,12 @@ public sealed partial class Shell
             {
                 if (mode == "New")
                 {
-                    return new Session(BlankModel.Create(), token: source.Token);
+                    return new Session(BlankModel.Create(), token: source.Token) { LockAfterAnalysis = true };
                 }
                 var model = file.EndsWith(".e2k", StringComparison.OrdinalIgnoreCase)
                     ? BuildingText.ParsePhysical(File.ReadLines(file), source.Token)
                     : NativeBuilding.ReadPhysical(file, source.Token);
-                return new Session(model, token: source.Token);
+                return new Session(model, token: source.Token) { LockAfterAnalysis = true };
             }, source.Token);
             source.Token.ThrowIfCancellationRequested();
             var name = mode == "New" ? "Untitled" : Path.GetFileName(file);

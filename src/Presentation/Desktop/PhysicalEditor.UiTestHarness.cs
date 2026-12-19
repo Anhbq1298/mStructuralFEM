@@ -1,3 +1,4 @@
+using Structural.Application.Commands;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -32,6 +33,35 @@ public sealed partial class PhysicalEditor
         if (Keyboard.FocusedElement != report.Content) throw new InvalidOperationException("Report did not take focus.");
         UiTestHarness.CaptureWindow(report, file);
         report.Close();
+    }
+
+    /// <summary>Opens every registered form with all objects selected, walks the keyboard focus and captures it.</summary>
+    internal async Task ExerciseForms(string file)
+    {
+        await Idle();
+        viewport.Selection.Set(explorer.Rows.Select(r => r.Item.Id));
+        var menus = MainMenu.Items.OfType<MenuItem>().ToArray();
+        foreach (var form in FormRegistry.All)
+        {
+            var parent = menus.Single(m => m.Header.ToString()!.Replace("_", "") == form.Menu.Split('/')[0]);
+            foreach (var part in form.Menu.Split('/').Skip(1)) parent = parent.Items.OfType<MenuItem>().Single(m => Equals(m.Header, part));
+            if (!parent.Items.OfType<MenuItem>().Any(m => Equals(m.Header, form.Title + "..."))) throw new InvalidOperationException(form.Id + " has no menu item.");
+            var window = dialogs.Create(form);
+            window.Show();
+            window.Activate();
+            await Task.Delay(120);
+            var first = Keyboard.FocusedElement as FrameworkElement;
+            if (first == null || !window.IsKeyboardFocusWithin) throw new InvalidOperationException(form.Id + " did not take focus.");
+            var seen = new HashSet<object> { first };
+            while (Keyboard.FocusedElement is FrameworkElement at && at.MoveFocus(new(FocusNavigationDirection.Next)) &&
+                window.IsKeyboardFocusWithin && seen.Add(Keyboard.FocusedElement)) { }
+            if (!seen.OfType<Button>().Any(b => b.IsCancel)) throw new InvalidOperationException(form.Id + " does not reach Close from the keyboard.");
+            first.Focus();
+            await Task.Delay(60);
+            UiTestHarness.CaptureWindow(window, Path.ChangeExtension(file, form.Id + ".png"));
+            window.Close();
+        }
+        if (session.Document.Version != saved) throw new InvalidOperationException("Opening a form changed the model.");
     }
 
     internal async Task ExerciseBlank(string file)
@@ -243,6 +273,12 @@ public sealed partial class PhysicalEditor
         {
             throw new InvalidOperationException("Editor solve or history failed: " + Status.Text);
         }
+        if (!session.Locked || !lockKey.IsVisible || Fields.IsEnabled || await Submit([new DeleteMember(initial.Frames[0].Id)]) == null)
+        {
+            throw new InvalidOperationException("Results did not lock the model.");
+        }
+        lockKey.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (session.Locked || session.Output == null) throw new InvalidOperationException("Unlock failed or lost the results.");
         if (file.Contains("Gravity"))
         {
             analysis.SelectedIndex = 0;

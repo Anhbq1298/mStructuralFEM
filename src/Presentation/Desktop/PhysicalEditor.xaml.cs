@@ -93,6 +93,7 @@ public sealed partial class PhysicalEditor : Window
         singleLevel = locked;
         ConfigureChrome(examples);
         ConfigurePlan();
+        ConfigureForms(menuRoots);
         viewport.Inspect = id => Guard(() => ShowFrameInfo(id));
         UpdateTools();
         Closing += (_, e) =>
@@ -221,6 +222,7 @@ public sealed partial class PhysicalEditor : Window
     private async Task RefreshAsync(ObjectId? preferred, CancellationToken token)
     {
         viewport.FirstPick = null;
+        var before = viewport.Selection.Ids;
         var model = session.Document;
         await Task.Run(() => explorer.Refresh(model, token), token);
         if (inspector == null && model.Imported?.Input is { } input &&
@@ -262,6 +264,7 @@ public sealed partial class PhysicalEditor : Window
         else
         {
             explorer.Select(row.Item.Id);
+            RestoreSelection(before);
         }
         if (viewport.PlanPick != null)
         {
@@ -310,7 +313,7 @@ public sealed partial class PhysicalEditor : Window
     {
         PropertyEditor.Render(Fields, form, () => Guard(() => _ = Commit(form.Commands())));
         PropertyScroll.ScrollToTop();
-        Fields.IsEnabled = !locked;
+        Fields.IsEnabled = !locked && !session.Locked;
     }
 
     private void BeginDraw(string kind)
@@ -381,14 +384,7 @@ public sealed partial class PhysicalEditor : Window
         _ = Busy(_ => RefreshAsync(selection?.Id, CancellationToken.None));
     }
 
-    private void Delete()
-    {
-        if (selection is { } item)
-        {
-            IModelCommand command = item is PointObject ? new DeletePoint(item.Id) : new DeleteMember(item.Id);
-            _ = Commit([command]);
-        }
-    }
+    private void Delete() => DeleteSelection();
 
     private string? destination;
 
