@@ -13,11 +13,10 @@ Each document owns one subject and names how it is verified, including against o
 | [../MASTER_PROMPT.md](../MASTER_PROMPT.md) | Entry point: objective, decisions, principles, core contracts, domain target, phases, rules | Always first |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, project map, namespaces, dependency rules, process boundary, threading | Before adding a type or a project reference |
 | [CLASS_MAP.md](CLASS_MAP.md) | Every key type: owner project, kind, identity, what it replaces | Before creating or moving a class |
-| [MESHING.md](MESHING.md) | Analytical compiler: points → edges → regions, mappers, frames, quality, determinism | Phases 5 and 5c |
-| [SOLVER.md](SOLVER.md) | DofMap and constraints, assembly, PARDISO and managed backends, static and eigen | Phases 1, 4, 6 |
-| [ILL_CONDITIONING.md](ILL_CONDITIONING.md) | Model check, digits lost, pivots and inertia, mapping to joints, mechanism shape, log | Phases 4 and 6 |
+| [MESHING.md](MESHING.md) | Analytical compiler: points → edges → regions, mappers, frames, quality, determinism | P7 |
+| [solver/README.md](solver/README.md) | Solver folder: S1 DOFs, S2 stiffness, S3 linear static and backends, S4 modal, S5 P-Delta, S6 stiffness from a nonlinear case, S7 nonlinear static, S8 buckling and RSA, ill-conditioning, load case options | Phases P8 to P12, and P5 for load case data |
 | [E2K_EXPORT.md](E2K_EXPORT.md) | Physical model → E2K for ETABS, conventions, mapping report, round trips | Every phase that adds a definition, assignment or load |
-| [UI_FORMS_SPEC.md](UI_FORMS_SPEC.md) | Forms, dialogs, previews, form catalogue by phase | Presentation track |
+| [UI_FORMS_SPEC.md](UI_FORMS_SPEC.md) | Forms, dialogs, previews, menus, viewer styling and colours, form catalogue by phase | P6, and every phase with its forms |
 
 ## Verification against other software
 
@@ -25,10 +24,10 @@ Each document owns one subject and names how it is verified, including against o
 |---|---|---|
 | Elements | Closed-form beams, NAFEMS and MacNeal-Harder benchmarks, Scordelis-Lo | `MASTER_PROMPT.md` §7, [MESHING.md](MESHING.md) §7 |
 | Mesh quality | gmsh on the same geometry (external tool, not linked) | [MESHING.md](MESHING.md) §7 |
-| Linear algebra | SciPy, MATLAB or Octave on matrices from `dump-system` | [SOLVER.md](SOLVER.md) §9–10 |
-| Backends | PARDISO against the managed LDLᵀ on every model | [SOLVER.md](SOLVER.md) §10 |
-| Instability and ill-conditioning | ETABS analysis log on the same model, exported by E2K | [ILL_CONDITIONING.md](ILL_CONDITIONING.md) §7 |
-| Whole models | ETABS (and SAP2000 for frames) through E2K: reactions, mass, periods | [E2K_EXPORT.md](E2K_EXPORT.md) §7, [SOLVER.md](SOLVER.md) §10 |
+| Linear algebra | SciPy, MATLAB or Octave on matrices from `dump-system` | `solver/S3_LINEAR_STATIC.md` |
+| Backends | PARDISO against the managed LDLᵀ on every model | `solver/S3_LINEAR_STATIC.md` |
+| Instability and ill-conditioning | ETABS analysis log on the same model, exported by E2K | [ILL_CONDITIONING.md](solver/ILL_CONDITIONING.md) §7 |
+| Whole models | ETABS (and SAP2000 for frames) through E2K: reactions, mass, periods | [E2K_EXPORT.md](E2K_EXPORT.md) §7, `solver/S3_LINEAR_STATIC.md` |
 | Architecture | `LayerRules` (NetArchTest) | [ARCHITECTURE.md](ARCHITECTURE.md) §7 |
 
 Agreement with ETABS is evidence, not proof (`MASTER_PROMPT.md` §7). Differences are explained in `docs/Verification`, never tuned away.

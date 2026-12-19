@@ -153,6 +153,57 @@ Assign
  └── Shell Loads: Uniform, Uniform Load Set, Surface Pressure, Hydrostatic, Temperature
 ```
 
+Target Edit and Draw menus for geometry editing (P3) and modelling helpers (P4), following ETABS:
+
+```
+Edit
+ ├── Undo, Redo, Copy, Paste, Delete
+ ├── Replicate: Linear, Radial, Mirror, Story
+ ├── Edit Points: Move, Merge, Align, Coordinates
+ ├── Edit Frames: Divide, Join, Extend, Trim, Reverse Local Axes
+ ├── Edit Shells: Add or Remove Vertices, Split, Merge, Chamfer, Divide, Add Opening
+ └── Extrude: Points to Frames, Frames to Shells
+Draw
+ ├── Joint Objects
+ ├── Beam/Column/Brace: Draw by points, Quick Draw Beams, Quick Draw Columns, Quick Draw Braces
+ ├── Floor/Wall: Draw by points, Quick Draw Floors, Quick Draw Walls, Draw Openings
+ ├── Snap Options: grid intersections, points, ends and middles, intersections, perpendicular, lines
+ └── Similar Stories (status-bar selector: One Story, Similar Stories, All Stories)
+File > New Model: grids, stories and structural template (flat slab, beam and slab, steel deck)
+Select > Auto Stack: the selected element and the matching elements on the stories below
+```
+
+**Duplicate rule for every helper.** When a replicate, paste or quick draw would place an object on an existing object of the same type at the same location, the existing object and its assignments are kept, the copy is dropped, and the status bar and the command result report how many were skipped (`MASTER_PROMPT.md` §8 P4).
+
+### 5.1 Viewer styling and colours
+
+Lines stay slender while modelling, so that dense models remain readable; weight and colour carry the state, not thickness.
+
+**Default style**
+
+| Item | Style |
+|---|---|
+| Grid line | 0.5 px dashed, grey |
+| Joint | 3 px dot at constant screen size; selected: accent ring |
+| Column in plan | 6 px filled square, column colour |
+| Frame (beam, column, brace) | 1 px solid in its object-type colour (beam violet, column blue, brace teal) |
+| Selected object | Accent colour, 1.6 px dashed |
+| Draw preview (rubber band) | 1 px dashed with live length and angle; snap target ringed |
+| Shell floor | Grey fill at 14 % opacity, 0.6 px edge |
+| Membrane floor (and deck) | Light violet fill, dashed edge, span-direction hatch; shown unmeshed |
+| Wall in plan | Coral fill at 25 %, 0.6 px edge |
+| Opening | Outline with a cross, no fill |
+| Restraints | Symbols in §4 (one link per axis, colour X red, Y green, Z blue) |
+
+Line widths and point sizes are in screen pixels and do not scale with zoom. Extruded view (section shapes) is a separate display option, off while drawing.
+
+**User-defined colours (as in ETABS)**
+
+- **Display colour on definitions:** every material, frame section, shell section and link property has a Display Color field, stored in the model and written to and read from E2K wherever ETABS carries it (`E2K_EXPORT.md`).
+- **Color by** (View > Set Display Options): object type (default), section, material, group, story, pier and spandrel label, design D/C ratio (bands < 0.6, 0.6–0.85, 0.85–1.0, > 1.0). The legend shows the active mapping.
+- **Options > Colors:** default colour per object type and the background colour, saved as user preferences (not in the model), with Reset to defaults.
+- Selection and draw-preview colours always override the colour-by mapping.
+
 ---
 
 ## 6. Form catalogue by phase
@@ -161,18 +212,18 @@ Assign
 
 | UI step | With phase | Forms |
 |---|---|---|
-| U0 Inventory | 0 | List existing forms and code-built UI, map each to its future View. No code. |
-| U1 Infrastructure | after 2 | Bases (§2.2), `FormRegistry`, `DialogService`, `SelectionService`, `UnitNumericInput`, `SelectionSummary`, `ValidationSummary`, `DialogFooter`, `AssignmentModeSelector`, `DefinitionList`. Migrate one existing edit (frame section) end to end as the proof. |
-| U2 Definitions and assignments that already exist | 3 | Material manager and editor; frame section manager, editor (rectangle and existing general section), calculated properties, section modifiers; shell section manager and editor (membrane, thin, thick; modifiers F11 to V23); diaphragm manager and editor (rigid); point, frame and shell information; point restraints; point diaphragm; frame section, local axes (rotation), releases and partial fixity, end length offsets, modifiers, output stations; shell section, modifiers, diaphragm, pier label, spandrel label |
-| U3 Loads and cases | 4 | Load pattern manager (without auto lateral generators); point force; frame concentrated; frame distributed (uniform first, trapezoidal when Phase 4 scope grows); shell uniform; mass source; load case manager; linear static case; modal case (eigen); load combination manager and editor; run analysis and progress; analysis log and diagnostics (model check, digits lost, mapped to joints, mechanism shape) |
-| U3b | 4b | Gravity distribution field in the shell section editor; uniform load set manager, data and assignment |
-| U4b Lateral loads | 5b | Wind diaphragm forces; seismic coefficient (EN 1998-1); notional equivalent horizontal forces; opened from the load pattern manager and from Assign > Loads |
-| U4 Compiler | 5 | Automatic mesh settings; frame auto mesh; shell auto mesh with preview (No auto mesh, Mapped, Cookie-cut + maximum size; quad options enabled once U4c lands); point constraint assign (equal DOF first); constraint manager |
-| U4c General mesh | 5c | Shell auto mesh: General (quality-optimised all-quad) method enabled once the MITC4 + QM6 quad element (D10) passes its gate; Quad only becomes the default shape for floors and walls; mesh quality summary |
-| UX File exchange | Import and Export tracks | Import E2K with its import report; Export to ETABS (E2K) with its export report; each phase adds its records to both |
-| U5 Geometric | 7 | Response spectrum function manager and editor; response spectrum case; P-Delta options; buckling case |
-| U6 Results and tables | 8 | Result display base and Views that have result data (deformed shape, joint displacements and reactions, frame forces, shell forces and stresses, story drift and shear, base reactions, modal shapes and participation); database tables view; pier and spandrel force views once force aggregation exists |
-| Later, each with its capability | 9, 10 or a new phase | Point springs and spring matrix; point mass; point and shell local axes beyond rotation; frame insertion point; shell offsets; shell edge constraints; shell springs; opening assignment; point displacement load; frame temperature and additional mass; shell pressure, hydrostatic, temperature and additional mass; frame tension/compression limits; frame hinges; nonlinear static case; time history; automatic EN 1991-1-4 wind and EN 1998-1 seismic generators; layered shell; link, spring, group, grid and coordinate system definitions |
+| U0 Inventory | P0 | List existing forms and code-built UI, map each to its future View. No code. |
+| U1 Infrastructure and viewer | P1 | Bases (§2.2), `FormRegistry`, `DialogService`, `SelectionService`, `UnitNumericInput`, `SelectionSummary`, `ValidationSummary`, `DialogFooter`, `AssignmentModeSelector`, `DefinitionList`; viewer styling and colours (§5.1). Migrate one existing edit (frame section) end to end as the proof. |
+| U2 Definitions and assignments | P1 | Material manager and editor; frame section manager, editor (rectangle and existing general section), calculated properties, section modifiers; shell section manager and editor (membrane, thin, thick; modifiers F11 to V23; gravity distribution D4); every definition with its Display Color; diaphragm manager and editor (rigid); grids, stories (with similar stories) and groups; point, frame and shell information; point restraints; point diaphragm; frame section, local axes (rotation), releases and partial fixity, end length offsets, modifiers, output stations; shell section, modifiers, diaphragm, pier label, spandrel label |
+| UX File exchange | P2, then every phase | Import E2K with its import report; Export to ETABS (E2K) with its export report; each phase adds its records to both |
+| U-Edit Geometry editing | P3 | Edit menu forms (§5): move, merge, align, edit coordinates; divide, join, extend, trim; shell vertices, split, merge, chamfer, divide, opening; selection forms |
+| U-Draw Modelling helpers | P4 | Draw menu tools and forms (§5): quick draw, draw by snapping, snap options, replicate (linear, radial, mirror, story), similar stories, extrude, new model templates, auto stack selection |
+| U3 Loads and cases | P5 | Load pattern manager (without auto lateral generators); point force; frame concentrated; frame distributed; shell uniform; uniform load set manager, data and assignment; wind diaphragm forces, seismic coefficient (EN 1998-1), notional forces (opened from the load pattern manager and from Assign > Loads); mass source; P-Delta options; load case manager and one editor per case type with every option of `solver/LOAD_CASE_OPTIONS.md` (options not yet runnable shown disabled with their reason); load combination manager and editor |
+| U4 Compiler and mesh | P7 | Automatic mesh settings; frame auto mesh; shell auto mesh with preview (No auto mesh, Mapped, Cookie-cut + maximum size, General quality-optimised all-quad once the D10 element passes its gate); mesh quality summary; point constraint assign (equal DOF first); constraint manager |
+| U5 Run and diagnostics | P8 | Run analysis and progress; analysis log and diagnostics (model check, digits lost, mapped to joints, mechanism shape) |
+| U6 Results and tables | P9 | Result display base and Views that have result data (deformed shape, joint displacements and reactions, frame forces, shell forces and stresses, story drift and shear, base reactions); database tables view; ETABS comparison report; pier and spandrel force views once force aggregation exists |
+| U7 Dynamic and geometric | P10 | Modal results (shapes, participation); response spectrum function manager and editor; response spectrum, buckling and P-Delta results |
+| Later, each with its capability | P11, P12 or a new phase | Design forms; point springs and spring matrix; point mass; point and shell local axes beyond rotation; frame insertion point; shell offsets; shell edge constraints; shell springs; opening assignment; point displacement load; frame temperature and additional mass; shell pressure, hydrostatic, temperature and additional mass; frame tension/compression limits; frame hinges; nonlinear static results; time history; automatic EN 1991-1-4 wind and EN 1998-1 seismic generators; layered shell; link, spring and coordinate system definitions |
 
 ---
 
@@ -252,7 +303,7 @@ Only behaviour that is specific to a form is listed here; everything else follow
 
 **Mass source.** Element self-mass, additional assigned mass, specified patterns with multipliers (table). Checks double counting.
 
-**Load case manager and editors.** One View per case type. Linear static: name, initial stiffness state, pattern and scale table. Modal: eigen or Ritz (disabled until implemented), mass source, min and max modes, frequency range, initial state, participation targets. Response spectrum (U5): modal case, function, direction, scale, coordinate system, angle, damping, modal combination (SRSS, CQC), directional combination, eccentricity when supported; signed results labelled as reconstructed. Buckling (U5): reference load state, number of modes, initial state. Nonlinear static (later): initial condition, load or displacement control, geometric nonlinearity, increments, tolerance, iterations, output steps; story amplification is never presented as nonlinear equilibrium.
+**Load case manager and editors.** One View per case type; fields, ETABS names and E2K keywords in `solver/LOAD_CASE_OPTIONS.md`. Linear static: name, initial stiffness state, pattern and scale table. Modal: eigen or Ritz (disabled until implemented), mass source, min and max modes, frequency range, initial state, participation targets. Response spectrum (U5): modal case, function, direction, scale, coordinate system, angle, damping, modal combination (SRSS, CQC), directional combination, eccentricity when supported; signed results labelled as reconstructed. Buckling (U5): reference load state, number of modes, initial state. Nonlinear static (later): initial condition, load or displacement control, geometric nonlinearity, increments, tolerance, iterations, output steps; story amplification is never presented as nonlinear equilibrium.
 
 **Load combinations.** Name, type (linear additive, envelope, absolute additive, SRSS, range additive), case or combination references with factors. Circular references rejected. *Generate Code Combinations* appears with design codes.
 
@@ -309,7 +360,7 @@ Record each form as a row in `Coverage.md` (form, command, domain component, req
 
 Kept short; no parallel documents.
 
-1. U0 inventory of existing UI (part of the Phase 0 audit).
+1. U0 inventory of existing UI (part of the P0 audit).
 2. `FormRegistry` descriptors in code: this is the master form index, including menu path, required capability and help reference.
 3. Coverage rows per form (§8).
 4. A short ADR for D5 (presentation inheritance) and D6 (model lock).

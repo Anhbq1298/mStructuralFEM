@@ -27,7 +27,7 @@ Rules that follow from the flow:
 - The solver never sees physical objects, labels or UI state. It sees `AnalyticalModel`, `DofMap` and matrices.
 - Results flow back up only through queries bound to a model revision (as ADR-011 does today).
 - E2K export reads the physical model, never the analytical model ([E2K_EXPORT.md](E2K_EXPORT.md)).
-- Diagnostics flow back up through the same maps they came down: equation → `DofMap` → analytical node → physical joint and objects ([ILL_CONDITIONING.md](ILL_CONDITIONING.md)).
+- Diagnostics flow back up through the same maps they came down: equation → `DofMap` → analytical node → physical joint and objects ([ILL_CONDITIONING.md](solver/ILL_CONDITIONING.md)).
 
 ## 2. Project map
 
@@ -38,14 +38,14 @@ Keep the 17 projects and the solution folders. Add folders inside projects. A ne
 | Hosts | `mStructural.Desktop` | `Presentation/Desktop` | WPF shell, code-built UI | Composition root; registers elements, solver backends, design codes; Views per form (`UI_FORMS_SPEC.md`) |
 | Hosts | `mStructural.Viewport` | `Rendering/Viewport` | 3D view | Adds diagnostics highlight and mechanism shape |
 | Hosts | `mStructural.Cli` | `App/Cli` | CLI runner | Adds `export-e2k`, `dump-system`, `check-model` |
-| API | `mStructural.API` | `API` | ETABS-like object facades | Phase 8 facades, database tables |
+| API | `mStructural.API` | `API` | ETABS-like object facades | Model facades (P2), result facades and database tables (P9) |
 | Application | `mStructural.Application` | `Application` | Commands, Session, queries | Unchanged role; `AnalysisRunner` injected behind an interface |
-| Domain | `mStructural.Model` | `Domain` | Physical model, analytical records, truss | Composition refactor (Phase 2); `Building` becomes `AnalyticalModel` in `Domain/Analytical` |
+| Domain | `mStructural.Model` | `Domain` | Physical model, analytical records, truss | Composition refactor (P1); `Building` becomes `AnalyticalModel` in `Domain/Analytical` |
 | Domain | `mStructural.Diagnostics`, `mStructural.Units` | `Domain/Diagnostics`, `Domain/Units` | Error codes, units | Unchanged |
 | Geometry | `mStructural.Geometry` | `Geometry` | `V3`, `PointCoordinates` | Adds 2D polygon, plane projection and robust predicates used by the mesher |
 | Meshing | `mStructural.Meshing` | `Meshing` | `Meshing.Build` (fan triangles) | Analytical compiler and mesher ([MESHING.md](MESHING.md)) |
 | Analysis | `mStructural.Elements` | `Analysis/Elements` | `IElementFormulation<T>`, Frame, T3, DKT, MITC3 | `IElement` contract, `ElementCatalog`, Quad4Shell (D10) |
-| Analysis | `mStructural.Numerics` | `Analysis/Numerics` | `Sparse`, `OrderedFactor`, `Eigen` | CSC, ordering, solver backends, eigen ([SOLVER.md](SOLVER.md)) |
+| Analysis | `mStructural.Numerics` | `Analysis/Numerics` | `Sparse`, `OrderedFactor`, `Eigen` | CSC, ordering, solver backends, eigen (solver/README.md) |
 | Analysis | `mStructural.Cases` | `Analysis/Cases` | Case records, `ISolver`, `IBuildingSolver` | Case contracts, `IAnalysisCase`, `IAnalysisContext` |
 | Analysis | `mStructural.Solver` | `Analysis/AnalysisCases` | `BuildingAnalysis`, `DiaphragmMap`, `Truss` | `Assembly/` (DofMap, assemblers), case strategies, `AnalysisRunner` |
 | Results | `mStructural.Results` | `Analysis/Results` | `BuildingResult`, `ResultStore` | `ResultSet`, `ResultDiagnostics` |
@@ -54,7 +54,7 @@ Keep the 17 projects and the solution folders. Add folders inside projects. A ne
 
 ## 3. Namespaces
 
-Today namespaces do not match projects (`mStructural.Solver` and `mStructural.Cases` share `Structural.Analysis.AnalysisCases`; `mStructural.Geometry` uses `Structural.Core.Domain`; `mStructural.Numerics` uses `Structural.Core.Numerics`; Persistence uses `Structural.Application.Interop`). ADR-011 says to preserve existing public namespaces, so the rename below happens only if a new ADR supersedes that clause; then in one commit after Phase 3, with `LayerRules` and `docs/Architecture/INDEX.md` updated in the same commit (MASTER rule 14). Without that ADR the mismatch stays and is recorded in `INDEX.md`.
+Today namespaces do not match projects (`mStructural.Solver` and `mStructural.Cases` share `Structural.Analysis.AnalysisCases`; `mStructural.Geometry` uses `Structural.Core.Domain`; `mStructural.Numerics` uses `Structural.Core.Numerics`; Persistence uses `Structural.Application.Interop`). ADR-011 says to preserve existing public namespaces, so the rename below happens only if a new ADR supersedes that clause; then in one commit at the start of P8, after the solver split, with `LayerRules` and `docs/Architecture/INDEX.md` updated in the same commit (MASTER rule 14). Without that ADR the mismatch stays and is recorded in `INDEX.md`.
 
 Proposed scheme `Structural.<Layer>.<Module>`, only with that ADR:
 
@@ -89,7 +89,7 @@ Project references today (from the `.csproj` files) are already one-directional.
 ## 5. Process boundary (D3)
 
 - mStructuralFEM runs as its own process. Desktop loads the core in process, as today.
-- Other hosts (Grasshopper/MGT, scripts, ETABS-side tools) talk to it over files (`.mstructural`, E2K) or a local JSON channel: a named pipe server inside the app or the CLI, and the MCP host (Phase 8). Both expose the same command and query registries, so the same edit through UI, API, MCP or pipe gives the same snapshot (Phase 8 gate).
+- Other hosts (Grasshopper/MGT, scripts, ETABS-side tools) talk to it over files (`.mstructural`, E2K) or a local JSON channel: a named pipe server inside the app or the CLI, and the MCP host (P2). Both expose the same command and query registries, so the same edit through UI, API, MCP or pipe gives the same snapshot (Phase 8 gate).
 - Messages are versioned DTOs: `{ "v": 1, "command": "DrawFrame", "args": {…} }` and query equivalents; units are SI in messages.
 - Access: the pipe is local only, created with an ACL that grants the current Windows user only, and refuses remote clients. A client must complete a handshake with a per-session token that the app writes to a file readable only by that user. The app shows when a client is connected, and a setting turns the pipe off (default off until the user enables it). Edits through the pipe go through the same commands, validation, lock and undo as the UI.
 - Proposed new project `mStructural.Client` (targets `netstandard2.0` so Rhino 7 and 8 can load it): DTOs and a pipe client only. Needs an ADR because it is a new project.
@@ -97,7 +97,7 @@ Project references today (from the `.csproj` files) are already one-directional.
 ## 6. Threading and cancellation
 
 - Analysis never runs on the WPF dispatcher (Desktop `AGENTS.md`).
-- `CancellationToken` flows through compile, assembly, factorization and recovery. PARDISO cannot stop inside one phase, so cancellation is checked between its phases and between load cases ([SOLVER.md](SOLVER.md) §5).
+- `CancellationToken` flows through compile, assembly, factorization and recovery. PARDISO cannot stop inside one phase, so cancellation is checked between its phases and between load cases (solver/S3_LINEAR_STATIC.md).
 - Native threads: the MKL thread count is an analysis option (default: physical cores); the managed backend is single-threaded until profiling says otherwise.
 - Snapshots are immutable, so the UI may read the model while analysis runs on a snapshot.
 

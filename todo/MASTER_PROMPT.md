@@ -23,27 +23,25 @@ Pick the agent by what the task needs, and load only the context listed for it. 
 | Task | Agent | Why | Load (besides §0, §0.1, §2, §9) |
 |---|---|---|---|
 | Phase gate review, ADRs, conflicts between this file and repo docs | Claude, most capable | Judgement across the whole design | Phase section, its design doc, the diff, the §10 report |
-| Phase 0 baseline: build, test, record regression outputs | Claude, small/fast | Mechanical | §8 Phase 0 |
-| Phase 1 split `BuildingAnalysis` (pure move, byte-equal) | Plan and first extraction: Claude, most capable. Remaining moves: Claude, mid | The first cut sets the seams; the rest repeats it | §8 Phase 1, `design/CLASS_MAP.md` §5 and §7, `design/SOLVER.md` §2–3 |
-| Phase 2 domain composition, schema v3 migration | Claude, most capable | Cross-cutting refactor through commands, API, persistence | §3, §6.1–6.5, `design/ARCHITECTURE.md`, `design/CLASS_MAP.md` §1–3 |
-| Phase 3 element contract and truss merge (D1) | Contract and merge: Claude, most capable. Wrapping existing elements: Claude, mid. Element contract tests: Codex | Contract is load-bearing; tests are well specified | §5.1, `design/CLASS_MAP.md` §5 |
-| Phase 4 loads, cases, model check | Claude, mid | Specified in detail | §5.3, §6.6, `design/ILL_CONDITIONING.md` §2 |
-| Phase 4b gravity distribution and load sets | Claude, mid | | §6.6, D4 |
-| Phase 5 compiler: edge graph, robust predicates | Claude, most capable | Geometry robustness is easy to get subtly wrong | `design/MESHING.md` §2–3.5, §3.9 |
-| Phase 5 mapped mesher, frame subdivision, quality metrics | Claude, mid. Property tests: Codex | Well defined once the edge graph exists | `design/MESHING.md` §3.6–3.7, §5, §7 |
-| Phase 5b lateral diaphragm loads (D8, D9) | Claude, mid | Formulas given | §6.6, `design/MESHING.md` §3.8 |
-| Phase 5c MITC4 + QM6 element (D10) | Claude, most capable | Numerical formulation, locking behaviour | §2 D10, §5.1, `design/MESHING.md` §7 |
-| Phase 5c general mesher (frontal-Delaunay, Blossom-Quad matching, cleanup, optimisation, repair loop) | Claude, most capable. Benchmark runs: Codex | Algorithmic | `design/MESHING.md` §3.6 |
-| Phase 6 PARDISO binding, diagnostics, eigen with Sturm check | Claude, most capable | Native interop and numerical diagnostics | `design/SOLVER.md`, `design/ILL_CONDITIONING.md` |
-| Phase 6 sparse storage, AMD, parity and `dump-system` tests | Claude, mid. Parity and SciPy tests: Codex | Specified | `design/SOLVER.md` §3, §6, §9–10 |
-| Phase 7 geometric stiffness, buckling, RSA | Claude, most capable | Numerical formulation | §8 Phase 7, `design/SOLVER.md` §8 |
-| Phase 8 API facades, tables, MCP and pipe hosts | Claude, mid. Client DTOs: Codex | Repetitive, specified | §8 Phase 8, `design/ARCHITECTURE.md` §5 |
-| Phase 9 Eurocode design plug-ins | Clause interpretation and review: Claude, most capable. Implementation: Claude, mid | Code clauses need care; code is routine | §8 Phase 9 |
-| Phase 10 nonlinear | Claude, most capable | Hardest numerics | §8 Phase 10 |
-| E2K importer refactor, exporter core, round-trip harness | Claude, mid | Specified | `design/E2K_EXPORT.md` |
-| E2K writers per record family | Codex, in parallel | Isolated, each with a round-trip test | `design/E2K_EXPORT.md` §2–3 and the one family |
-| UI shared bases and the first form of each family | Claude, mid, reviewed by Claude, most capable | Sets the pattern | `design/UI_FORMS_SPEC.md` §2–4 |
-| Further forms in a family | Claude, small/fast or Codex, copying the first form | Template work | `design/UI_FORMS_SPEC.md` §3 and that form's §7 entry only |
+| P0 baseline: build, test, record regression outputs | Claude, small/fast | Mechanical | §8 P0 |
+| P1 model objects and definitions | Claude, most capable (sets the domain shape) | Cross-cutting | §3, §6.1–6.5, `design/ARCHITECTURE.md`, `design/CLASS_MAP.md` §1–3 |
+| P2 schema v3, save/open, E2K import refactor and exporter core | Claude, mid | Specified | §8 P2, `design/E2K_EXPORT.md` |
+| P2 onward: E2K writers per record family | Codex, in parallel | Isolated, each with a round-trip test | `design/E2K_EXPORT.md` §2–3 and the one family |
+| P3 geometry editing commands | First command of each kind: Claude, mid. The rest: Claude, small/fast or Codex | Template work once the first is right | §8 P3 |
+| P4 modelling helpers | Claude, mid | ETABS behaviour must be matched exactly | §8 P4 |
+| P5 loads, cases, combinations (data) | Claude, mid | Specified | §6.6, `design/solver/LOAD_CASE_OPTIONS.md` |
+| P6 UI shared bases and the first form of each family; viewer styling | Claude, mid, reviewed by Claude, most capable | Sets the pattern | `design/UI_FORMS_SPEC.md` §2–5 |
+| P6 further forms in a family | Claude, small/fast or Codex, copying the first form | Template work | `design/UI_FORMS_SPEC.md` §3 and that form's §7 entry only |
+| P7 compiler, edge graph, robust predicates | Claude, most capable | Geometry robustness | `design/MESHING.md` §2–3.5, §3.9 |
+| P7 mapped mesher, frame subdivision, quality metrics | Claude, mid. Property tests: Codex | Well defined | `design/MESHING.md` §3.6–3.7, §5, §7 |
+| P7 MITC4 + QM6 element and general mesher | Claude, most capable. Benchmark runs: Codex | Numerical and algorithmic | §2 D10, `design/MESHING.md` §3.6, §7 |
+| P8 solver split (pure move) and element contract | Plan and first extraction: Claude, most capable. Remaining moves: Claude, mid | The first cut sets the seams | §8 P8, `design/CLASS_MAP.md` §5 and §7, `design/solver/S1_DOF.md`, `design/solver/S2_STIFFNESS.md` |
+| P8 PARDISO binding, diagnostics, ill-conditioning | Claude, most capable | Native interop and numerical diagnostics | `design/solver/S3_LINEAR_STATIC.md`, `design/solver/ILL_CONDITIONING.md` |
+| P8 sparse storage, AMD, parity and `dump-system` tests | Claude, mid. Parity and SciPy tests: Codex | Specified | `design/solver/S2_STIFFNESS.md` §9, `design/solver/S3_LINEAR_STATIC.md` |
+| P9 output extraction, tables, CSV, diagrams | Claude, mid. Table DTOs: Codex | Repetitive, specified | §8 P9, `design/ARCHITECTURE.md` §5 |
+| P10 modal, P-Delta, buckling, RSA | Claude, most capable | Numerical formulation | `design/solver/S4_MODAL.md`, `design/solver/S5_PDELTA.md`, `design/solver/S8_BUCKLING_RSA.md` |
+| P11 Eurocode design plug-ins | Clause interpretation and review: Claude, most capable. Implementation: Claude, mid | Code clauses need care | §8 P11 |
+| P12 nonlinear static and stiffness from a nonlinear case | Claude, most capable | Hardest numerics | `design/solver/S6_STIFFNESS_FROM.md`, `design/solver/S7_NONLINEAR_STATIC.md` |
 | Namespace rename commit (rule 14) | Claude, small/fast, then build and `LayerRules` | Mechanical | `design/ARCHITECTURE.md` §3 |
 | Docs sync: `Coverage.md`, `tasks.json`, `ROADMAP.md` | Claude, small/fast | Mechanical | §10 report of the phase |
 | A numerical test fails and the cause is unclear | Claude, most capable | Diagnosis | The failing test, its design doc section |
@@ -81,7 +79,7 @@ Engineering correctness, data consistency and architectural stability come befor
 | D7 | **Eurocode only** for now (EN 1990, EN 1991, EN 1992, EN 1993, EN 1998), with the National Annex as a parameter (Singapore and CEN recommended values first). No other code appears in the UI, catalogues, combinations or generators. Other codes are a future extension point behind `IDesignCode` and the load generator interfaces, not options. | **Decided** (owner, 19 Dec 2026) |
 | D8 | Lateral loads are assigned **manually per diaphragm** (wind forces, seismic coefficient, notional forces) and act in **global** directions. The compiler turns each story-diaphragm force into nodal forces on every analytical joint of that diaphragm, physical and virtual (shell-mesh and frame-mesh nodes). Automatic EN 1991-1-4 and EN 1998-1 generators stay later and optional. | **Decided** (owner, 19 Dec 2026) |
 | D9 | A diaphragm force is split among its joints **mass-weighted** (w_i = lumped mass of joint i from the mass source), for wind, seismic and notional alike. For rigid diaphragms any weighting gives the same response; the rule matters for semi-rigid ones. | **Decided** (owner, 19 Dec 2026) |
-| D10 | Quad shell element for the general mesher: **MITC4** for bending and transverse shear (thin and thick, no shear locking) with a bilinear membrane enhanced by **incompatible modes (QM6-type)** so walls do not lock in in-plane bending; drilling stiffness only at nodes where a frame end connects (the frame makes that rotation an active DOF, `design/SOLVER.md` §2.1). T3/DKT/MITC3 stay as the triangle fallback. | **Decided** (owner, 19 Dec 2026) |
+| D10 | Quad shell element for the general mesher: **MITC4** for bending and transverse shear (thin and thick, no shear locking) with a bilinear membrane enhanced by **incompatible modes (QM6-type)** so walls do not lock in in-plane bending; drilling stiffness only at nodes where a frame end connects (the frame makes that rotation an active DOF, `design/solver/S1_DOF.md`). T3/DKT/MITC3 stay as the triangle fallback. | **Decided** (owner, 19 Dec 2026) |
 
 ---
 
@@ -141,7 +139,7 @@ The solver never depends on WPF, rendering, user interaction or physical editing
 
 ## 4. Target architecture mapped onto the existing solution
 
-Keep the current 17 projects, solution folders and `LayerRules`. Do not add projects, move projects or split the test projects for appearance; add folders inside existing projects. A new project is allowed only where `LayerRules` cannot otherwise express a required boundary, and it needs an ADR; the one planned is the out-of-process client `mStructural.Client` (Phase 8). The project map, namespaces, dependency rules, process boundary and threading are in `design/ARCHITECTURE.md`. Every key type, its owner project, its identity and what it replaces (including the current divergences, such as the 300-line `BuildingAnalysis.Solve`) are in `design/CLASS_MAP.md`.
+Keep the current 17 projects, solution folders and `LayerRules`. Do not add projects, move projects or split the test projects for appearance; add folders inside existing projects. A new project is allowed only where `LayerRules` cannot otherwise express a required boundary, and it needs an ADR; the one planned is the out-of-process client `mStructural.Client` (P2). The project map, namespaces, dependency rules, process boundary and threading are in `design/ARCHITECTURE.md`. Every key type, its owner project, its identity and what it replaces (including the current divergences, such as the 300-line `BuildingAnalysis.Solve`) are in `design/CLASS_MAP.md`.
 
 ---
 
@@ -163,7 +161,7 @@ public interface IElement
     ElementResponse Recover(ReadOnlySpan<double> u, ElementLoad? load);
 }
 
-public interface IGeometricElement : IElement   // Phase 7
+public interface IGeometricElement : IElement   // P10
 {
     void GeometricStiffness(ElementResponse preload, Span<double> kg);
 }
@@ -219,7 +217,7 @@ public interface ILinearFactor : IDisposable { void Solve(ReadOnlySpan<double> b
 public interface IEigenSolver { Eigenpair[] Lowest(SparseMatrix k, SparseMatrix m, int count, CancellationToken t); }
 ```
 
-PARDISO (oneMKL) is the production backend and a managed LDLᵀ the reference (D2); both report the same diagnostics. ADR-003 (no automatic stabilization) stays in force for results: a factor with any perturbed or replaced pivot never produces results. Using pivot perturbation only to finish a factorization for diagnostics is a change to ADR-003's wording, recorded as an amendment to that ADR in Phase 4 before the code lands. Details: `design/SOLVER.md` (DofMap, constraints, assembly, PARDISO settings, eigen and Sturm check) and `design/ILL_CONDITIONING.md` (model check, digits lost, mapping to joints, mechanism shape, analysis log).
+PARDISO (oneMKL) is the production backend and a managed LDLᵀ the reference (D2); both report the same diagnostics. ADR-003 (no automatic stabilization) stays in force for results: a factor with any perturbed or replaced pivot never produces results. Using pivot perturbation only to finish a factorization for diagnostics is a change to ADR-003's wording, recorded as an amendment to that ADR in P8 before the code lands. Details: `design/solver/README.md` (DofMap, constraints, assembly, PARDISO settings, eigen and Sturm check) and `design/solver/ILL_CONDITIONING.md` (model check, digits lost, mapping to joints, mechanism shape, analysis log).
 
 ### 5.5 Results
 
@@ -271,7 +269,7 @@ Lateral diaphragm loads (D8): per load pattern, a story diaphragm carries global
 
 ### 6.7 Meshing
 
-`Meshing` becomes the analytical compiler: points, then edges, then regions, so every shared edge is meshed once and neighbours conform without edge constraints; mapped meshes for 4-sided regions and a quality-optimised all-quad mesher for the rest (Phase 5c, with the D10 element) that improves its own mesh until every element meets the quality targets; deterministic numbering. Full design and verification: `design/MESHING.md`.
+`Meshing` becomes the analytical compiler: points, then edges, then regions, so every shared edge is meshed once and neighbours conform without edge constraints; mapped meshes for 4-sided regions and a quality-optimised all-quad mesher for the rest (P7, with the D10 element) that improves its own mesh until every element meets the quality targets; deterministic numbering. Full design and verification: `design/MESHING.md`.
 
 ## 7. Verification
 
@@ -292,95 +290,110 @@ Each case returns `ResultDiagnostics` (equilibrium residual, modal error, smalle
 
 ## 8. Phase plan
 
-Each domain phase is paired with the solver step that lets its new data reach the solver. **Regression gate for Phases 1 to 5:** the outputs listed in 8.0 must stay byte-for-byte identical unless the phase explicitly changes numerical behaviour, in which case the change needs an ADR and new independent expectations.
+Easy to hard: first the objects the user models with, their files and the editing and modelling tools (P1–P6), then turning them into an analytical model and solving it (P7–P12). Each phase has a gate; do not start a phase until the previous gate passes. **Regression gate up to P8:** the outputs recorded in P0 stay byte-for-byte identical unless a phase explicitly changes numerical behaviour, which needs an ADR and new independent expectations. Solver details are in `design/solver/README.md`.
 
-### Phase 0: Baseline (no code changes)
+Design files written before this plan use the old phase names. They map as follows:
 
-- Run build and tests and record results.
-- Record regression outputs: CLI on `benchmarks/Models/ThreeStory.e2k`, `Phase6.cases.json`, `Spectrum.json`, `Pyramid.mstruct`, plus the existing ADR-011 comparison files. Store them under `benchmarks/ExpectedResults`.
-- Produce the audit as **additions to existing documents**, not new parallel ones: existing-to-target class mapping and divergences in a new `docs/Architecture/ADR-012-Composition.md`; status rows in `Coverage.md`; phases in `tasks.json` and `ROADMAP.md`.
+| Old name | New phase |
+|---|---|
+| Phase 0 | P0 |
+| Phase 2 domain composition | P1, schema v3 in P2 |
+| Import, Export to ETABS | P2, then every later phase adds its records |
+| Phase 4 loads and cases, Phase 4b, Phase 5b | P5 (data), P8 (compiled loads and model check) |
+| Presentation track | P6 |
+| Phase 5, 5c compiler, mesher, quad element | P7 |
+| Phase 1 solver split, Phase 3 element contract, Phase 6 PARDISO | P8 |
+| Phase 7 geometric analysis | P10 |
+| Phase 8 API facades and tables | P2 (model facades, MCP, pipe), P9 (result facades and tables) |
+| Phase 9 design | P11 |
+| Phase 10 nonlinear | P12 |
 
-### Phase 1: Split the solver monolith (pure move)
+### P0: Baseline (no code changes)
 
-- In scope: extract `DofMap` (absorbing `DiaphragmMap`), `SystemAssembler`, `LoadAssembler`, `StaticRunner`, `ModalRunner`, `StoryPDeltaRunner`, `StabilityRunner` and recovery from `BuildingAnalysis.Solve`. Behaviour unchanged.
-- Out of scope: new elements, new loads, numerics changes.
-- Gate: regression byte-equal; `BuildingAnalysis` is a thin adapter.
+- Build, run tests, record results.
+- Record regression outputs: CLI on `benchmarks/Models/ThreeStory.e2k`, `Phase6.cases.json`, `Spectrum.json`, `Pyramid.mstruct`, plus the ADR-011 comparison files, under `benchmarks/ExpectedResults`.
+- Audit as additions to existing documents: class mapping and divergences in `docs/Architecture/ADR-012-Composition.md`; status rows in `Coverage.md`; phases in `tasks.json` and `ROADMAP.md`; the U0 inventory of existing UI (`design/UI_FORMS_SPEC.md` §9).
+- Gate: build and tests green; outputs stored.
 
-### Phase 2: Domain composition
+### P1: Model objects
 
-- In scope: `ObjectIdentity` and metadata components; sealed `PointObject`, `LineObject`, `AreaObject` without `StructuralObject`, `LineObject` or `AreaObject` base classes; unified `AreaObject` replacing `FloorObject`/`WallObject`; roles as assignments; schema v3 with an explicit migration from v2 (keep v1 digests per `AGENTS.md`); update commands, API, ViewModels and the source inspector to the new shapes.
-- Out of scope: new assignment kinds (springs, mass, constraints beyond what exists).
-- Gate: v2 files migrate and round-trip; Meshing still emits the same analytical snapshot; regression byte-equal.
+- In scope: `ObjectIdentity` and metadata components; sealed `PointObject`, `LineObject` (frame) and `AreaObject` (floor, wall, opening) without base classes; roles as assignments (beam, column, brace; floor, wall); point assignments (restraints, springs, joint mass, diaphragm); frame assignments (section, local axes, releases and partial fixity, end offsets, insertion point, modifiers); shell assignments (section, local axes, modifiers, diaphragm, pier and spandrel labels); materials, frame sections, shell sections, link properties, each with a Display Color; groups; grids; stories with similar-story flags.
+- Out of scope: loads, analysis.
+- Gate: objects and definitions create, read and validate through commands; existing analysis still runs through an adapter (regression byte-equal).
 
-### Phase 3: Shared definitions and the new element contract
+### P2: Files and I/O
 
-- In scope: generalized frame section properties consumed by the solver; `IElement`, `IElementFactory`, `ElementCatalog`; wrap Frame3D, T3, DKT, MITC3; add lumped `Mass` with identical results; **D1 truss merge** (truss element kind, `.mstruct` adapter, remove `ISolver`/`Structure` after the gate).
-- Out of scope: Kg, consistent mass, new section shapes beyond rectangle and the existing general section.
-- Gate: element contract tests for all kinds; regression byte-equal; truss benchmark results unchanged.
+- In scope: schema v3 with migration from v2 (keep v1 digests per `AGENTS.md`); save and open; E2K import refactored (tokenizer → parser → source model → semantic mapping → physical model → validation → import report); E2K export (`design/E2K_EXPORT.md`) for every object and definition from P1; ETABS round trip.
+- Also in scope: ETABS-style model facades (`PointObj`, `FrameObj`, `AreaObj`, `PropMaterial`, `PropFrame`, `PropArea`, `Diaphragm`, `GridSys`, `Story`) over the same commands as WPF; read-only `DatabaseTables` for definitions and assignments; the MCP host and the current-user named pipe for Grasshopper/MGT with `mStructural.Client` (new project with its ADR, `design/ARCHITECTURE.md` §5). Each later phase adds its facade methods with its commands.
+- Gate: v2 files migrate and round-trip; ETABS opens the exported E2K and re-exports it with no loss for the P1 records; import report lists every unsupported record; the same edit through UI, API and MCP yields the same snapshot.
 
-### Phase 4: Load architecture and case strategies
+### P3: Geometry editing
 
-- In scope: the ADR-003 amendment (§5.4); the model check, `FactorDiagnostics` and mapping back to joints (§5.4) on the managed backend; load assignment repository; point loads, frame uniform and point loads, area uniform loads; `FloorLoadNPerM` replaced by compiled `ElementLoad`; self-weight once per physical object; `MassSource` used by modal; `IAnalysisCase` strategies and `AnalysisRunner` replacing `AnalysisRequest`; combinations over `ResultSet`.
-- Out of scope: trapezoidal and partial loads, temperature, pressure, prescribed displacements, lateral diaphragm loads (Phase 5b), automatic wind and seismic generators.
-- Gate: load conservation (sum of reactions equals sum of loads); existing cases reproduce the baseline.
+- **Point:** add, move, merge within tolerance, align to a line or coordinate, edit coordinates.
+- **Frame:** divide (by count, at intersections, at points), join collinear frames, extend and trim, change insertion point and end offsets, reverse local axes.
+- **Shell:** add or remove vertices, split by a line, merge, chamfer corners, add an opening, divide into a mesh of objects.
+- **Common:** select (window, crossing, by property, by group, by story), undo and redo for every command, connectivity and geometry checks (duplicates, zero length, degenerate areas).
+- Gate: every command is undoable and round-trips through save and E2K; the same edit through UI and API gives the same model.
 
-### Phase 4b: Shell gravity distribution and uniform load sets
+### P4: Modelling helpers (ETABS-style)
 
-- In scope: gravity distribution type on shell sections (D4) with direct FE loading and the existing ADR-008 rectangular transfer as one-way/two-way; uniform load set definitions and references; the compilation path in §6.6; double-application checks.
-- Out of scope: tributary algorithms for general polygons until a verified algorithm exists.
-- Gate: total force and moment preserved per pattern for direct, one-way and two-way; changing a shared section changes analytical loads without changing assigned values; set loads and direct loads add.
+- **Quick draw:** beams, columns, braces, floors and walls by clicking a grid bay or grid line.
+- **Draw:** by grid intersection, or with snaps to points, ends, middles, intersections, perpendicular and lines.
+- **Replicate:** linear, radial, mirror, and to other stories, with or without assignments.
+- **Similar stories:** one draw or edit applies to every story marked similar, as in ETABS.
+- **Extrude:** points to frames, frames to shells.
+- **Templates:** quick new model with grids, stories and a structural system, like the ETABS new-model templates.
+- **Auto stack selection:** select an element and those directly below it.
+- **Duplicate rule:** when replicate, paste or quick draw would place an object on an existing one of the same type at the same location, the existing object and its assignments are kept and the copy is dropped; the command reports how many were skipped.
+- Gate: each helper gives the same model as ETABS for a scripted sequence on the same grid (compared through E2K).
 
-### Phase 5: Analytical compiler
+### P5: Loads, cases and combinations (data only)
 
-- In scope: object-to-element mapping with parametric positions; frame subdivision (intermediate joints, intersections, segments, maximum length); end offsets and rigid zones; constraint compiler for diaphragm and equal DOF; validation of analytical connectivity; the bottom-up edge graph (`design/MESHING.md` §3) with structured (mapped) meshing of 4-sided regions and cookie-cut at beams, walls and points. Until the D10 quad element exists (Phase 5c), each mapped quad is split along its shorter diagonal into two triangles for the existing T3, DKT and MITC3 elements, and regions that do not qualify for a mapped mesh get a constrained Delaunay triangle mesh from the size field (`design/MESHING.md` §3.6, steps 2.1–2.2).
-- Out of scope: auto edge constraints (conforming edges make them unnecessary for native meshes); quad elements and the general all-quad mesher (Phase 5c).
-- Gate: mesh-independent load transfer; split-member results aggregate back to the physical object.
+- In scope: load patterns; point, frame and area loads; shell gravity distribution and uniform load sets (D4); manual lateral loads on diaphragms (D8); mass source; load cases of every type with all their options (`design/solver/LOAD_CASE_OPTIONS.md`), including the P-Delta preset and nonlinear static parameters; combinations; all of it exported to and imported from E2K.
+- Out of scope: running anything new; automatic wind and seismic generators.
+- Gate: every field round-trips through save and E2K; ETABS opens the export with the same cases and options; Add, Replace and Delete act only on their own scope (§6.6).
 
-### Phase 5b: Manual lateral loads on diaphragms (D8)
+### P6: UI and viewer (alongside P1–P5)
 
-- In scope: wind diaphragm forces, seismic coefficient (EN 1998-1 linear distribution), notional equivalent horizontal forces; compilation to physical and virtual diaphragm joints with the rule in §6.6; story weights and gravity from the mass source and patterns.
-- Out of scope: automatic EN 1991-1-4 and EN 1998-1 generators; modal-shape distribution until modal results feed it.
-- Gate: per story and pattern, Σf_i equals the assigned Fx, Fy and the moment about any point equals the assigned Mz plus F × arm, to 1e-9 relative; rigid-diaphragm response equal to applying the resultant at the point of application.
+- Forms and dialogs per `design/UI_FORMS_SPEC.md`; each form lands with the command behind it, none ahead of its capability.
+- 3D and plan viewer styling, colour-by options and user colours per `design/UI_FORMS_SPEC.md` §5.1; restraint symbols; thin lines while modelling.
+- Gate: form acceptance criteria (`design/UI_FORMS_SPEC.md` §8).
 
-### Phase 5c: Quad shell element and general mesher
+### P7: Analytical compiler and meshing
 
-- In scope: the D10 quad element (MITC4 bending and shear, QM6-type membrane) as `ElementKind` Quad4Shell, with element contract tests (patch tests, rigid-body modes, locking checks for thin plates and in-plane wall bending); the general quality-optimised all-quad mesher for any region including openings (`design/MESHING.md` §3.6 item 2: frontal-Delaunay, Blossom-Quad matching, topological cleanup, optimisation, automatic repair loop); quality summary.
-- Gate: MacNeal-Harder and Scordelis-Lo benchmarks within pass bands written into `docs/Verification` before the phase starts, each from a cited independent reference (Scordelis-Lo: 0.3024 at the midside of the free edge, within 2 % on a 16 × 16 mesh); a cantilever wall in in-plane bending converges without locking; mesh refinement converges monotonically on the plate benchmarks; meshes are conforming and deterministic.
+- In scope: object-to-element mapping, frame subdivision, end offsets and rigid zones, constraints (diaphragm, equal DOF), the bottom-up edge graph with mapped meshing, the D10 quad element (MITC4 + QM6) and the general all-quad mesher with its repair loop; membrane floors not meshed (`design/MESHING.md`).
+- Gate: mesh-independent load transfer; MacNeal-Harder and Scordelis-Lo within their pass bands; conforming, deterministic meshes; mesh against gmsh on the same geometry.
 
-### Phase 6: Numerics scale and PARDISO backend (D2)
+### P8: Linear solver (S1–S3)
 
-- In scope: compressed sparse storage from triplets (upper triangle, row-wise, `design/SOLVER.md` §3), AMD ordering for the managed backend, shift-invert Lanczos or subspace iteration with Sturm check (the inertia from PARDISO gives the Sturm count), optional load-dependent Ritz vectors, profiling; `PardisoSolverFactory` (§5.4) with backend parity tests.
-- Gate: agreed DOF count and run time (owner to set); results match Phase 5 within stated tolerances; on the diagnostic models below both backends flag the same joints and DOFs with the same status.
+- Start with the pure move of `BuildingAnalysis.Solve` into `DofMap`, `SystemAssembler`, `LoadAssembler`, `StaticRunner`, `ModalRunner` and recovery (byte-equal).
+- Then the element contract (`IElement`, `ElementCatalog`, D1 truss merge), S1 DOFs and constraints, S2 stiffness and assembly, S3 PARDISO and managed backends, linear static cases, compiled loads (gravity distribution D4 with load sets, diaphragm lateral loads D8 and D9, self-weight once per physical object), model check and ill-conditioning (`design/solver/S1_DOF.md`, `S2_STIFFNESS.md`, `S3_LINEAR_STATIC.md`, `ILL_CONDITIONING.md`). The ADR-003 amendment (§5.4) is recorded before pivot replacement is coded. `ReleasedJointDofPolicy` implements both sides of open decision O1 (`design/solver/S1_DOF.md` §3.1).
+- Gate: backend parity; load conservation, with total force and moment of compiled gravity and diaphragm loads preserved to 1e-9 relative; closed-form frames; the diagnostic models of `design/solver/ILL_CONDITIONING.md` §7 flag the same joints and DOFs on both backends; 3-story frame against ETABS through E2K (reactions relative 1e-6).
 
-### Phase 7: Geometric analysis
+### P9: Output extraction
 
-- In scope: `IGeometricElement` for frames; element-level P-Delta from a preload case, keeping the story-mass method as a labelled approximation; linear buckling; RSA with CQC/SRSS and 100/30 directional combination.
-- Gate: Euler and portal sway against closed-form; P-Delta equilibrium.
+- In scope: joint displacements and reactions, frame forces and moments along the member, shell forces and stresses, story forces and drifts, results aggregated back to physical objects; result tables (ETABS `DatabaseTables` style) and CSV export with formula-safe text cells; diagrams and contours in the viewer.
+- Also in scope: the comparison harness: export to E2K, run in ETABS, read ETABS's result tables, compare and report each difference with its cause; expected differences (for example open decision O1) listed as such.
+- Gate: every result table compared with the same table from ETABS on the verification models; differences explained in `docs/Verification`.
 
-### Phase 8: API facades and database tables
+### P10: Modal, P-Delta, buckling, response spectrum (S4, S5, S8)
 
-- In scope: ETABS-style facades (`PointObj`, `FrameObj`, `AreaObj`, `PropMaterial`, `PropFrame`, `PropArea`, `Diaphragm`, `LoadPatterns`, `LoadCases`, `RespCombo`, `DatabaseTables`, `Analyze`, `Results`) over the same commands as WPF; read-only `DatabaseTables` projections first (definitions, assignments, loads, results, each limited to capabilities that exist), editable tables through validated commands next; CSV export (text cells that start with `=`, `+`, `-` or `@` are written as text so spreadsheets do not evaluate them; numbers stay numbers); MCP host over the command and query registries; an out-of-process JSON channel (named pipe) for Grasshopper/MGT over the same registries (D3), with a small client library (`mStructural.Client`, new project with its ADR) that has no reference to core assemblies; the pipe is restricted to the current user (`design/ARCHITECTURE.md` §5).
-- Gate: the same edit through UI, API and MCP yields the same snapshot and results.
+- Mass source and modal (eigen, Ritz, Sturm check); P-Delta preset and geometric stiffness, with today's story-mass P-Delta kept as the labelled non-iterative mass method; the preset P-Delta stiffness state shared by every case that uses it (`design/solver/S6_STIFFNESS_FROM.md`); linear buckling; response spectrum with EN 1998-1 spectra.
+- Gate: closed-form and ETABS checks in each S file.
 
-### Presentation track (runs alongside, see `design/UI_FORMS_SPEC.md` §6)
+### P11: Eurocode design
 
-Forms are not a late phase. Shared dialog infrastructure starts after Phase 2; each form lands in the same phase as the command and solver capability behind it. No form is built for a capability that does not exist yet.
+- `IDesignCode` reading results through combinations; EN 1992-1-1 and EN 1993-1-1 with the National Annex as a parameter, Singapore first (D7); PMM logic from MBColumn; reports as JSON for MCalcCanvas.
+- Gate: hand checks and MBColumn parity on column PMM.
 
-### Phase 9: Design plug-ins
+### P12: Nonlinear static (S6, S7), then material nonlinearity
 
-- `IDesignCode` reading `ResultSet` through combinations. Eurocode only (D7): EN 1992-1-1 and EN 1993-1-1 with the National Annex as a parameter, Singapore first. Other codes are a later extension behind `IDesignCode`. Reuse the PMM logic proven in MBColumn. Reports export JSON for MCalcCanvas.
+- In order, each with its own gate: P12a geometric nonlinearity (P-Delta) with load and displacement control, continue from state, and linear cases on the stiffness from a nonlinear case; P12b large displacements; P12c hinges, tension- and compression-only members, nonlinear links with event-to-event stepping; P12d staged construction. Each only with a verified benchmark.
+- Gate: benchmarks in `design/solver/S7_NONLINEAR_STATIC.md` and `S6_STIFFNESS_FROM.md`.
 
-### Phase 10: Nonlinear
+### Export to ETABS (every phase)
 
-- Newton-Raphson and arc-length, tension/compression-only members and springs, frame hinges, staged construction. Each only with a verified benchmark.
-
-### Import (alongside Phases 2 to 5)
-
-Refactor the E2K importer into tokenizer → parser → source model → semantic mapping → physical model → validation → import report. Preserve and report every unsupported record by engineering significance. Never claim ETABS equivalence from matching geometry.
-
-### Export to ETABS (D3, alongside Phases 2 to 9)
-
-Physical model → semantic mapping → E2K writer → export report, sharing one schema with the importer, reading the physical model only. Each phase that adds a definition, assignment, load or case adds its writer and round-trip test in the same phase (rule 3). Conventions, the mapping of items with no exact ETABS equivalent, and the round-trip and ETABS acceptance tests: `design/E2K_EXPORT.md`.
+Each phase that adds a definition, assignment, load or case adds its E2K writer and round-trip test in the same phase (rule 3). Conventions and acceptance tests: `design/E2K_EXPORT.md`.
 
 ---
 
@@ -399,7 +412,7 @@ Physical model → semantic mapping → E2K writer → export report, sharing on
 11. Units, local axes and sign conventions follow `docs/Conventions`.
 12. One status scale: the one in `Coverage.md` (Planned, Implemented, Integrated, Verified for the stated check), whose columns already separate domain, API, UI and persistence, and solver evidence. Add rows for forms there; do not introduce a second scale.
 13. Update `Specification.md`, `INDEX.md`, `Coverage.md`, `tasks.json`, `ROADMAP.md` and the relevant ADR at the end of each phase. Do not create parallel master documents. Keep module `AGENTS.md` files short: responsibility, allowed dependencies, contracts, conventions, tests, limitations.
-14. ADR-011 says to preserve existing public namespaces. Rename namespaces only if a new ADR supersedes that clause; then do it in one dedicated commit after Phase 3, with `LayerRules` updated in the same commit. Without that ADR, keep the namespaces and record the mismatch in `docs/Architecture/INDEX.md`.
+14. ADR-011 says to preserve existing public namespaces. Rename namespaces only if a new ADR supersedes that clause; then do it in one dedicated commit at the start of P8, after the solver split, with `LayerRules` updated in the same commit. Without that ADR, keep the namespaces and record the mismatch in `docs/Architecture/INDEX.md`.
 15. Do not touch `archive/`, legacy or web distributions, or restricted samples. Never copy proprietary manuals or models. Use the public CSI documentation (ETABS help and the ETABS API reference) to understand controls, defaults and semantics, then describe them in your own words; document every intentional difference from ETABS.
 
 ---
