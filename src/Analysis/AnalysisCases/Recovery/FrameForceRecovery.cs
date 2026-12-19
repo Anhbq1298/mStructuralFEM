@@ -8,20 +8,20 @@ namespace Structural.Analysis.AnalysisCases;
 
 internal static class FrameForceRecovery
 {
-    public static FrameAction[] EndForces(StructuralSystem system, double[] displacement, double gravity, CancellationToken token)
+    public static ImmutableArray<FrameAction> EndForces(StructuralSystem system, double[] displacement, double gravity, CancellationToken token)
     {
         var actions = new List<FrameAction>();
         foreach (var part in system.Parts)
         {
             if (part.Element is not IFrameResultElement frame) continue;
             token.ThrowIfCancellationRequested();
-            actions.Add(new(part.Element.Id, frame.EndForces(part.Stiffness, displacement, gravity)));
+            actions.Add(new(part.Element.Id, [.. frame.EndForces(part.Stiffness, displacement, gravity)]));
         }
         return [.. actions];
     }
 
     /// <summary>Internal forces along each physical frame, positive as a cut with its normal along local 1.</summary>
-    public static ImmutableArray<FrameStation> Stations(StructuralSystem system, FrameAction[] actions, double gravity, CancellationToken token)
+    public static ImmutableArray<FrameStation> Stations(StructuralSystem system, ImmutableArray<FrameAction> actions, double gravity, CancellationToken token)
     {
         var model = system.Building;
         var lines = ElementOwners.Of(model).Frames;
@@ -67,7 +67,10 @@ internal static class FrameForceRecovery
                     cut = cut with { Z = cut.Z - distributed * distance * distance / 2 };
                 }
                 stations.Add(new(owner, f.Id, start + (reversed ? -distance : distance),
-                    result.X, result.Y, result.Z, cut.X, cut.Y, cut.Z));
+                    result.X, result.Y, result.Z, cut.X, cut.Y, cut.Z)
+                {
+                    Object = line?.Id
+                });
             }
         }
         return stations.ToImmutable();

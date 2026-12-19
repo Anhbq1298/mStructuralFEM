@@ -191,6 +191,7 @@ public static class Meshing
             links.Add(new PhysicalObject(frame.Label, frame.Story.Value, type, frame.Section.Value,
                 [Node(frame.I), Node(frame.J)], [.. owners[frame.Id]], frame.SourceLine)
             {
+                Id = frame.Id,
                 RoleOverride = frame.RoleOverride
             });
         }
@@ -217,7 +218,10 @@ public static class Meshing
                 }
             }
             links.Add(new(area.Label, area.Story.Value, area.IsWall ? "WALL" : "FLOOR", area.Section.Value,
-                [.. area.Corners.Select(Node)], [.. owners[area.Id]], area.SourceLine));
+                [.. area.Corners.Select(Node)], [.. owners[area.Id]], area.SourceLine)
+            {
+                Id = area.Id
+            });
         }
         void Membrane(AreaObject area, double size)
         {
@@ -258,7 +262,7 @@ public static class Meshing
             }
         }
 
-        var input = imported?.Input;
+        var input = imported?.Input is { } prepared ? prepared with { Objects = Identify(model, prepared.Objects) } : null;
         if (resolve && input == null)
         {
             const int dofs = 6;
@@ -321,6 +325,14 @@ public static class Meshing
         };
         SnapshotValidation.Validate(building, token).ThrowIfInvalid();
         return (building, mesh?.Report);
+    }
+
+    // A prepared file names its objects by label and story only. This is the one place where names become identities.
+    private static ImmutableArray<PhysicalObject> Identify(PhysicalModel model, ImmutableArray<PhysicalObject> objects)
+    {
+        var frames = model.Frames.ToDictionary(f => (f.Label, f.Story.Value), f => f.Id);
+        var areas = model.Areas.ToDictionary(a => (a.Label, a.Story.Value), a => a.Id);
+        return [.. objects.Select(o => o with { Id = (o.Joints.Length == 2 ? frames : areas).TryGetValue((o.Label, o.Story), out var id) ? id : null })];
     }
 
     // End settings stay with the end elements. The insertion point applies to all.

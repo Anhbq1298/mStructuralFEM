@@ -11,7 +11,7 @@ internal static class TrussReport
     {
         var model = BuildingStudy.Load(path);
         var response = CaseFactory.Study(model, 0, Tangent.Elastic).Execute(new BuildingAnalysis(), model, default).Response;
-        static double[] Three(double[] six) => [.. six.Where((_, i) => i % 6 < 3)];
+        static double[] Three(IEnumerable<double> six) => [.. six.Where((_, i) => i % 6 < 3)];
         static int Number(string label) => int.Parse(label, CultureInfo.InvariantCulture);
         return new
         {

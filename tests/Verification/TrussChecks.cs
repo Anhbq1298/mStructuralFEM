@@ -182,7 +182,7 @@ public sealed class TrussChecks
         var source = Path.Combine(AppContext.BaseDirectory, "Pyramid.mstruct");
         var model = ModelFiles.Read(source);
         Assert.Equal(4, model.Frames.Length);
-        Assert.Equal(Solve(Example()).U, Solve(model).U);
+        Assert.Equal(Solve(Example()).U.ToArray(), Solve(model).U.ToArray());
         var damaged = Path.ChangeExtension(Path.GetTempFileName(), ".mstruct");
         try
         {

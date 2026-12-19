@@ -1,12 +1,13 @@
 using Structural.Analysis.Results;
 using Structural.Core.Numerics;
+using System.Collections.Immutable;
 
 namespace Structural.Analysis.AnalysisCases;
 
 internal static class ModalProcedure
 {
     /// <param name="force">Nodal forces that hold a displacement, with every stiffness term the factor has.</param>
-    public static Mode[] Solve(StructuralSystem system, ILinearFactor factor, int count, Func<double[], double[]> force, CancellationToken token)
+    public static ImmutableArray<Mode> Solve(StructuralSystem system, ILinearFactor factor, int count, Func<double[], double[]> force, CancellationToken token)
     {
         if (count == 0) return [];
         var dofs = system.Dofs;
@@ -25,8 +26,8 @@ internal static class ModalProcedure
             }
             double error = Math.Sqrt(diff / reference);
             if (!(error < 1e-7 && Math.Abs(Dot(e.Vector, e.Vector) - 1) < 1e-8)) throw new ArithmeticException($"Modal residual or normalization failed {error}.");
-            var participation = influence.Select(v => Dot(v, v) > 0 ? 100 * Math.Pow(Dot(v, e.Vector), 2) / Dot(v, v) : 0).ToArray();
-            return new(2 * Math.PI / Math.Sqrt(e.Lambda), participation, error, shape);
+            var participation = influence.Select(v => Dot(v, v) > 0 ? 100 * Math.Pow(Dot(v, e.Vector), 2) / Dot(v, v) : 0).ToImmutableArray();
+            return new(2 * Math.PI / Math.Sqrt(e.Lambda), participation, error, [.. shape]);
         }
         return [.. Eigen.Lowest(factor, diagonal, count, token).Select(Recover)];
     }

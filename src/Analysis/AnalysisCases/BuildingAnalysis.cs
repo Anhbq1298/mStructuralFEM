@@ -45,7 +45,7 @@ public sealed class BuildingAnalysis(ElementCatalog catalog) : IBuildingSolver
         var solution = StaticProcedure.Solve(system, factor, applied, Force);
         var modes = ModalProcedure.Solve(system, factor, request.Modes, Force, token);
         var actions = FrameForceRecovery.EndForces(system, solution.Displacement, request.Gravity, token);
-        return new(weights.Sum(), system.Mass, solution.Displacement, solution.Reactions, solution.Base, solution.Residual, modes, actions,
+        return new(weights.Sum(), [.. system.Mass], [.. solution.Displacement], [.. solution.Reactions], [.. solution.Base], solution.Residual, modes, actions,
             sway ? SwayStability.Solve(system.Dofs, drifts, elastic, token) : null)
         {
             Store = new(FrameForceRecovery.Stations(system, actions, request.Gravity, token), ShellForceRecovery.Forces(system, solution.Displacement, token))

@@ -25,7 +25,7 @@ internal static class SwayStability
             double[] y = [.. drifts.Select(d => d.Root * d.Dofs.Select((id, i) => d.Weights[i] * shape[id]).Sum())];
             double mu = q.Zip(y, (x, z) => x * z).Sum();
             double error = Math.Sqrt(q.Zip(y, (x, z) => Math.Pow(z - mu * x, 2)).Sum()) / mu;
-            if (mu > 0 && error < 1e-9) return new(1 / mu, shape, error);
+            if (mu > 0 && error < 1e-9) return new(1 / mu, [.. shape], error);
             q = y;
         }
         throw new ArithmeticException("Story stability did not converge.");

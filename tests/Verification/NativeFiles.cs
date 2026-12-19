@@ -18,7 +18,7 @@ public class NativeFiles
             var study = new BuildingStudy(new BuildingAnalysis()).Read(path, false, 3);
             Assert.Equal(3, MemberCatalog.Classify(study.Model).Count(m => m.Role == MemberRole.Wall));
             var expected = new BuildingAnalysis().Solve(source, 3);
-            Assert.Equal(expected.Reactions, study.Result.Reactions);
+            Assert.Equal(expected.Reactions.ToArray(), study.Result.Reactions.ToArray());
             Assert.Equal(expected.Modes.Select(m => m.Period), study.Result.Modes.Select(m => m.Period));
             NativeBuilding.Save(path, source);
             Assert.Equal(source.Nodes.ToArray(), NativeBuilding.Read(path + ".bak").Nodes.ToArray());

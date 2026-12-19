@@ -1,5 +1,6 @@
 using Structural.Analysis.Results;
+using System.Collections.Immutable;
 
 namespace Structural.Analysis.AnalysisCases;
 
-public sealed record CombinedResponse(double[] U, double[] Reactions, double[] Base, ResultStore Results);
+public sealed record CombinedResponse(ImmutableArray<double> U, ImmutableArray<double> Reactions, ImmutableArray<double> Base, ResultStore Results);

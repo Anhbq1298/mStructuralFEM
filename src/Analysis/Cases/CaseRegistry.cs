@@ -82,8 +82,8 @@ public sealed class CaseRegistry(IBuildingSolver solver)
                 _ => sum
             };
         }
-        double[] Vector(Func<BuildingResult, double[]> read) =>
-            Enumerable.Range(0, read(first).Length).Select(i => Reduce(r => read(r)[i])).ToArray();
+        ImmutableArray<double> Vector(Func<BuildingResult, ImmutableArray<double>> read) =>
+            [.. Enumerable.Range(0, read(first).Length).Select(i => Reduce(r => read(r)[i]))];
         var frames = first.Store.Frames.Select((row, i) => row with
         {
             P = Reduce(r => r.Store.Frames[i].P),

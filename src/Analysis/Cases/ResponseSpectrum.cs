@@ -1,9 +1,10 @@
 using Structural.Analysis.Results;
+using System.Collections.Immutable;
 namespace Structural.Analysis.AnalysisCases;
 
 public static class ResponseSpectrum
 {
-    public static DirectionPeak[] Analyze(BuildingResult result, Spectrum input, CancellationToken token = default)
+    public static ImmutableArray<DirectionPeak> Analyze(BuildingResult result, Spectrum input, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
         if (input.Periods is not { Length: >= 2 } t || input.Acceleration is not { } a || a.Length != t.Length ||
@@ -54,7 +55,7 @@ public static class ResponseSpectrum
                 signed[d] = shear == 0 ? 0 : Cov(values, actions) / shear * multiplier;
                 if (!double.IsFinite(peaks[d] + signed[d])) throw new ArithmeticException("Invalid combined response.");
             }
-            return new(axis == 0 ? "RX" : "RY", modes.Sum(m => m.Participation[axis]), shear * multiplier, input.Scale * multiplier, peaks, signed);
+            return new(axis == 0 ? "RX" : "RY", modes.Sum(m => m.Participation[axis]), shear * multiplier, input.Scale * multiplier, [.. peaks], [.. signed]);
         }
         return [Peak(0), Peak(1)];
     }

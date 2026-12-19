@@ -51,8 +51,8 @@ public sealed class Phase6Checks(ITestOutputHelper log)
             Assert.Throws<InvalidDataException>(() => NativeBuilding.Save(path, mesh));
             var spectrum = new Spectrum([0, 10], [1, 1], .05, 1, "SRSS");
             var output = await session.AnalyzeAsync(new BuildingAnalysis(), new ResponseSpectrumCase("RS", 6, spectrum));
-            Assert.Equal(2, output!.Study.SpectrumPeaks!.Length);
-            Assert.True(output.Study.SpectrumPeaks.All(peak => peak.ShearN > 0));
+            Assert.Equal(2, output!.Study.SpectrumPeaks!.Value.Length);
+            Assert.True(output.Study.SpectrumPeaks.Value.All(peak => peak.ShearN > 0));
             Assert.Equal(6, output.Study.Result.Modes.Length);
             session.Undo();
             Assert.Null(session.Output);

@@ -17,11 +17,10 @@ public sealed class ResultQueries(Session session)
         }
         var frame = model.Frames.FirstOrDefault(f => f.Id == id)
             ?? throw new KeyNotFoundException($"Unknown frame ID {id}.");
-        var owner = new MemberId(MemberFamily.Frame, frame.Label, frame.Story.Value);
         var stations = output.Study.Result.Store.Frames.Where(station =>
         {
             token.ThrowIfCancellationRequested();
-            return station.Owner == owner;
+            return station.Object == id;
         }).OrderBy(station => station.Station).ToImmutableArray();
         if (stations.IsEmpty)
         {

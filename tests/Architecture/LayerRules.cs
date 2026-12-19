@@ -111,6 +111,30 @@ public class LayerRules
         Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
     }
 
+    [Theory]
+    [InlineData("Results")]
+    [InlineData("Cases")]
+    public void ResultsCannotBeChanged(string project)
+    {
+        var types = Assembly.Load(Prefix + project).GetTypes().Where(t => t.IsPublic && t.Name != "Spectrum");
+        foreach (var property in types.SelectMany(t => t.GetProperties()))
+        {
+            Assert.False(property.PropertyType.IsArray, $"{property.DeclaringType!.Name}.{property.Name} is an array.");
+            Assert.True(property.SetMethod == null || property.SetMethod.ReturnParameter.GetRequiredCustomModifiers()
+                .Contains(typeof(System.Runtime.CompilerServices.IsExternalInit)), $"{property.DeclaringType!.Name}.{property.Name} has a setter.");
+        }
+    }
+
+    // The solver asks elements for capabilities. Naming a kind of element there would mean a change for every new one.
+    [Fact]
+    public void SolverNamesNoElementKind()
+    {
+        var kinds = Assembly.Load(Prefix + "Elements").GetTypes().Where(t => t.IsClass && t.GetInterface("IElement") != null).Select(t => t.FullName!).ToArray();
+        Assert.True(kinds.Length >= 4);
+        var result = Types.InAssembly(Assembly.Load(Prefix + "Solver")).ShouldNot().HaveDependencyOnAny(kinds).GetResult();
+        Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
     [Fact]
     public void ViewModelsCannotConstructWindowsOrControls()
     {

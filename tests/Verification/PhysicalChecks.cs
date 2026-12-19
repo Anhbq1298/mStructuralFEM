@@ -104,8 +104,8 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
                 var match = Assert.Single(actual.Modes, candidate => candidate.Shape.SequenceEqual(mode.Shape));
                 Close(mode.Period, match.Period, 0, 1e-6);
             }
-            Assert.Equal(expected.Base, actual.Base);
-            Assert.Equal(expected.MassKg, actual.MassKg);
+            Assert.Equal(expected.Base.ToArray(), actual.Base.ToArray());
+            Assert.Equal(expected.MassKg.ToArray(), actual.MassKg.ToArray());
             File.WriteAllText(saved, File.ReadAllText(saved).Replace("Roof", "Changed"));
             Assert.Throws<InvalidDataException>(() => NativeBuilding.Read(saved));
         }
@@ -136,7 +136,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
         Assert.Equal(split.Frames.ToArray(), rebuilt.Frames.ToArray());
         Assert.Equal(2, Assert.Single(MemberCatalog.Classify(rebuilt)).Elements);
         var solver = new BuildingAnalysis();
-        Assert.Equal(solver.Solve(split, 0).U, solver.Solve(rebuilt, 0).U);
+        Assert.Equal(solver.Solve(split, 0).U.ToArray(), solver.Solve(rebuilt, 0).U.ToArray());
     }
 
     [Fact]
@@ -285,7 +285,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
             NativeBuilding.SavePhysical(path, migrated);
             var restored = NativeBuilding.Read(path);
             Assert.Equal(mesh.Input!.Equations.ToArray(), restored.Input!.Equations.ToArray());
-            Assert.Equal(result.Reactions, new BuildingAnalysis().Solve(restored, 0).Reactions);
+            Assert.Equal(result.Reactions.ToArray(), new BuildingAnalysis().Solve(restored, 0).Reactions.ToArray());
             var moved = migrated with { Points = migrated.Points.SetItem(0, migrated.Points[0] with { Position = new(1, 0, 0) }) };
             Assert.Throws<InvalidDataException>(() => Meshing.Build(moved));
         }

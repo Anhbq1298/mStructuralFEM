@@ -51,6 +51,30 @@ public sealed class MeshChecks
         Assert.Equal((0, 90d), (report!.BelowTarget, Math.Round(report.MinimumAngle, 6)));
     }
 
+    // The beam is cut into parts and the wall into quads. Every result row still points at the object it was drawn as.
+    [Fact]
+    public void ResultsPointAtTheObjectsTheyCameFrom()
+    {
+        var model = new MeshModel().Floor("S", P(0, 0, 3), P(6, 0, 3), P(6, 5, 3), P(0, 5, 3)).Wall("W", P(0, 0), P(6, 0), P(6, 0, 3), P(0, 0, 3))
+            .Line(P(0, 2, 3), P(6, 3, 3)).Line(P(6, 5), P(6, 5, 3)).Build();
+        model = model with { Points = [.. model.Points.Select(p => p.Position.Z == 0 ? p with { Restraints = Restraint.Fixed } : p)] };
+        var b = Meshing.Build(model);
+        var store = new BuildingAnalysis().Solve(b, 0).Store;
+        var points = model.Points.ToDictionary(p => p.Id, p => p.Position);
+        Assert.True(b.Frames.Length > model.Frames.Length);
+        foreach (var row in store.Frames)
+        {
+            var owner = model.Frames.Single(f => f.Id == row.Object);
+            var part = b.Frames.Single(f => f.Id == row.Element);
+            foreach (int node in new[] { part.I, part.J })
+            {
+                Assert.Equal(0, (b.Nodes[node].Position - points[owner.I]).Cross((points[owner.J] - points[owner.I]).Unit()).Length(), 1e-9);
+            }
+        }
+        foreach (var (row, quad) in store.Shells.Zip(b.Quads)) Assert.Equal(quad.Section, model.Areas.Single(a => a.Id == row.Object).Section.Value);
+        Assert.Equal(2, store.Shells.Select(s => s.Object).Distinct().Count());
+    }
+
     [Fact]
     public void BeamsWallsAndSlabShareNodes()
     {
