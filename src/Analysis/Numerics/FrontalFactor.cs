@@ -11,6 +11,8 @@ public sealed class FrontalFactor : ILinearFactor
 {
     private const int Panel = 48;
     private const double Smallest = 1e-12;
+    // Any index made from this is negative or overflows, so it cannot pass unnoticed.
+    private const int Absent = int.MinValue;
 
     private sealed class Front
     {
@@ -214,6 +216,8 @@ public sealed class FrontalFactor : ILinearFactor
         for (int i = 0; i < size; i++) columns[i] = [];
         for (int i = 0; i < size; i++) foreach (var (j, v) in upper[i])
         {
+            // Terms that cancelled are not part of the layout.
+            if (v == 0) continue;
             int a = place[i], b = place[j];
             columns[Math.Min(a, b)].Add((Math.Max(a, b), v));
         }
@@ -227,6 +231,7 @@ public sealed class FrontalFactor : ILinearFactor
             try
             {
                 var local = new int[size];
+                Array.Fill(local, Absent);
                 foreach (int s in ready.GetConsumingEnumerable(stop.Token))
                 {
                     Eliminate(fronts[s], columns, local, threads, stop.Token);
@@ -268,11 +273,13 @@ public sealed class FrontalFactor : ILinearFactor
             var update = child.Update!;
             for (int j = 0; j < n; j++)
             {
-                int column = local[child.Rows[child.Columns + j]] * m;
+                int column = checked(local[child.Rows[child.Columns + j]] * m);
                 for (int i = j; i < n; i++) a[column + local[child.Rows[child.Columns + i]]] += update[j * n + i];
             }
             child.Update = null;
         }
+        // A row that is missing from a later front then fails at once.
+        foreach (int row in front.Rows) local[row] = Absent;
         for (int begin = 0; begin < k; begin += Panel)
         {
             token.ThrowIfCancellationRequested();

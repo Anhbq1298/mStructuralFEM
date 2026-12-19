@@ -66,6 +66,19 @@ public sealed class FactorChecks
     }
 
     [Fact]
+    public void TermsThatCancelDoNotDisturbTheFactor()
+    {
+        var k = Grid(12, 12, 1);
+        for (int i = 0; i + 40 < 144; i += 3)
+        {
+            k.Add(i, i + 40, 0.5);
+            k.Add(i, i + 40, -0.5);
+        }
+        var f = Enumerable.Range(0, 144).Select(i => Math.Cos(i)).ToArray();
+        Assert.All(Grid(12, 12, 1).Factorize().Solve(f).Zip(k.FactorizeReduced(4).Solve(f)), p => Assert.Equal(p.First, p.Second, 1e-12));
+    }
+
+    [Fact]
     public void ReorderingKeepsTheFactorSmall()
     {
         // In the given order a 60 by 60 grid fills its whole band, 60 entries in each of 3600 columns.
