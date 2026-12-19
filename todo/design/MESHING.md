@@ -47,6 +47,19 @@ For each edge of length `L`, `n = max(n_min, ceil(∫ ds / h))` segments, nodes 
 
 For each area: project to its own plane (floors to XY at story elevation; walls and sloped areas to a local `u, v` frame with `u` along the first edge), build the arrangement of its boundary, openings and internal lines, and take each face inside the area and outside every opening as a region. Internal lines that end inside the area (a beam stopping mid-slab) stay as constrained edges of that region. Non-planar 4-node areas: warping beyond the threshold (§5) is reported; such an area is meshed in its best-fit plane and the error is shown with the object.
 
+### 3.5.1 Flat slabs: partition lines through column points
+
+Case: one floor polygon drawn around all columns, with overhangs and no beams. Without help the whole slab is one region, and a column only gets a node if the mesher happens to place one there. With "cut at points" on, the compiler adds **virtual partition lines** so that every column sits on a region corner:
+
+1. **Group the hard points** inside the area (column points; also wall ends and opening corners) into rows and columns along the slab's directions: a grid system's axes where the points lie on its lines within tolerance, otherwise the two directions that align most points.
+2. **Draw one line per row and per column**, through the points, extended both ways to the slab boundary and stopped at openings. Lines are edges of the edge graph (§3.2), so they are split and discretized once like any other edge.
+3. **Faces.** Interior faces between column lines are 4-sided with a column at each corner and get a mapped mesh. Overhang strips between the outer column line and the slab edge are 4-sided as long as the edge is straight, slanted or not (transfinite interpolation follows a slanted edge), and get a mapped mesh too. Faces that are not 4-sided (a corner cut by a chamfer, a curved or stepped edge) go to the general mesher.
+4. **Counts per strip.** Each column strip and row strip gets one segment count, `n = ceil(width / h)`, used by every face in that strip, so opposite sides of every face match and shared edges conform.
+5. **Irregular points.** A point more than the alignment tolerance (default 0.25·h) off a row or column gets its own line only if that line does not leave a strip narrower than 0.3·h. Otherwise the faces around it go to the general mesher with the point as a fixed node; Quad-dominant then allows a few transition triangles, and Quad only removes them in the split step (§3.6).
+6. **Analysis only.** Partition lines never change the physical model, are not exported to E2K and are not stored; the mesh preview draws them dashed.
+
+Until Phase 5c, mapped faces are split into triangles as §3.6 says.
+
 ### 3.6 Region meshers
 
 The area's auto-mesh method picks the mesher (UI names in brackets):
@@ -85,7 +98,7 @@ Objects are processed in `ObjectId` order; edges in key order; boundary nodes by
 | Global maximum size, gradation, quality thresholds | Automatic Mesh Settings | 1.0 m, 0.3, §5 |
 | Area method: No auto mesh, Mapped, Cookie-cut + maximum size, General | Shell Auto Mesh | Floors: Cookie-cut; walls: Mapped |
 | Area shape: Quad only, Quad-dominant, Triangles | Shell Auto Mesh | Quad only (after D10 lands) |
-| Cut at points, cut at lines, refine around openings | Shell Auto Mesh | on, on, off |
+| Cut at points (with partition lines through aligned points, §3.5.1), cut at lines, refine around openings | Shell Auto Mesh | on, on, off |
 | Frame: none, or min segments, max length, at intersections, at intermediate joints | Frame Auto Mesh | at intersections and joints |
 
 ## 5. Quality metrics
@@ -115,6 +128,7 @@ Every failure is a `Diagnostic` naming the object and position: unmerged near-du
 | Mapped exactness | 4 × 6 m rectangle, 4 × 6 divisions | 24 quads at exact coordinates |
 | Determinism | Compile twice, and with shuffled input order | Byte-identical model |
 | Quality | Reference set: L-shaped floor, floor with 8 column points and 2 openings, wall with a door, sloped ramp | No error; warnings listed and stable |
+| Flat slab | One polygon around a 3 × 3-bay column grid, 1.5 m overhang, one slanted edge, one column 0.4 m off its row, no beams | Every column on a node; interior and overhang faces mapped; the off-row column handled by §3.5.1 step 5; no element past the error thresholds; the same slab in ETABS (E2K) gives equal total reaction and mid-panel deflection within 5 % |
 | Load conservation | Uniform load on every reference floor | Σ nodal loads = q × net area |
 | Structural convergence | Simply supported Navier plate; Scordelis-Lo roof; MacNeal-Harder distorted patch; cantilever wall in-plane bending (needs D10 element) | Navier centre deflection within 1 % of the series solution on a 16 × 16 mesh; Scordelis-Lo 0.3024 within 2 % on 16 × 16; MacNeal-Harder pass bands written into `docs/Verification` from a cited reference before Phase 5c; monotonic convergence on every refinement series |
 | External, gmsh | Same geometry and size in gmsh (Delaunay + recombination), used as a separate tool | Quality histograms comparable; no claim of identical meshes |
