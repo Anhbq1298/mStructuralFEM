@@ -152,6 +152,14 @@ public sealed partial class BuildingWindow : Window
                         Edge(triangle.J, triangle.K);
                         Edge(triangle.K, triangle.I);
                     }
+                    if (!moved)
+                    foreach (var quad in model.Quads)
+                    {
+                        Edge(quad.I, quad.J);
+                        Edge(quad.J, quad.K);
+                        Edge(quad.K, quad.L);
+                        Edge(quad.L, quad.I);
+                    }
                 }
                 edges.Freeze();
                 var path = new System.Windows.Shapes.Path { Data = edges, Stroke = BrushFor(moved ? "Selected" : "Member"), StrokeThickness = moved ? .75 : .45, Opacity = moved ? .8 : .55 };
@@ -163,6 +171,8 @@ public sealed partial class BuildingWindow : Window
         }
         foreach (var p in model.Panels)
             plot.Children.Add(new System.Windows.Shapes.Polygon { Points = [At(p.I), At(p.J), At(p.K)], Fill = BrushFor("Member"), Opacity = .23 });
+        foreach (var q in model.Quads)
+            plot.Children.Add(new System.Windows.Shapes.Polygon { Points = [At(q.I), At(q.J), At(q.K), At(q.L)], Fill = BrushFor("Member"), Opacity = .23 });
         foreach (bool moved in new[] { false, true })
         foreach (var f in model.Frames)
         {

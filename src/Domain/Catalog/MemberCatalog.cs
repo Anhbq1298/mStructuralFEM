@@ -44,7 +44,7 @@ public static class MemberCatalog
             return new([], diagnostics.Result());
         }
         var frames = new bool[b.Frames.Length];
-        var shells = new bool[b.Panels.Length];
+        var shells = new bool[b.Panels.Length + b.Quads.Length];
         var sections = new Dictionary<string, string>();
         if (b.Input is { } input && !input.SourceRecords.IsDefault)
         {
@@ -116,14 +116,13 @@ public static class MemberCatalog
                 }
                 else
                 {
-                    var t = b.Panels[index];
-                    if (t == null || !ValidPoint(t.I) || !ValidPoint(t.J) || !ValidPoint(t.K))
+                    if (b.Surface(index) is not { } t || !t.Corners.All(ValidPoint))
                     {
                         diagnostics.Error("MS1005", location, $"Invalid shell connectivity at link {index}.");
                         broken = true;
                         continue;
                     }
-                    orientations.Add(ShellDirection(t.I, t.J, t.K));
+                    orientations.Add(ShellDirection(t.Corners[0], t.Corners[1], t.Corners[2]));
                     mismatch |= o.Section != t.Section;
                 }
             }
@@ -211,7 +210,7 @@ public static class MemberCatalog
             {
                 continue;
             }
-            var panel = b.Panels[i];
+            var panel = i < b.Panels.Length ? b.Panels[i] : null;
             if (objects.IsDefaultOrEmpty && panel != null && ValidPoint(panel.K))
             {
                 Add(new(panel.Id, b.Nodes[panel.K].Story, "", panel.Section, [panel.I, panel.J, panel.K], [i], 0));

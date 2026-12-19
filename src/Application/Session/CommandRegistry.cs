@@ -58,6 +58,7 @@ public sealed class CommandRegistry
         Register<DefineCombination>();
         Register<DefineMassSource>();
         Register<DefinePDelta>();
+        Register<DefineMesh>();
         Register<AssignPointForce>();
         Register<AssignPointDisplacement>();
         Register<AssignFrameConcentratedLoad>();

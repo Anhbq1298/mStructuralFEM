@@ -78,8 +78,9 @@ public sealed partial class BuildingWindow
                     }
                     else
                     {
-                        var t = study.Model.Panels[i];
-                        drawing.BeginFigure(at(t.I), true, true); drawing.LineTo(at(t.J), true, false); drawing.LineTo(at(t.K), true, false);
+                        int[] corners = study.Model.Surface(i)!.Value.Corners;
+                        drawing.BeginFigure(at(corners[0]), true, true);
+                        foreach (int corner in corners.Skip(1)) drawing.LineTo(at(corner), true, false);
                     }
                 }
             }

@@ -33,7 +33,7 @@ public sealed class BuildingAnalysis : IBuildingSolver
         token.ThrowIfCancellationRequested();
         var nodes = building.Nodes;
         if (nodes.IsDefaultOrEmpty || building.Frames.IsDefault || building.Panels.IsDefault ||
-        nodes.Any(j => !double.IsFinite(j.Position.Length())) || building.Frames.Length + building.Panels.Length == 0) throw new InvalidDataException("Invalid building snapshot.");
+        nodes.Any(j => !double.IsFinite(j.Position.Length())) || building.Frames.Length + building.Panels.Length + building.Quads.Length == 0) throw new InvalidDataException("Invalid building snapshot.");
         int n = nodes.Length * 6, free = 0;
         var eq = new int[n];
         for (int i = 0; i < n; i++)
@@ -80,6 +80,12 @@ public sealed class BuildingAnalysis : IBuildingSolver
         {
             var a = Pos(p.J) - Pos(p.I); var b = Pos(p.K) - Pos(p.I);
             Add([p.I, p.J, p.K], registry.For(p).Matrix(p, a, b), p.Bending == 0 ? 3 : 6, a.Cross(b).Length() * .5 * p.Thickness * p.Material.WeightDensity);
+        }
+        foreach (var q in building.Quads)
+        {
+            V3[] corners = [Pos(q.I), Pos(q.J), Pos(q.K), Pos(q.L)];
+            Add([q.I, q.J, q.K, q.L], registry.Quad.Matrix(q, corners), q.Bending == 0 ? 3 : 6,
+                Quad4Shell.Shares(corners).Sum() * q.Thickness * q.Material.WeightDensity);
         }
         var mass = prepared?.Mass.ToArray() ?? weights.Select(w => w / SiUnits.StandardGravity).ToArray();
         DiaphragmMap? map = null;
@@ -143,7 +149,8 @@ public sealed class BuildingAnalysis : IBuildingSolver
         }
         // Each drift row contributes -P/h times its outer product, including restrained coordinates.
         var drifts = new List<(int[] ids, double[] values, double coefficient)>();
-        var elastic = k.Factorize(token);
+        // Models without an automatic mesh keep the given order, so their stored results do not change.
+        ILinearFactor elastic = building.Quads.IsDefaultOrEmpty ? k.Factorize(token) : k.FactorizeReduced(0, token);
         if (request.Stiffness == Tangent.StoryMass || request.Stability == StabilityCheck.StorySway)
         {
             var stations = prepared == null ? nodes.Select(j => j.Position.Z).Distinct().Order().ToArray() : prepared.Stories.Select(s => s.Elevation).ToArray();

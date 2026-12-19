@@ -12,7 +12,7 @@ internal static class Recovery
         ElementRegistry registry, double gravity, CancellationToken token)
     {
         var lines = new PhysicalObject?[model.Frames.Length];
-        var surfaces = new PhysicalObject?[model.Panels.Length];
+        var surfaces = new PhysicalObject?[model.Panels.Length + model.Quads.Length];
         var members = model.Input?.Objects ?? model.Members;
         if (!members.IsDefault)
         {
@@ -71,7 +71,7 @@ internal static class Recovery
             }
         }
         var shells = ImmutableArray.CreateBuilder<ShellResult>();
-        for (int index = 0; index < surfaces.Length; index++)
+        for (int index = 0; index < model.Panels.Length; index++)
         {
             token.ThrowIfCancellationRequested();
             var panel = model.Panels[index];
@@ -86,6 +86,19 @@ internal static class Recovery
             var forces = registry.For(panel).Recover(panel, Pos(panel.J) - Pos(panel.I), Pos(panel.K) - Pos(panel.I), u);
             shells.Add(new(owner, panel.Id, forces.F11, forces.F22, forces.F12,
                 forces.M11, forces.M22, forces.M12, forces.V13, forces.V23));
+        }
+        for (int index = 0; index < model.Quads.Length; index++)
+        {
+            token.ThrowIfCancellationRequested();
+            var quad = model.Quads[index];
+            var surface = surfaces[model.Panels.Length + index];
+            int[] corners = [quad.I, quad.J, quad.K, quad.L];
+            int width = quad.Bending == 0 ? 3 : 6;
+            var u = new double[4 * width];
+            for (int i = 0; i < 4; i++) Array.Copy(displacement, 6 * corners[i], u, i * width, width);
+            var forces = registry.Quad.Recover(quad, [.. corners.Select(Pos)], u);
+            shells.Add(new(new(MemberFamily.Shell, surface?.Label ?? quad.Id, surface?.Story ?? model.Nodes[quad.I].Story), quad.Id,
+                forces.F11, forces.F22, forces.F12, forces.M11, forces.M22, forces.M12, forces.V13, forces.V23));
         }
         return new(stations.ToImmutable(), shells.ToImmutable());
     }

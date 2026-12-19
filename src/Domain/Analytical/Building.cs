@@ -6,4 +6,12 @@ public record Building(ImmutableArray<FloorNode> Nodes, ImmutableArray<Frame> Fr
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public ImmutableArray<RigidDiaphragm> Diaphragms { get; init; } = [];
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ImmutableArray<ShellQuad> Quads { get; init; } = [];
+
+    /// <summary>Corners and section of a shell element. Physical objects number the triangles first and then the quads.</summary>
+    public (int[] Corners, string Section)? Surface(int index) => index < Panels.Length
+        ? Panels[index] is { } t ? ([t.I, t.J, t.K], t.Section) : null
+        : Quads[index - Panels.Length] is { } q ? ([q.I, q.J, q.K, q.L], q.Section) : null;
 }

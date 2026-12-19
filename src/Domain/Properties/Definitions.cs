@@ -34,4 +34,7 @@ public sealed record Definitions(ImmutableArray<Material> Materials, ImmutableAr
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PDeltaOptions? PDelta { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MeshSettings? Mesh { get; init; }
 }

@@ -104,6 +104,10 @@ public static class PhysicalValidation
         {
             bag.Error("MS1203", document, "Require an assigned nonnegative gravity pattern and lateral element mass.");
         }
+        if (definitions.Mesh is { } mesh && !(double.IsFinite(mesh.MaximumSize) && mesh.MaximumSize >= 0.01))
+        {
+            bag.Error("MS1201", new("Mesh", "Settings"), "The largest element size must be at least 0.01 m.");
+        }
         DefinitionRules.Validate(model, bag, token);
         LoadRules.Validate(model, bag, token);
         var ids = new HashSet<ObjectId>();

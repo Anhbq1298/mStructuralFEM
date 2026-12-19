@@ -27,12 +27,16 @@ public static class AnalysisSupport
         {
             bag.Error("MS1203", new("ShellSection", section.Id.Value), "A chosen gravity distribution is not analysed yet.");
         }
+        if (model.Definitions.Mesh != null && model.Imported != null)
+        {
+            bag.Error("MS1203", new("Document", "Mesh"), "A model with an imported mesh cannot use the automatic mesh.");
+        }
         var shells = model.Definitions.ShellSections.ToDictionary(s => s.Id);
         foreach (var area in model.Areas)
         {
             if (area.Role == AreaRole.Opening)
             {
-                Reject(area, "Openings are not meshed yet.");
+                if (model.Definitions.Mesh == null) Reject(area, "Openings need the automatic mesh.");
                 continue;
             }
             if (!area.Modifiers.Combine(shells[area.Section].Modifiers).IsIsotropic())
@@ -46,7 +50,10 @@ public static class AnalysisSupport
             foreach (var item in model.Definitions.Diaphragms.Where(x => x.Rigidity == DiaphragmRigidity.SemiRigid &&
                 DefinitionUsage.Find(model, DefinitionKind.Diaphragm, x.Name).Length > 0))
             {
-                bag.Error("MS1203", new("Diaphragm", item.Name), "Semi-rigid diaphragms are not analysed yet.");
+                // A meshed floor brings its own stiffness in plane. A membrane floor is not meshed, so it has none to give.
+                if (model.Definitions.Mesh != null && !model.Areas.Any(a => a.Diaphragm == item.Name && a.Role == AreaRole.Floor &&
+                    shells[a.Section].Modeling == ShellModelingType.Membrane)) continue;
+                bag.Error("MS1203", new("Diaphragm", item.Name), "Semi-rigid diaphragms need the automatic mesh and shell floors.");
             }
         }
         return bag.Result();

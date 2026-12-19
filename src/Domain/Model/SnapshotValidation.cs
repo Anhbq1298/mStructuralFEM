@@ -96,6 +96,16 @@ public static class SnapshotValidation
                 errors.Error("MS1003", location, "Invalid elastic material.");
             }
         }
+        foreach (var quad in b.Quads)
+        {
+            token.ThrowIfCancellationRequested();
+            int[] corners = quad == null ? [] : [quad.I, quad.J, quad.K, quad.L];
+            if (quad == null || string.IsNullOrWhiteSpace(quad.Id) || !labels.Add(quad.Id) || corners.Any(Bad) || corners.Distinct().Count() != 4 ||
+                !Positive(quad.Thickness) || !Positive(quad.MembraneScale) || quad.Bending < 0 || !double.IsFinite(quad.Bending) || !MaterialValid(quad.Material))
+            {
+                errors.Error("MS1003", new("Shell", quad?.Id ?? "?"), "Invalid quad identity, corners, thickness, modifier or material.");
+            }
+        }
         if (!b.Members.IsDefaultOrEmpty && b.Input != null)
         {
             errors.Error("MS1004", model, "Ambiguous physical member mapping.");

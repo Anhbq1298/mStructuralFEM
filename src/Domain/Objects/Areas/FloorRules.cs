@@ -11,9 +11,12 @@ public static class FloorRules
         var groups = new Dictionary<ObjectId, string>();
         var loads = new Dictionary<ObjectId, double>();
         var transferred = new HashSet<ObjectId>();
+        // Semi-rigid floors move by their own stiffness and need no constraint.
+        var flexible = model.Definitions.Diaphragms.IsDefault ? [] :
+            model.Definitions.Diaphragms.Where(d => d.Rigidity == DiaphragmRigidity.SemiRigid).Select(d => d.Name).ToHashSet();
         void Assign(ObjectId id, string? name)
         {
-            if (name == null) return;
+            if (name == null || flexible.Contains(name)) return;
             if (model.Imported != null || string.IsNullOrWhiteSpace(name) || !points.TryGetValue(id, out var point) ||
                 (point.Restraints & (Restraint.U1 | Restraint.U2 | Restraint.R3)) != 0 ||
                 groups.TryGetValue(id, out string? previous) && previous != name)

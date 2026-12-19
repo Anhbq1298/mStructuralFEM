@@ -11,5 +11,7 @@ public sealed record ElementRegistry(IElementFormulation<Frame> Frame, ISurfaceF
 
     public ISurfaceFormulation Thick { get; init; } = new Mitc3();
 
+    public Quad4Shell Quad { get; init; } = new();
+
     public ISurfaceFormulation For(WallTriangle panel) => panel.Thick ? Thick : panel.Bending == 0 ? Membrane : Dkt;
 }
