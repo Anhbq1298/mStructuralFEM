@@ -26,13 +26,13 @@ Collect physical joints, frame ends and intermediate joints, column points insid
 
 ### 3.2 Edge graph (1D)
 
-Build one global 3D edge graph for the whole model (each area's regions are worked out later in its own plane, §3.5) from frame axes, area boundary edges, opening edges and the internal lines a cookie-cut option asks for (beams and walls lying in a floor, within tolerance). Split every edge at every point on it and at every intersection. An edge is keyed by its two end `MeshPointId`s plus its carrier (line or area edge), so the same physical segment shared by a slab, a wall and a beam is one edge.
+Build one global 3D edge graph for the whole model (each area's regions are worked out later in its own plane, §3.5) from frame axes, area boundary edges, opening edges and the internal lines a cookie-cut option asks for (beams and walls lying in a floor, within tolerance). Split every edge at every point on it and at every intersection. An edge is keyed by its two end `MeshPointId`s only (geometric identity), so the same physical segment shared by a slab, a wall and a beam is one edge; its carriers (line, area edges) are kept as a list on the edge, never as part of the key.
 
 Intersections use robust predicates (adaptive `orient2d`/`orient3d`, Shewchuk's public-domain method) in `mStructural.Geometry`, so nearly collinear lines never produce slivers from round-off.
 
 ### 3.3 Size field
 
-`h(x) = min( h_global, h_object, min_p [ h_p + g·|x − p| ] )`
+`h(x) = min( h_global, h_object, min_p [ h_p + g·|x − p| ] )`, where an absent object size and an empty set of feature points count as +∞, so `h_global` is always the bound
 
 - `h_global`: Automatic Mesh Settings, maximum element size.
 - `h_object`: the area's or frame's own maximum size, if assigned.
@@ -53,7 +53,7 @@ The area's auto-mesh method picks the mesher (UI names in brackets):
 
 1. **Mapped** (Mapped; Cookie-cut + maximum size). A region whose boundary splits into exactly 4 sides at its 4 sharpest corners (interior angle below 160°), with node counts `n1 = n3` and `n2 = n4`, gets a structured grid by transfinite (Coons) interpolation:
    `x(ξ,η) = (1−η)·b(ξ) + η·t(ξ) + (1−ξ)·l(η) + ξ·r(η) − [(1−ξ)(1−η)·x00 + ξ(1−η)·x10 + (1−ξ)η·x01 + ξη·x11]`
-   Otherwise the region falls back to the general mesher and the report says why.
+   Otherwise the region falls back to the general mesher and the report says why. In Phase 5, before the D10 quad element exists, mapped quads are split along their shorter diagonal into two triangles, and the fallback is steps 2.1–2.2 below (triangles only); recombination into quads arrives with Phase 5c.
 2. **Quad-dominant** (General, Phase 5c):
    1. Constrained Delaunay triangulation of the boundary and internal edge nodes (incremental Bowyer–Watson, constraint recovery by edge flips), holes removed by flood fill from the boundary.
    2. Interior points inserted from the size field (frontal-Delaunay or circumcentre insertion) until every triangle is below `√3·h` and above the minimum angle.
@@ -116,6 +116,6 @@ Every failure is a `Diagnostic` naming the object and position: unmerged near-du
 | Determinism | Compile twice, and with shuffled input order | Byte-identical model |
 | Quality | Reference set: L-shaped floor, floor with 8 column points and 2 openings, wall with a door, sloped ramp | No error; warnings listed and stable |
 | Load conservation | Uniform load on every reference floor | Σ nodal loads = q × net area |
-| Structural convergence | Simply supported Navier plate; Scordelis-Lo roof; MacNeal-Harder distorted patch; cantilever wall in-plane bending (needs D10 element) | Monotonic convergence to reference |
+| Structural convergence | Simply supported Navier plate; Scordelis-Lo roof; MacNeal-Harder distorted patch; cantilever wall in-plane bending (needs D10 element) | Navier centre deflection within 1 % of the series solution on a 16 × 16 mesh; Scordelis-Lo 0.3024 within 2 % on 16 × 16; MacNeal-Harder pass bands written into `docs/Verification` from a cited reference before Phase 5c; monotonic convergence on every refinement series |
 | External, gmsh | Same geometry and size in gmsh (Delaunay + recombination), used as a separate tool | Quality histograms comparable; no claim of identical meshes |
 | External, ETABS | Same floor exported by E2K, meshed by ETABS at a similar maximum size, uniform load | Total reaction equal; mid-panel deflection within 5 %; the difference reported, not tuned away |

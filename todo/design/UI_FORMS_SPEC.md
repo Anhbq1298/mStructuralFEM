@@ -108,11 +108,11 @@ Show total, compatible and incompatible selected objects. With no compatible obj
 
 ### 3.4 Model lock (D6)
 
-When locked: information dialogs stay available read-only, modification commands are disabled, and an explicit Unlock action says that results become stale. Results are never deleted silently.
+When locked: information dialogs stay available read-only, modification commands are disabled, and an explicit Unlock action says that results become stale. Results are never deleted silently. A dialog that was open when a run completed cannot commit: the lock is checked again when the command commits, not only when the dialog opened.
 
 ### 3.5 Transactions
 
-One OK or Apply is one undo step, whatever the number of objects (uses `Session.Execute` with a command batch). If any selected object fails validation, nothing changes (atomic by default); partial application only with explicit user confirmation.
+Each draft records the model revision it was loaded from. OK or Apply sends only the fields the user changed, applied to the current snapshot; if another dialog or the API changed one of those same fields since that revision, the command is refused and the dialog reloads with a message. One OK or Apply is one undo step, whatever the number of objects (uses `Session.Execute` with a command batch). If any selected object fails validation, nothing changes (atomic by default); partial application only with explicit user confirmation.
 
 ### 3.6 Units and input validation
 

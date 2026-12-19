@@ -52,7 +52,7 @@ The keywords named here are ones the importer already reads (`Etabs22`, `EtabsCa
 
 ## 4. Pass-through
 
-Records the importer could not map are kept in `SourceCatalog` with their owner. On export:
+Records the importer could not map are kept in `SourceCatalog` with their owner. A pass-through record can carry a directive that mStructural never validated, so only record types on an allowlist in `E2kSchema` (descriptive data such as groups, design overwrites, rebar definitions) pass through by default; any other type is written only if the user ticks it in the export dialog, and each one is listed in the report. On export:
 
 - owner unchanged since import → the record is written back unchanged and listed as "passed through";
 - owner edited or deleted → the record is dropped and listed as "stale source record", never written with outdated values.

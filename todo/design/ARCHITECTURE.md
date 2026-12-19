@@ -54,9 +54,9 @@ Keep the 17 projects and the solution folders. Add folders inside projects. A ne
 
 ## 3. Namespaces
 
-Today namespaces do not match projects (`mStructural.Solver` and `mStructural.Cases` share `Structural.Analysis.AnalysisCases`; `mStructural.Geometry` uses `Structural.Core.Domain`; `mStructural.Numerics` uses `Structural.Core.Numerics`; Persistence uses `Structural.Application.Interop`). Fix them in one commit after Phase 3, with `LayerRules` and `docs/Architecture/INDEX.md` updated in the same commit (MASTER rule 14).
+Today namespaces do not match projects (`mStructural.Solver` and `mStructural.Cases` share `Structural.Analysis.AnalysisCases`; `mStructural.Geometry` uses `Structural.Core.Domain`; `mStructural.Numerics` uses `Structural.Core.Numerics`; Persistence uses `Structural.Application.Interop`). ADR-011 says to preserve existing public namespaces, so the rename below happens only if a new ADR supersedes that clause; then in one commit after Phase 3, with `LayerRules` and `docs/Architecture/INDEX.md` updated in the same commit (MASTER rule 14). Without that ADR the mismatch stays and is recorded in `INDEX.md`.
 
-Proposed scheme `Structural.<Layer>.<Module>`; needs an ADR before the rename:
+Proposed scheme `Structural.<Layer>.<Module>`, only with that ADR:
 
 | Project | Namespace now | Proposed |
 |---|---|---|
@@ -91,6 +91,7 @@ Project references today (from the `.csproj` files) are already one-directional.
 - mStructuralFEM runs as its own process. Desktop loads the core in process, as today.
 - Other hosts (Grasshopper/MGT, scripts, ETABS-side tools) talk to it over files (`.mstructural`, E2K) or a local JSON channel: a named pipe server inside the app or the CLI, and the MCP host (Phase 8). Both expose the same command and query registries, so the same edit through UI, API, MCP or pipe gives the same snapshot (Phase 8 gate).
 - Messages are versioned DTOs: `{ "v": 1, "command": "DrawFrame", "args": {…} }` and query equivalents; units are SI in messages.
+- Access: the pipe is local only, created with an ACL that grants the current Windows user only, and refuses remote clients. A client must complete a handshake with a per-session token that the app writes to a file readable only by that user. The app shows when a client is connected, and a setting turns the pipe off (default off until the user enables it). Edits through the pipe go through the same commands, validation, lock and undo as the UI.
 - Proposed new project `mStructural.Client` (targets `netstandard2.0` so Rhino 7 and 8 can load it): DTOs and a pipe client only. Needs an ADR because it is a new project.
 
 ## 6. Threading and cancellation

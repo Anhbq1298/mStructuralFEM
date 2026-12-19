@@ -74,14 +74,14 @@ Engineering correctness, data consistency and architectural stability come befor
 |---|---|---|
 | D1 | Truss and building workflows share **one analytical model and one element contract**. Truss becomes an element kind (3 DOF per node). `ISolver`, `Structure` and the truss `Result` are removed once the merge passes its regression gate. `.mstruct` files are read through an adapter. | **Decided** (owner, 19 Dec 2026) |
 | D2 | Linear solver backend: **PARDISO (Intel oneMKL)** for production, behind `ILinearSolverFactory`, with a managed sparse LDLᵀ kept as the reference backend for small models and tests. Ill-conditioning and instability diagnostics must work the same on both backends (§5.4). | **Decided** (owner, 19 Dec 2026) |
-| D3 | Interop is **out of process**: mStructuralFEM runs as its own application, and Grasshopper/MGT and other hosts talk to it through files (`.mstructural`, E2K) or a local JSON channel (named pipe or the MCP host) over the serializable command and query registries. Core assemblies are never loaded into a host. **Every object, definition and setup must export to an E2K text file that ETABS imports with ETABS conventions intact** (Export below). | **Decided** (owner, 19 Dec 2026) |
+| D3 | Interop is **out of process**: mStructuralFEM runs as its own application, and Grasshopper/MGT and other hosts talk to it through files (`.mstructural`, E2K) or a local JSON channel (named pipe or the MCP host) over the serializable command and query registries. Core assemblies are never loaded into a host. **Every object, definition and setup that ETABS can represent must export to an E2K text file that ETABS imports with ETABS conventions intact**; anything ETABS cannot represent (for example solver backend and diagnostic thresholds) is listed in the export report (Export below). | **Decided** (owner, 19 Dec 2026) |
 | D4 | Gravity load distribution (direct FE loading, one-way, two-way) is a property of the **shell section**, not of any load assignment or uniform load set. Defaults: membrane slab selectable; shell thin, shell thick and walls use direct FE loading. The existing ADR-008 transfer of membrane gravity to perimeter beams becomes the first one-way/two-way implementation. | **Decided** (owner's forms specification) |
 | D5 | Composition applies to the structural domain. The presentation layer may use **shallow** inheritance for dialog lifecycle (see `design/UI_FORMS_SPEC.md` §2). | **Decided** (owner's forms specification) |
-| D6 | After a successful analysis the model is **locked** for engineering edits. Unlocking is explicit and marks results stale; results are never deleted silently. Implement on top of the existing revision mechanism (ADR-011) and record the change in an ADR. | **Decided** (owner's forms specification) |
+| D6 | After a successful analysis the model is **locked** for engineering edits. Unlocking is explicit and marks results stale; results are never deleted silently. The lock is checked in the command commit path, under the same lock that publishes results, so an edit from a dialog that was already open cannot slip in after a run completes. Implement on top of the existing revision mechanism (ADR-011) and record the change in an ADR. | **Decided** (owner's forms specification) |
 | D7 | **Eurocode only** for now (EN 1990, EN 1991, EN 1992, EN 1993, EN 1998), with the National Annex as a parameter (Singapore and CEN recommended values first). No other code appears in the UI, catalogues, combinations or generators. Other codes are a future extension point behind `IDesignCode` and the load generator interfaces, not options. | **Decided** (owner, 19 Dec 2026) |
 | D8 | Lateral loads are assigned **manually per diaphragm** (wind forces, seismic coefficient, notional forces) and act in **global** directions. The compiler turns each story-diaphragm force into nodal forces on every analytical joint of that diaphragm, physical and virtual (shell-mesh and frame-mesh nodes). Automatic EN 1991-1-4 and EN 1998-1 generators stay later and optional. | **Decided** (owner, 19 Dec 2026) |
 | D9 | A diaphragm force is split among its joints **mass-weighted** (w_i = lumped mass of joint i from the mass source), for wind, seismic and notional alike. For rigid diaphragms any weighting gives the same response; the rule matters for semi-rigid ones. | **Decided** (owner, 19 Dec 2026) |
-| D10 | Quad shell element for the general mesher: **MITC4** for bending and transverse shear (thin and thick, no shear locking) with a bilinear membrane enhanced by **incompatible modes (QM6-type)** so walls do not lock in in-plane bending; drilling stiffness only where a frame end connects in-plane. T3/DKT/MITC3 stay as the triangle fallback. | **Decided** (owner, 19 Dec 2026) |
+| D10 | Quad shell element for the general mesher: **MITC4** for bending and transverse shear (thin and thick, no shear locking) with a bilinear membrane enhanced by **incompatible modes (QM6-type)** so walls do not lock in in-plane bending; drilling stiffness only at nodes where a frame end connects (the frame makes that rotation an active DOF, `design/SOLVER.md` §2.1). T3/DKT/MITC3 stay as the triangle fallback. | **Decided** (owner, 19 Dec 2026) |
 
 ---
 
@@ -141,7 +141,7 @@ The solver never depends on WPF, rendering, user interaction or physical editing
 
 ## 4. Target architecture mapped onto the existing solution
 
-Keep the current 17 projects, solution folders and `LayerRules`. Do not add projects, move projects or split the test projects for appearance; add folders inside existing projects. The project map, namespaces, dependency rules, process boundary and threading are in `design/ARCHITECTURE.md`. Every key type, its owner project, its identity and what it replaces (including the current divergences, such as the 300-line `BuildingAnalysis.Solve`) are in `design/CLASS_MAP.md`.
+Keep the current 17 projects, solution folders and `LayerRules`. Do not add projects, move projects or split the test projects for appearance; add folders inside existing projects. A new project is allowed only where `LayerRules` cannot otherwise express a required boundary, and it needs an ADR; the one planned is the out-of-process client `mStructural.Client` (Phase 8). The project map, namespaces, dependency rules, process boundary and threading are in `design/ARCHITECTURE.md`. Every key type, its owner project, its identity and what it replaces (including the current divergences, such as the 300-line `BuildingAnalysis.Solve`) are in `design/CLASS_MAP.md`.
 
 ---
 
@@ -219,11 +219,11 @@ public interface ILinearFactor : IDisposable { void Solve(ReadOnlySpan<double> b
 public interface IEigenSolver { Eigenpair[] Lowest(SparseMatrix k, SparseMatrix m, int count, CancellationToken t); }
 ```
 
-PARDISO (oneMKL) is the production backend and a managed LDLᵀ the reference (D2); both report the same diagnostics. Keep ADR-003: no automatic stabilization and no silent use of a perturbed pivot. Details: `design/SOLVER.md` (DofMap, constraints, assembly, PARDISO settings, eigen and Sturm check) and `design/ILL_CONDITIONING.md` (model check, digits lost, mapping to joints, mechanism shape, analysis log).
+PARDISO (oneMKL) is the production backend and a managed LDLᵀ the reference (D2); both report the same diagnostics. ADR-003 (no automatic stabilization) stays in force for results: a factor with any perturbed or replaced pivot never produces results. Using pivot perturbation only to finish a factorization for diagnostics is a change to ADR-003's wording, recorded as an amendment to that ADR in Phase 4 before the code lands. Details: `design/SOLVER.md` (DofMap, constraints, assembly, PARDISO settings, eigen and Sturm check) and `design/ILL_CONDITIONING.md` (model check, digits lost, mapping to joints, mechanism shape, analysis log).
 
 ### 5.5 Results
 
-`ResultSet` is immutable and bound to the model revision and analysis run. It holds node, element, object (via the object-to-element map) and global results per case and step or mode. Combinations and envelopes are computed on query and never assumed simultaneous. When the model changes, results are stale and the UI must say so. Averaged shell results never overwrite raw results.
+`ResultSet` is immutable and bound to the model revision and analysis run. It holds node, element, object (via the object-to-element map) and global results per case and step or mode. Combinations and envelopes are computed on query and never assumed simultaneous. When the model changes, results are stale and the UI must say so. The session keeps the last published `ResultSet` with the revision it was computed for, marks it stale after an edit, and keeps it while a new run is pending, cancelled or failed; only a successful run replaces it. Today `Session.Publish` and `Session.AnalyzeAsync` set `Output = null`, which this changes. Averaged shell results never overwrite raw results.
 
 ---
 
@@ -265,7 +265,7 @@ Uniform load sets are shared definitions of (load pattern, value) rows acting in
 
 Compilation path for shell gravity loads: direct loads + set loads → section distribution policy (D4) → either consistent FE loads or loads on supporting members, never both for the same load. Total force, total moment, pattern identity and source object are preserved. Generated analytical loads are never written back as physical assignments. Lateral pressure and thermal loads are never routed through gravity distribution.
 
-Lateral diaphragm loads (D8): per load pattern, a story diaphragm carries global Fx, Fy, Mz at a point of application (centre of mass, geometric centre or user X, Y). The compiler finds every analytical joint of that diaphragm instance (physical joints and virtual mesh joints), weights them by their lumped mass w_i (D9), and applies f_i = (w_i/Σw)·F + M·w_i·(−dy_i, dx_i)/Σ w_j·r_j², where (dx, dy) are measured from the weighted centroid and M = Mz + the moment of F about that centroid from the point of application. Total force and moment are preserved exactly; this is a gate test. Forces on joints restrained in the loaded direction are reported, not dropped silently. A diaphragm instance with no joints at that story is an error. Seismic coefficient: F_b = C × W with W from the mass source, story forces F_i = F_b·z_i·m_i/Σ z_j·m_j (EN 1998-1, 4.3.3.2.3), accidental eccentricity ±e = ratio × L as Mz. Notional: H_i = φ × story gravity of the chosen patterns, φ = φ0·αh·αm (EN 1993-1-1, 5.3.2; EN 1992-1-1, 5.2).
+Lateral diaphragm loads (D8): per load pattern, a story diaphragm carries global Fx, Fy, Mz at a point of application (centre of mass, geometric centre or user X, Y). The compiler finds every analytical joint of that diaphragm instance (physical joints and virtual mesh joints), weights them by their lumped mass w_i (D9), and applies f_i = (w_i/Σw)·F + M·w_i·(−dy_i, dx_i)/Σ w_j·r_j², where (dx, dy) are measured from the weighted centroid and M = Mz + the moment of F about that centroid from the point of application. Total force and moment are preserved exactly; this is a gate test. Forces on joints restrained in the loaded direction are reported, not dropped silently. A diaphragm instance with no joints at that story is an error, and so is Σw = 0 (no mass at its joints), or Σ w_j·r_j² = 0 while M ≠ 0 (all mass at one point); no nodal load is produced then. Seismic coefficient: F_b = C × W with W from the mass source, story forces F_i = F_b·z_i·m_i/Σ z_j·m_j (EN 1998-1, 4.3.3.2.3), accidental eccentricity ±e = ratio × L as Mz. Notional: H_i = φ × story gravity of the chosen patterns, φ = φ0·αh·αm (EN 1993-1-1, 5.3.2; EN 1992-1-1, 5.2).
 
 ---
 
@@ -320,7 +320,7 @@ Each domain phase is paired with the solver step that lets its new data reach th
 
 ### Phase 4: Load architecture and case strategies
 
-- In scope: the model check, `FactorDiagnostics` and mapping back to joints (§5.4) on the managed backend; load assignment repository; point loads, frame uniform and point loads, area uniform loads; `FloorLoadNPerM` replaced by compiled `ElementLoad`; self-weight once per physical object; `MassSource` used by modal; `IAnalysisCase` strategies and `AnalysisRunner` replacing `AnalysisRequest`; combinations over `ResultSet`.
+- In scope: the ADR-003 amendment (§5.4); the model check, `FactorDiagnostics` and mapping back to joints (§5.4) on the managed backend; load assignment repository; point loads, frame uniform and point loads, area uniform loads; `FloorLoadNPerM` replaced by compiled `ElementLoad`; self-weight once per physical object; `MassSource` used by modal; `IAnalysisCase` strategies and `AnalysisRunner` replacing `AnalysisRequest`; combinations over `ResultSet`.
 - Out of scope: trapezoidal and partial loads, temperature, pressure, prescribed displacements, lateral diaphragm loads (Phase 5b), automatic wind and seismic generators.
 - Gate: load conservation (sum of reactions equals sum of loads); existing cases reproduce the baseline.
 
@@ -332,8 +332,8 @@ Each domain phase is paired with the solver step that lets its new data reach th
 
 ### Phase 5: Analytical compiler
 
-- In scope: object-to-element mapping with parametric positions; frame subdivision (intermediate joints, intersections, segments, maximum length); end offsets and rigid zones; constraint compiler for diaphragm and equal DOF; validation of analytical connectivity; the bottom-up edge graph (`design/MESHING.md` §3) with structured (mapped) quad meshing of 4-sided regions and cookie-cut at beams, walls and points.
-- Out of scope: auto edge constraints (conforming edges make them unnecessary for native meshes); unstructured quad-dominant meshing (Phase 5c).
+- In scope: object-to-element mapping with parametric positions; frame subdivision (intermediate joints, intersections, segments, maximum length); end offsets and rigid zones; constraint compiler for diaphragm and equal DOF; validation of analytical connectivity; the bottom-up edge graph (`design/MESHING.md` §3) with structured (mapped) meshing of 4-sided regions and cookie-cut at beams, walls and points. Until the D10 quad element exists (Phase 5c), each mapped quad is split along its shorter diagonal into two triangles for the existing T3, DKT and MITC3 elements, and regions that do not qualify for a mapped mesh get a constrained Delaunay triangle mesh from the size field (`design/MESHING.md` §3.6, steps 2.1–2.2).
+- Out of scope: auto edge constraints (conforming edges make them unnecessary for native meshes); quad elements, recombination into quads and quad-dominant meshing (Phase 5c).
 - Gate: mesh-independent load transfer; split-member results aggregate back to the physical object.
 
 ### Phase 5b: Manual lateral loads on diaphragms (D8)
@@ -345,7 +345,7 @@ Each domain phase is paired with the solver step that lets its new data reach th
 ### Phase 5c: Quad shell element and general mesher
 
 - In scope: the D10 quad element (MITC4 bending and shear, QM6-type membrane) as `ElementKind` Quad4Shell, with element contract tests (patch tests, rigid-body modes, locking checks for thin plates and in-plane wall bending); unstructured quad-dominant meshing of any region (`design/MESHING.md` §3.6) including openings; quality report.
-- Gate: MacNeal-Harder and Scordelis-Lo benchmarks within stated tolerances; a cantilever wall in in-plane bending converges without locking; mesh refinement converges monotonically on the plate benchmarks; meshes are conforming and deterministic.
+- Gate: MacNeal-Harder and Scordelis-Lo benchmarks within pass bands written into `docs/Verification` before the phase starts, each from a cited independent reference (Scordelis-Lo: 0.3024 at the midside of the free edge, within 2 % on a 16 × 16 mesh); a cantilever wall in in-plane bending converges without locking; mesh refinement converges monotonically on the plate benchmarks; meshes are conforming and deterministic.
 
 ### Phase 6: Numerics scale and PARDISO backend (D2)
 
@@ -359,7 +359,7 @@ Each domain phase is paired with the solver step that lets its new data reach th
 
 ### Phase 8: API facades and database tables
 
-- In scope: ETABS-style facades (`PointObj`, `FrameObj`, `AreaObj`, `PropMaterial`, `PropFrame`, `PropArea`, `Diaphragm`, `LoadPatterns`, `LoadCases`, `RespCombo`, `DatabaseTables`, `Analyze`, `Results`) over the same commands as WPF; read-only `DatabaseTables` projections first (definitions, assignments, loads, results, each limited to capabilities that exist), editable tables through validated commands next; CSV export; MCP host over the command and query registries; an out-of-process JSON channel (named pipe) for Grasshopper/MGT over the same registries (D3), with a small client library that has no reference to core assemblies.
+- In scope: ETABS-style facades (`PointObj`, `FrameObj`, `AreaObj`, `PropMaterial`, `PropFrame`, `PropArea`, `Diaphragm`, `LoadPatterns`, `LoadCases`, `RespCombo`, `DatabaseTables`, `Analyze`, `Results`) over the same commands as WPF; read-only `DatabaseTables` projections first (definitions, assignments, loads, results, each limited to capabilities that exist), editable tables through validated commands next; CSV export (text cells that start with `=`, `+`, `-` or `@` are written as text so spreadsheets do not evaluate them; numbers stay numbers); MCP host over the command and query registries; an out-of-process JSON channel (named pipe) for Grasshopper/MGT over the same registries (D3), with a small client library (`mStructural.Client`, new project with its ADR) that has no reference to core assemblies; the pipe is restricted to the current user (`design/ARCHITECTURE.md` §5).
 - Gate: the same edit through UI, API and MCP yields the same snapshot and results.
 
 ### Presentation track (runs alongside, see `design/UI_FORMS_SPEC.md` §6)
@@ -399,7 +399,7 @@ Physical model → semantic mapping → E2K writer → export report, sharing on
 11. Units, local axes and sign conventions follow `docs/Conventions`.
 12. One status scale: the one in `Coverage.md` (Planned, Implemented, Integrated, Verified for the stated check), whose columns already separate domain, API, UI and persistence, and solver evidence. Add rows for forms there; do not introduce a second scale.
 13. Update `Specification.md`, `INDEX.md`, `Coverage.md`, `tasks.json`, `ROADMAP.md` and the relevant ADR at the end of each phase. Do not create parallel master documents. Keep module `AGENTS.md` files short: responsibility, allowed dependencies, contracts, conventions, tests, limitations.
-14. Fix the namespace mismatches in one dedicated commit after Phase 3, with `LayerRules` updated in the same commit.
+14. ADR-011 says to preserve existing public namespaces. Rename namespaces only if a new ADR supersedes that clause; then do it in one dedicated commit after Phase 3, with `LayerRules` updated in the same commit. Without that ADR, keep the namespaces and record the mismatch in `docs/Architecture/INDEX.md`.
 15. Do not touch `archive/`, legacy or web distributions, or restricted samples. Never copy proprietary manuals or models. Use the public CSI documentation (ETABS help and the ETABS API reference) to understand controls, defaults and semantics, then describe them in your own words; document every intentional difference from ETABS.
 
 ---

@@ -37,7 +37,7 @@ For each equation i, with `K_ii` the diagonal before factorization and `D_ii` th
 digits lost  d_i = log10( K_ii / D_ii )
 ```
 
-Double precision carries about 15.9 significant digits. Losing `d` digits on an equation leaves about `15.9 − d` for its solution.
+This is a heuristic indicator of where the matrix is close to singular, not a forward-error estimate of the solution. Double precision carries about 15.9 significant digits, and a large `d_i` says that equation's pivot lost most of them; how much that affects the solution depends on the load. The thresholds are calibrated on the verification models (§7), and the equilibrium residual (`design/SOLVER.md` §7) is checked as well. If `K_ii = 0` for an active equation, `d_i` is infinite and the status is Instability.
 
 | Pivot state | Condition | Status |
 |---|---|---|
@@ -75,7 +75,7 @@ DOFs are always reported in global axes, matching `docs/Conventions/SignConventi
 The flagged equation is where a mechanism shows up last in the elimination order, not necessarily its cause. For each Instability equation i:
 
 1. Solve once with the existing (perturbed) factor: `x = K̃⁻¹·e_i`. The tiny pivot makes `x` dominated by the near-null vector.
-2. Normalize; confirm with the Rayleigh quotient `xᵀKx / xᵀx` against `‖K‖` (a true mechanism gives a ratio near round-off).
+2. Normalize; confirm with the Rayleigh quotient `xᵀKx / xᵀx` below `1e-6·d_max` (`d_max` the largest diagonal of K). The threshold sits above the pivot perturbation (1e-8 relative) and far below any real stiffness. If the check fails, compute the near-null vector directly with a few steps of inverse iteration on `K + εI`, and say which method gave the shape.
 3. With several flagged equations, solve them as one block, orthogonalize, and merge shapes that are nearly parallel (|cos| > 0.99).
 4. Expand to all joints with `T·x` and list the joints with the largest movement.
 

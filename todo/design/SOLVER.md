@@ -19,7 +19,7 @@ AnalyticalModel ─► DofMap ─► SystemAssembler (K, M, f per pattern) ─�
 
 ### 2.1 Active DOFs
 
-Each element kind declares which local DOFs carry stiffness: truss UX, UY, UZ; frame all six; membrane in-plane translations; plates and shells translations and bending rotations, with no drilling rotation (D10: MITC4 + QM6 has none). A global node DOF that **no attached element can stiffen by its declaration** (for example the drilling rotation of a node touched only by floor shells, or rotations of a truss-only node) is inactive and gets no equation. This is decided from element declarations, never from numerical values, so a real mechanism is never hidden. Inactive DOFs are listed in the model check as information; a load or a mass on an inactive DOF is an error.
+Each element kind declares which local DOFs carry stiffness: truss UX, UY, UZ; frame all six; membrane in-plane translations; plates and shells translations and bending rotations, with no drilling rotation (D10: MITC4 + QM6 has none). A global node DOF that **no attached element can stiffen by its declaration** (for example the drilling rotation of a node touched only by floor shells, or rotations of a truss-only node) is inactive and gets no equation. This is decided from element declarations, never from numerical values, so a real mechanism is never hidden. Inactive DOFs are listed in the model check as information; a load or a mass on an inactive DOF is an error. Exceptions: a DOF that a constraint uses to drive active DOFs is kept as a generalized DOF even when no element stiffens it directly (a rigid diaphragm master's UX, UY and RZ are kept whenever a slave's UX or UY is active); and a shell node where a frame end connects keeps its drilling rotation active, because the frame declares all six DOFs, and `Quad4Shell` adds its drilling stiffness there (D10).
 
 ### 2.2 Constraints
 
@@ -43,7 +43,7 @@ All constraints are exact transformations `u_full = T·u_reduced`; there is no p
 
 - Elements write into thread-local triplet buffers `(row, col, value, elementId)`, upper triangle only.
 - Merge: sort by `(row, col, elementId)` and sum in that order. Summing in a fixed order keeps the matrix bit-identical between runs and thread counts, which the regression gate needs.
-- Storage: `SparseMatrix` is symmetric, upper triangle stored row-wise (CSR), zero-based, sorted columns. That is the layout PARDISO takes, and for the managed left-looking LDLᵀ it is the lower triangle by columns, so neither backend converts.
+- Storage: `SparseMatrix` is symmetric, upper triangle stored row-wise (CSR), zero-based, sorted columns. That is the layout PARDISO takes. Row i of the upper triangle holds K_ij for j ≥ i, which equals column i of the lower triangle by symmetry; the managed left-looking LDLᵀ reads it that way (today's `OrderedFactor` already takes upper rows and builds its lower lists from them), so neither backend converts. A test factors the same matrix through both and compares.
 - Checks after assembly: no NaN or infinity, every stored diagonal entry finite, symmetry by construction.
 
 ## 4. Linear solver contract
@@ -94,7 +94,7 @@ Evolves `OrderedFactor` (left-looking LDLᵀ in a supplied order):
 
 - Ordering: AMD (approximate minimum degree), in place of natural or supplied order (Phase 6).
 - No pivoting, because a correctly built K is symmetric positive definite after constraints.
-- Today `OrderedFactor` throws on the first pivot ≤ 1e-12 of its original diagonal. The reference backend instead records every pivot with its original diagonal, replaces a zero, negative or tiny pivot by `1e-8·|K_ii|` (the same rule PARDISO uses) so the factorization can finish, and reports the equation. Results of a factor with any replaced pivot are not used (ADR-003 unchanged in spirit: no silent stabilization).
+- Today `OrderedFactor` throws on the first pivot ≤ 1e-12 of its original diagonal. The reference backend instead records every pivot with its original diagonal, replaces a zero, negative or tiny pivot by `1e-8·max(|K_ii|, d_max)`, where `d_max` is the largest diagonal entry of K (so a zero diagonal still gets a nonzero pivot), so the factorization can finish, and reports the equation. Results of a factor with any replaced pivot are not used. Because ADR-003 forbids automatic stabilization in its current wording, this needs the amendment named in `MASTER_PROMPT.md` §5.4 before it is coded.
 - Single-threaded; it exists to be readable and to cross-check PARDISO, not to be fast.
 
 ## 7. Static cases
@@ -112,7 +112,7 @@ Evolves `OrderedFactor` (left-looking LDLᵀ in a supplied order):
 
 ## 9. Export for outside verification
 
-`mstructural dump-system <model> --case <name>` writes K, M and f in Matrix Market format plus `equations.csv` (equation → joint label, story, DOF). Anyone can then solve the same system in SciPy, MATLAB or Octave and compare u, eigenvalues and condition estimates with mStructural without trusting its code.
+`mstructural dump-system <model> --case <name>` writes K, M and f in Matrix Market format plus `equations.csv` (equation → joint label, story, DOF; text cells starting with `=`, `+`, `-` or `@` are written as text so a spreadsheet does not evaluate them). Anyone can then solve the same system in SciPy, MATLAB or Octave and compare u, eigenvalues and condition estimates with mStructural without trusting its code.
 
 ## 10. Verification
 
@@ -124,5 +124,5 @@ Evolves `OrderedFactor` (left-looking LDLᵀ in a supplied order):
 | Inactive DOFs | Floor-only nodes have no drilling equation; a mass placed on one is an error | As stated |
 | Sturm | Model with 2 repeated frequencies and a requested count that splits them | Count check catches the missing mode |
 | Determinism | Assemble with 1 and 8 threads | Bit-identical K |
-| Frames vs references | Cantilever, fixed-fixed, portal, Timoshenko beam vs closed form; 3-story frame vs SAP2000 or ETABS (same E2K) | Closed form 1e-9; ETABS within stated tolerance with differences explained |
+| Frames vs references | Cantilever, fixed-fixed, portal, Timoshenko beam vs closed form; 3-story frame vs SAP2000 or ETABS (same E2K) | Closed form relative 1e-9; ETABS: base reactions relative 1e-6, first three periods within 1 %, story drifts within 1 %; differences explained |
 | Pin-by-test facts | `GetDiagOrder`, `PerturbedInertia` (§5) | Behaviour recorded in the ADR |
