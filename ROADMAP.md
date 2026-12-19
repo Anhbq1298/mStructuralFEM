@@ -34,7 +34,8 @@ The refactor follows [todo/MASTER_PROMPT.md](todo/MASTER_PROMPT.md). These phase
 | MP-P0b UI re-analysis | Complete. [Gap list](docs/UI/INVENTORY.md). Separate approval waived by the owner |
 | MP-P1 Model objects | Complete for data, validation and commands. Forms follow in MP-P6 |
 | MP-P2 Files and I/O | Partial. Version 3 files, E2K export and reported import done. Pass-through, grids, loads, API, MCP and pipe hosts open. No file has been opened in ETABS 22 |
-| MP-P3 to MP-P12 | Planned |
+| MP-P3 Geometry editing | Partial. Commands, checks and filters done. Forms, viewport window selection and areas over four corners open |
+| MP-P4 to MP-P12 | Planned |
 
 # Native milestones
 

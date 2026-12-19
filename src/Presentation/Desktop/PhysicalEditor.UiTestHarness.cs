@@ -20,6 +20,20 @@ public sealed partial class PhysicalEditor
         await Task.Delay(150, timeout.Token);
     }
 
+    internal async Task ExerciseExchange(string file)
+    {
+        await Idle();
+        var export = Structural.Application.Interop.E2k.E2kExporter.Export(session.Document);
+        var copy = Structural.Application.Interop.E2k.E2kImporter.Import(export.Text.Split('\n'));
+        if (copy.Model.Frames.Length != session.Document.Frames.Length) throw new InvalidOperationException("Exchange failed.");
+        var report = ReportWindow("Export report", export.Report);
+        report.Show();
+        await Task.Delay(300);
+        if (Keyboard.FocusedElement != report.Content) throw new InvalidOperationException("Report did not take focus.");
+        UiTestHarness.CaptureWindow(report, file);
+        report.Close();
+    }
+
     internal async Task ExerciseBlank(string file)
     {
         await Idle();

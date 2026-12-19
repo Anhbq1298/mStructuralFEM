@@ -50,6 +50,21 @@ public sealed class CommandRegistry
         Register<RenameDefinition>();
         Register<DrawOpening>();
         Register<AssignGroups>();
+        Register<MergePoints>();
+        Register<AlignPoints>();
+        Register<AlignPointsToCoordinate>();
+        Register<DivideFrame>();
+        Register<DivideFrameAtJoints>();
+        Register<JoinFrames>();
+        Register<ExtendFrame>();
+        Register<ExtendFrameTo>();
+        Register<ReverseFrame>();
+        Register<DivideArea>();
+        Register<SplitArea>();
+        Register<MergeAreas>();
+        Register<AddAreaVertex>();
+        Register<RemoveAreaVertex>();
+        Register<ChamferArea>();
     }
 
     public void Register<T>() where T : IModelCommand => commands.Add(typeof(T).Name, typeof(T));

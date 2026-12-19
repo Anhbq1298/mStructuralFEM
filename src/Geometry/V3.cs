@@ -2,6 +2,7 @@ namespace Structural.Core.Domain;
 
 public readonly record struct V3(double X, double Y, double Z)
 {
+    public static V3 operator +(V3 a, V3 b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
     public static V3 operator -(V3 a, V3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
     public static V3 operator *(V3 a, double t) => new(a.X * t, a.Y * t, a.Z * t);
     public double Dot(V3 b) => X * b.X + Y * b.Y + Z * b.Z;

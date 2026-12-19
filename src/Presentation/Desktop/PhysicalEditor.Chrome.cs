@@ -130,6 +130,9 @@ public sealed partial class PhysicalEditor
         Link(file, "Save", Tool(files, "Save", Save, "\uE74E"), "Ctrl+S");
         Link(file, "Save As...", Tool(files, "Save as", SaveAs, "\uE792"), "Ctrl+Shift+S");
         file.Items.Add(new Separator());
+        if (examples != null) Command(file, "Import ETABS text...", () => ImportText(examples));
+        Command(file, "Export ETABS text...", ExportText);
+        file.Items.Add(new Separator());
         files.Children.Add(Rule(true));
         if (examples != null) Command(file, "Examples and studies", examples);
         Link(edit, "Undo", undo, "Ctrl+Z");

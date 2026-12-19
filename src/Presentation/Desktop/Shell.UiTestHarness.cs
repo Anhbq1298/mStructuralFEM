@@ -39,7 +39,7 @@ public sealed partial class Shell
             {
                 try
                 {
-                    await editor.Exercise(file);
+                    await (file.Contains("Exchange") ? editor.ExerciseExchange(file) : editor.Exercise(file));
                     editor.Close();
                     Close();
                 }
