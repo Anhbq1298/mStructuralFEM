@@ -14,14 +14,16 @@ A case reports the worst status found: OK, Warning, Error, Local mechanism or In
 
 ## 2. Stage A: model check (`ModelChecker`)
 
+Principle: structural sense first, numbers to confirm it. A finding is reported only when it changes a result or a decision. A DOF or a member that carries nothing and is asked to carry nothing is dropped silently, with no warning and no log line.
+
 Each finding names joint label and story (or object label), DOF and objects, and has a code from `docs/Conventions/ErrorCodes.md`.
 
 | Check | Rule | Severity |
 |---|---|---|
-| Joint with no element | All its DOFs are inactive ([SOLVER.md](SOLVER.md) §2.1) | Information; Error if it carries load or mass |
-| Load or mass on an inactive DOF | | Error |
-| Released joint rotation | At a joint, every attached frame end releases the same rotation (or torsion), and no shell, spring or restraint stiffens it | Warning: zero stiffness at that joint DOF, a local mechanism, listed with the released members. The DOF is inactive (§2.1 of SOLVER.md counts releases), gets no equation and never reaches Stage B. Error only if it carries load or mass |
-| Member released at both ends | Axial at both ends; torsion at both ends; moment and shear of the same plane at both ends (for example M3 and V2) | Error |
+| Joint with no element | All its DOFs are inactive ([SOLVER.md](SOLVER.md) §2.1) | Not reported; Error in a case that puts load or mass on it (next row) |
+| Load or mass on an inactive DOF | A load pattern in the case, or the mass source, acts on a DOF that has no equation | Error for that case: joint, DOF, the load pattern or mass source and its value, and the released or missing members |
+| Released joint rotation | At a joint, every attached frame end releases the same rotation (or torsion), and no shell, spring or restraint stiffens it | Not reported: the DOF is inactive ([SOLVER.md](SOLVER.md) §2.1 counts releases), gets no equation and changes nothing. Error only in a case that puts load or mass on it |
+| Member released at both ends | Axial at both ends; torsion at both ends; moment and shear of the same plane at both ends (for example M3 and V2) | Not reported by itself; any joint DOF left without stiffness is handled by the rows above. Error in a case that loads the member in a direction it no longer carries (for example a distributed load on a beam released for M3 and V2 at both ends) |
 | Zero stiffness definitions | E, A or thickness ≤ 0; all modifiers of a stiffness term zero | Error |
 | Zero-length frame, degenerate area | Length or area below tolerance | Error |
 | Near-duplicate joints | Closer than tolerance and not merged | Warning |
@@ -113,14 +115,14 @@ Each model is a small file in `tests/Verification/Models/Diagnostics`, run on bo
 | Model | Expected |
 |---|---|
 | V1 Two-bay portal, pinned bases, beams pinned at both ends | Stage A clean; Stage B Instability at a top joint UX; mechanism = sway of all three columns |
-| V2 Joint drawn but not connected | Information; with a point load on it, Error |
-| V3 Cantilever along X with torsion released at the support end | Stage A: the member carries no torsion, so free-end RX is inactive and reported as zero stiffness (local), never Instability |
+| V2 Joint drawn but not connected | Nothing reported; with a point load on it, Error for that case naming the joint, DOF and load pattern |
+| V3 Cantilever along X with torsion released at the support end | The member carries no torsion, so free-end RX is inactive and dropped silently; with a torque at the free end, Error for that case; never Instability |
 | V4 Column with axial modifier 1e12 | Ill-conditioned at its top joint UZ (more than 10 digits lost) |
 | V5 Rigid diaphragm on columns pinned at both ends, no walls | Instability named as `Diaphragm D1 @ Story, UX` and `UY` |
-| V6 Floor of shells only | No flag on drilling rotations (inactive, not hidden) |
+| V6 Floor of shells only | Nothing reported for drilling rotations (inactive, dropped silently) |
 | V7 Regular 3-story frame (`ThreeStory.e2k`) | No warnings (false-positive check) |
 | V8 Frame with P-Delta preload above the first buckling load | Negative pivot reported as exceeding a buckling load |
-| V9 Joint where every member is released for the same moment | Stage A warning, zero stiffness at that joint's rotation, local mechanism; the case runs; not Instability |
+| V9 Joint where every member is released for the same moment | Nothing reported and the case runs; with a moment applied at that joint, Error for that case naming joint, DOF, load and released members; never Instability |
 | V10 Joint held only by two collinear truss members | Stage B zero pivot at the transverse DOF; Stage C shape moves that joint only, reported as Local mechanism |
 
 Pass: both backends flag the same equations with the same status; the joints and DOFs match ETABS's warnings for the same E2K, or each difference is explained in `docs/Verification`.
