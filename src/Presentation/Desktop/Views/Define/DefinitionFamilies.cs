@@ -17,7 +17,7 @@ internal static class DefinitionFamilies
         $"{c.Units.Format(value, new(0, power))} {c.Units.Symbol(new(0, power))}";
 
     public static IEnumerable<DefinitionFamily> Every =>
-        [Grids, Materials, FrameSections, ShellSections, Diaphragms, Groups, LoadPatterns, LoadSets, LoadCases, Combinations];
+        [Grids, Materials, FrameSections, ShellSections, Links, Diaphragms, Groups, LoadPatterns, LoadSets, LoadCases, Combinations];
 
     public static DefinitionFamily Grids { get; } = new(DefinitionKind.GridSystem, "Grid systems for drawing.",
         c => All(c.Model.Definitions.Grids).Select(g => new DefinitionRow(g.Name,
@@ -38,6 +38,10 @@ internal static class DefinitionFamilies
         c => c.Model.Definitions.ShellSections.Select(s => new DefinitionRow(s.Id.Value,
             $"{(s is WallSection ? "Wall" : s is DeckSection ? "Deck" : "Slab")} {Size(c, s.Thickness)}, {s.Modeling}, {s.Material.Value}")),
         Editor("ShellSectionEditor", "Shell Section", () => new ShellSectionEditorView(), (c, n, s) => new ShellSectionEditorViewModel(c, n, s), 440));
+
+    public static DefinitionFamily Links { get; } = new(DefinitionKind.LinkProperty, "Linear link properties.",
+        c => All(c.Model.Definitions.LinkProperties).Select(l => new DefinitionRow(l.Name, $"{l.Components().Count(k => k > 0)} stiffness values")),
+        Editor("LinkEditor", "Link Property", () => new LinkPropertyView(), (c, n, s) => new LinkPropertyViewModel(c, n, s), 440));
 
     public static DefinitionFamily Diaphragms { get; } = new(DefinitionKind.Diaphragm, "Floor diaphragms for joints and floors.",
         c => All(c.Model.Definitions.Diaphragms).Select(d => new DefinitionRow(d.Name, d.Rigidity.ToString())),

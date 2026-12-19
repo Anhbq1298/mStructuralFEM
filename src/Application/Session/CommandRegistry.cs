@@ -87,6 +87,9 @@ public sealed class CommandRegistry
         Register<AddAreaVertex>();
         Register<RemoveAreaVertex>();
         Register<ChamferArea>();
+        Register<CutOpening>();
+        Register<MovePoints>();
+        Register<SetCoordinates>();
     }
 
     public void Register<T>() where T : IModelCommand => commands.Add(typeof(T).Name, typeof(T));

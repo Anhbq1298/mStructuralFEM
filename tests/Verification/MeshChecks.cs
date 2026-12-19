@@ -213,6 +213,26 @@ public sealed class MeshChecks
         Assert.Equal(slab + columns, result.Base[2], (slab + columns) * 1e-9);
     }
 
+    [Theory]
+    [InlineData(0.5)]
+    [InlineData(0.9)]
+    public void ConcaveFloorIsMeshedInsideItsOutlineOnly(double size)
+    {
+        // U shape: 6 by 4 m with a notch of 2 by 3 m.
+        V3[] outline = [P(0, 0, 3), P(6, 0, 3), P(6, 4, 3), P(4, 4, 3), P(4, 1, 3), P(2, 1, 3), P(2, 4, 3), P(0, 4, 3)];
+        var work = new MeshModel(size).Floor("S", outline);
+        foreach (var c in outline)
+        {
+            work.Line(c with { Z = 0 }, c);
+            work.Joint(c with { Z = 0 }, Restraint.Fixed);
+        }
+        var b = Meshing.Build(work.Build());
+        Assert.DoesNotContain(b.Quads, q => new[] { q.I, q.J, q.K, q.L }.Average(i => b.Nodes[i].Position.X) is > 2 and < 4 &&
+            new[] { q.I, q.J, q.K, q.L }.Average(i => b.Nodes[i].Position.Y) > 1);
+        double weight = (18 * 0.2 + 8 * 3 * 0.15) * MeshModel.Weight;
+        Assert.Equal(weight, Solve(b, 1).Base[2], weight * 1e-9);
+    }
+
     [Fact]
     public void FloorWithADiaphragmMovesAsOneBodyAtEveryMeshNode()
     {

@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 
 namespace Structural.Application.Commands;
 
-/// <summary>Inserts a corner after the given one. Areas hold up to four corners until the general mesher exists.</summary>
+/// <summary>Inserts a corner after the given one. The new outline can be concave.</summary>
 public sealed record AddAreaVertex(ObjectId Member, int After, V3 Position) : GeometryCommand
 {
     public override ObjectId Target => Member;

@@ -190,9 +190,9 @@ public static class PhysicalValidation
                             area.Diaphragm != null || area.Pier != null || area.Spandrel != null || area.Corners.IsDefault ||
                             area.Corners.Length < 3 || area.Corners.Distinct().Count() != area.Corners.Length ||
                             area.Corners.Any(id => !points.ContainsKey(id)) ||
-                            !ConvexPlanar(area, points, false) && !ConvexPlanar(area, points, true))
+                            Outline(area, false) != null && Outline(area, true) != null)
                         {
-                            bag.Error("MS1202", at, "An opening needs a convex horizontal or vertical outline and no assignments.");
+                            bag.Error("MS1202", at, "An opening needs a simple horizontal or vertical outline and no assignments.");
                         }
                         break;
                     }
@@ -208,13 +208,15 @@ public static class PhysicalValidation
                     {
                         bag.Error("MS1202", at, "Assign diaphragms to floors, and pier or spandrel labels to walls.");
                     }
-                    if (model.Imported == null && (area.Corners.Length > 4 || !ConvexPlanar(area, points, area.IsWall)))
+                    if (model.Imported == null && Outline(area, area.IsWall) is { } problem)
                     {
-                        bag.Error("MS1202", at, "Require a convex planar triangle or quad, horizontal for a floor or vertical for a wall.");
+                        bag.Error("MS1202", at, problem);
                     }
                     break;
             }
         }
+        string? Outline(AreaObject area, bool vertical) => AreaOutline.Problem([.. area.Corners.Select(id => points[id].Position)], vertical);
+
         if (!model.Points.Any(p => p == null) && !model.Areas.Any(a => a == null) &&
             !model.Frames.Any(f => f == null))
         {
@@ -234,31 +236,4 @@ public static class PhysicalValidation
     internal static bool ValidModifiers(ShellModifiers? m) => m != null &&
         m.Components().Take(8).All(v => double.IsFinite(v) && v > 0) &&
         double.IsFinite(m.Mass) && m.Mass >= 0 && double.IsFinite(m.Weight) && m.Weight >= 0;
-
-    private static bool ConvexPlanar(AreaObject area, Dictionary<ObjectId, PointObject> points, bool vertical)
-    {
-        var corners = area.Corners.Select(id => points[id].Position).ToArray();
-        var normal = (corners[1] - corners[0]).Cross(corners[2] - corners[0]);
-        if (!(normal.Length() > 1e-10))
-        {
-            return false;
-        }
-        var unit = normal.Unit();
-        if (vertical ? Math.Abs(unit.Z) > Conventions.PanelOrientationTolerance
-            : double.Hypot(unit.X, unit.Y) > Conventions.PanelOrientationTolerance)
-        {
-            return false;
-        }
-        for (int i = 0; i < corners.Length; i++)
-        {
-            var a = corners[i];
-            var b = corners[(i + 1) % corners.Length];
-            var c = corners[(i + 2) % corners.Length];
-            if (Math.Abs((a - corners[0]).Dot(unit)) > 1e-9 || (b - a).Cross(c - b).Dot(unit) <= 1e-10)
-            {
-                return false;
-            }
-        }
-        return true;
-    }
 }

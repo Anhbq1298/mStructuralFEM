@@ -31,6 +31,7 @@ public static class AnalysisSupport
         {
             bag.Error("MS1203", new("Document", "Mesh"), "A model with an imported mesh cannot use the automatic mesh.");
         }
+        var points = model.Points.ToDictionary(p => p.Id, p => p.Position);
         var shells = model.Definitions.ShellSections.ToDictionary(s => s.Id);
         foreach (var area in model.Areas)
         {
@@ -42,6 +43,11 @@ public static class AnalysisSupport
             if (!area.Modifiers.Combine(shells[area.Section].Modifiers).IsIsotropic())
             {
                 Reject(area, "Directional or transverse shear modifiers are not analysed yet.");
+            }
+            if (model.Definitions.Mesh == null && model.Imported == null && !area.Corners.IsDefaultOrEmpty &&
+                (area.Corners.Length > 4 || !AreaOutline.IsConvex([.. area.Corners.Select(c => points[c])])))
+            {
+                Reject(area, "Shells with more than four corners or a concave outline need the automatic mesh.");
             }
             if (area.LocalAxisDegrees is not (null or 0)) Reject(area, "Rotated shell axes are not analysed yet.");
         }

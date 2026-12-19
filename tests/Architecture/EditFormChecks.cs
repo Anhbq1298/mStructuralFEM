@@ -125,4 +125,64 @@ public sealed class EditFormChecks
         fill(form);
         return form;
     }
+
+    [Fact]
+    public async Task CoordinatesChangeOnlyTheEditedAxis()
+    {
+        var context = Open(m => m.Points.Where(p => p.Position is { X: 6, Z: 3 }));
+        using var form = new JointCoordinatesViewModel(context);
+        Assert.True(form.Coordinates[1].IsMixed);
+        form.Coordinates[0].Text = "7";
+        await Commit(form);
+        Assert.Equal([0d, 4], context.Model.Points.Where(p => p.Position is { X: 7, Z: 3 }).Select(p => p.Position.Y).Order());
+    }
+
+    [Fact]
+    public async Task CornersSplitsAndOpeningsWorkFromTheirForms()
+    {
+        var context = Open(m => m.Areas);
+        using (var corners = new ShellCornersViewModel(context))
+        {
+            // Pulls the middle of the first edge inward, which makes the outline concave.
+            Assert.Equal("3", corners.Place[2].Text);
+            corners.Place[corners.Place[0].Text == "3" ? 1 : 0].Text = "2";
+            await Commit(corners);
+        }
+        Assert.Equal(5, context.Model.Areas[0].Corners.Length);
+        context.Session.Undo();
+        using (var opening = new CutOpeningViewModel(context)) await Commit(opening);
+        Assert.Equal(2, context.Model.Areas.Length);
+        context.Session.Undo();
+        using var split = new SplitShellsViewModel(context);
+        Assert.NotNull(split.Blocked);
+        (split.First[0].Text, split.First[2].Text) = ("2", "3");
+        (split.Second[0].Text, split.Second[1].Text, split.Second[2].Text) = ("2", "4", "3");
+        await Commit(split);
+        Assert.Equal(2, context.Model.Areas.Length);
+    }
+
+    [Fact]
+    public async Task SpringsMassAndSettlementRoundTripThroughTheirForms()
+    {
+        var context = Open(m => m.Points.Where(p => p.Restraints == Restraint.Fixed).Take(1));
+        context.Units.Current = UnitDisplayService.Sets.Single(s => s.Title == "kN, m");
+        PointObject Joint() => context.Model.Points.Single(p => p.Id == context.Selection.Ids[0]);
+        using var springs = new JointSpringsViewModel(context);
+        springs.Translations[2].Text = "25000";
+        await Commit(springs);
+        Assert.Equal(new PointSprings(KZ: 25e6), Joint().Springs);
+        springs.Translations[2].Text = "0";
+        await Commit(springs);
+        Assert.Null(Joint().Springs);
+        using var mass = new JointMassViewModel(context);
+        mass.Translations[0].Text = "1200";
+        await Commit(mass);
+        Assert.Equal(1200, Joint().Mass!.MX);
+        using var move = new PointDisplacementViewModel(context);
+        move.Translations[2].Text = "-0.01";
+        await Commit(move);
+        Assert.Equal(-0.01, context.Model.Loads!.PointDisplacements.Single().Translation.Z);
+        context.Selection.Set(context.Model.Points.Where(p => p.Restraints == Restraint.Free).Take(1).Select(p => p.Id));
+        Assert.Contains("Restrain it first", move.Blocked);
+    }
 }

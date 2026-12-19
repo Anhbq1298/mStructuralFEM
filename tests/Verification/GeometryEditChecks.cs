@@ -231,8 +231,93 @@ public sealed class GeometryEditChecks
         Assert.Equal(24, Area(model, Edit(triangle, new AddAreaVertex(slab.Id, 1, new(6, 4, 3))).Areas[0]), 1e-12);
         var cut = Edit(triangle, new ChamferArea(slab.Id, 0, 1, 2));
         Assert.Equal(12 - 1, Area(cut, cut.Areas[0]), 1e-12);
-        // Five corners need the general mesher.
-        Rejected(model, new ChamferArea(slab.Id, 0, 1, 1), "triangle or quad");
+        var five = Edit(model, new ChamferArea(slab.Id, 0, 1, 1));
+        Assert.Equal((5, 23.5), (five.Areas[0].Corners.Length, Area(five, five.Areas[0])));
+    }
+
+    // Outline of a U: 6 by 4 m with a notch 2 m wide and 3 m deep. Area 24 - 6.
+    private static PhysicalModel Notched()
+    {
+        var model = Bay();
+        var id = model.Areas[0].Id;
+        int at = Enumerable.Range(0, 4).Single(i =>
+        {
+            var p = model.Points.Single(x => x.Id == model.Areas[0].Corners[i]).Position;
+            var q = model.Points.Single(x => x.Id == model.Areas[0].Corners[(i + 1) % 4]).Position;
+            return p.Y == 4 && q.Y == 4;
+        });
+        return Edit(model, new AddAreaVertex(id, at, new(4, 4, 3)), new AddAreaVertex(id, at + 1, new(4, 1, 3)),
+            new AddAreaVertex(id, at + 2, new(2, 1, 3)), new AddAreaVertex(id, at + 3, new(2, 4, 3)));
+    }
+
+    [Fact]
+    public void ConcaveOutlineSplitsIntoEveryPartAndKeepsItsArea()
+    {
+        var model = Notched();
+        Assert.Equal((8, 18), (model.Areas[0].Corners.Length, Area(model, model.Areas[0])));
+        // Across both arms: two arms above and one base below.
+        var three = Edit(model, new SplitArea(model.Areas[0].Id, new(0, 2, 3), new(6, 2, 3)));
+        Assert.Equal([4d, 4, 10], three.Areas.Select(a => Area(three, a)).Order());
+        // Along the bottom of the notch, where the line runs through two corners.
+        var level = Edit(model, new SplitArea(model.Areas[0].Id, new(0, 1, 3), new(6, 1, 3)));
+        Assert.Equal([6d, 6, 6], level.Areas.Select(a => Area(level, a)).Order());
+        // A slanted line through one arm only.
+        var arm = Edit(model, new SplitArea(model.Areas[0].Id, new(0, 3, 3), new(1, 4, 3)));
+        Assert.Equal([0.5, 17.5], arm.Areas.Select(a => Area(arm, a)).Order());
+    }
+
+    [Fact]
+    public void ConcaveOutlineSurvivesTextExchangeAndNeedsTheMesh()
+    {
+        var model = Notched();
+        var copy = E2kImporter.Import(E2kExporter.Export(model).Text.Split('\n')).Model;
+        Assert.Equal(18, Area(copy, Assert.Single(copy.Areas)), 1e-9);
+        var error = Assert.Throws<InvalidDataException>(() => Structural.Analysis.Meshing.Meshing.Build(model));
+        Assert.Contains("automatic mesh", error.Message);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 3, "two corners")]
+    [InlineData(7, 2, 3, "crosses")]
+    [InlineData(3, 4, 2, "horizontal")]
+    public void OutlinesThatCrossOrLeaveThePlaneAreRejected(double x, double y, double z, string reason)
+    {
+        // The fifth corner follows a corner on the X axis edge.
+        V3[] corners = [new(0, 0, 3), new(6, 0, 3), new(6, 4, 3), new(0, 4, 3)];
+        corners = reason == "two corners" ? [corners[0], new(x, y, z), .. corners[1..]] : [corners[0], corners[1], corners[2], corners[3], new(x, y, z)];
+        Assert.Contains(reason, AreaOutline.Problem(corners, false), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void JointsMoveTogetherAndChangeStory()
+    {
+        var model = Bay();
+        var slab = model.Areas[0];
+        // Raising all four corners at once keeps the slab flat. One at a time would not.
+        var raised = Edit(model, new MovePoints(slab.Corners, new(0.5, 0, -0.25)));
+        Assert.All(slab.Corners, id => Assert.Equal(2.75, raised.Points.Single(p => p.Id == id).Position.Z, 1e-12));
+        Assert.Equal(24, Area(raised, raised.Areas[0]), 1e-12);
+        Rejected(model, new MovePoints([slab.Corners[0]], new(0, 0, -0.25)), "");
+        Rejected(model, new MovePoints([slab.Corners[0]], new(6, 0, 0)), "");
+        Rejected(model, new SetCoordinates(slab.Corners, null, null, 50), "above the top story");
+        var line = model.Points.Where(p => p.Position is { X: 6, Z: 3 }).Select(p => p.Id).ToImmutableArray();
+        var wide = Edit(model, new SetCoordinates(line, 7, null, null));
+        Assert.Equal(28, Area(wide, wide.Areas[0]), 1e-12);
+    }
+
+    [Fact]
+    public void OpeningsStayInsideTheirShellAndApart()
+    {
+        var model = Notched();
+        var id = model.Areas[0].Id;
+        var cut = Edit(model, new CutOpening(id, 4.5, 2, 1, 1));
+        Assert.Equal((AreaRole.Opening, 1d), (cut.Areas[1].Role, Area(cut, cut.Areas[1])));
+        // All four corners lie in the two arms, but the opening would span the notch.
+        Rejected(model, new CutOpening(id, 1, 2, 4, 1), "inside the area");
+        Rejected(model, new CutOpening(id, 5.5, 2, 1, 1), "inside the area");
+        Rejected(cut, new CutOpening(id, 4.2, 2.2, 1, 0.2), "overlaps O1");
+        Rejected(cut, new CutOpening(id, 4.5, 2, 1, 1), "overlaps O1");
+        Edit(cut, new CutOpening(id, 4.5, 3, 1, 0.5));
     }
 
     [Fact]

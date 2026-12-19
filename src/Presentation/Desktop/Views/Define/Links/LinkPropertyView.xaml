@@ -1,0 +1,14 @@
+<UserControl x:Class="Structural.Hosts.Desktop.LinkPropertyView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
+ <StackPanel>
+  <ContentControl Content="{Binding Name}" Focusable="False"/>
+  <ItemsControl ItemsSource="{Binding Translations}" Focusable="False">
+   <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+   <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="Margin" Value="0,0,10,0"/></Style></ItemsControl.ItemContainerStyle>
+  </ItemsControl>
+  <ItemsControl ItemsSource="{Binding Rotations}" Focusable="False">
+   <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+   <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="Margin" Value="0,0,10,0"/></Style></ItemsControl.ItemContainerStyle>
+  </ItemsControl>
+  <ContentControl Content="{Binding Color}" Focusable="False"/>
+ </StackPanel>
+</UserControl>
