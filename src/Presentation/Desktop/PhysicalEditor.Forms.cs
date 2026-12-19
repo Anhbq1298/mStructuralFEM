@@ -1,4 +1,5 @@
 using Structural.Application.Commands;
+using Structural.Application.Queries;
 using Structural.Core.Diagnostics;
 using Structural.Core.Domain;
 using System.Collections.Immutable;
@@ -35,6 +36,15 @@ public sealed partial class PhysicalEditor
             entry.Click += (_, _) => Guard(() => dialogs.Open(form));
             parent.Items.Add(entry);
         }
+        void Choose(string title, Func<IEnumerable<ObjectId>> ids)
+        {
+            var entry = new MenuItem { Header = title };
+            entry.Click += (_, _) => Guard(() => viewport.Selection.Set(ids()));
+            roots["Select"].Items.Add(entry);
+        }
+        Choose("All", () => session.Document.Objects().Select(o => o.Id));
+        Choose("Clear Selection", () => []);
+        Choose("Extend Down the Stack", () => viewport.Selection.Ids.SelectMany(id => ObjectStack.Below(session.Document, id).Prepend(id)));
         viewport.Selection.Changed += ShowSelectionCount;
         lockKey = Tool(AnalysisTools, "Unlock", () =>
         {

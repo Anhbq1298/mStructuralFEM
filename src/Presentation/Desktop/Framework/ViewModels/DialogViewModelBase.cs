@@ -83,6 +83,8 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
 
     protected virtual string Done => "Saved.";
 
+    protected virtual string Unchanged => "Nothing changed.";
+
     protected virtual void Committed() { }
 
     public virtual void Reset()
@@ -116,11 +118,10 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
         Update();
         try
         {
-            string done = Done;
             var commands = Commands();
             if (commands.IsEmpty)
             {
-                Say("Nothing changed.");
+                Say(Unchanged);
                 return true;
             }
             if (await Context.Submit(commands) is { } error)
@@ -128,6 +129,7 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
                 Say(error, true);
                 return false;
             }
+            string done = Done;
             Committed();
             Say(done);
             return true;

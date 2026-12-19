@@ -76,7 +76,6 @@ public sealed partial class PhysicalEditor
             ExplorerTabs.SelectedIndex = 1;
             Filter.Focus();
         }, "Ctrl+F");
-        Pending(edit, "Replicate...", "Extrude...", "Merge Joints...", "Align Objects...");
         Entry(define, "Stories", () => Reveal("Structure layout"));
         Pending(define, "Spring Properties");
         define.Items.Add(new Separator());

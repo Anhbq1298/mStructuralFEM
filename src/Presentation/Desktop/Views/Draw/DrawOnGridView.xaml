@@ -1,0 +1,8 @@
+<UserControl x:Class="Structural.Hosts.Desktop.DrawOnGridView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
+ <StackPanel>
+  <ContentControl Content="{Binding Kind}" Focusable="False"/>
+  <ContentControl Content="{Binding Grid}" Focusable="False"/>
+  <ContentControl Content="{Binding Story}" Focusable="False"/>
+  <ContentControl Content="{Binding Section}" Focusable="False"/>
+ </StackPanel>
+</UserControl>
