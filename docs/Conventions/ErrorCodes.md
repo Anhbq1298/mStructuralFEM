@@ -41,5 +41,6 @@ Each Diagnostic contains a stable code, severity, ObjectRef and message. Use the
 | MS1602 | Error | Review MITC3 material, thickness and bending stiffness. |
 | MS1603 | Error | Check case names, terms, nodal indices, active equations, mode counts and factors. |
 | MS1604 | Error | Review the shape, material, thickness and stiffness factors of the four-node shell. |
+| MS1605 | Error | Register a formulation for this kind of element in the element catalog. |
 
 Errors block Read, Save and strict classification within their respective scopes. Warnings mark members for review and never alter stiffness, load or mass. A malformed or untrusted envelope raises InvalidDataException with MS1000 before model checks. Missing prerequisite data can prevent dependent checks. Cancellation raises OperationCanceledException. File system errors keep their original exception types.

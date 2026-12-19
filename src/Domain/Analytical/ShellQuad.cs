@@ -5,4 +5,4 @@ namespace Structural.Core.Domain;
 /// Drilling ties the rotation about the normal to the in-plane rotation of the material.
 /// </summary>
 public sealed record ShellQuad(string Id, int I, int J, int K, int L, Elastic Material, double Thickness, double MembraneScale = 1,
-    double Bending = 0, string Section = "", bool Drilling = false);
+    double Bending = 0, string Section = "", bool Drilling = false) : IAnalyticalElement;

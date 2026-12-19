@@ -1,6 +1,6 @@
 namespace Structural.Core.Domain;
 
-public record Frame(string Id, int I, int J, Elastic Material, double Width, double Depth, FrameFactors? Factors = null, string Section = "")
+public record Frame(string Id, int I, int J, Elastic Material, double Width, double Depth, FrameFactors? Factors = null, string Section = "") : IAnalyticalElement
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public FrameAssignments? Assignments { get; init; }

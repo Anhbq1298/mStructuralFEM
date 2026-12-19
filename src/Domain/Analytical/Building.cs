@@ -10,6 +10,13 @@ public record Building(ImmutableArray<FloorNode> Nodes, ImmutableArray<Frame> Fr
     [System.Text.Json.Serialization.JsonIgnore]
     public ImmutableArray<ShellQuad> Quads { get; init; } = [];
 
+    /// <summary>Elements of any other kind. The element catalog must know their types.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ImmutableArray<IAnalyticalElement> Others { get; init; } = [];
+
+    /// <summary>Every element in assembly order: frames, triangles, quads and the rest.</summary>
+    public IEnumerable<IAnalyticalElement> Elements() => Frames.Cast<IAnalyticalElement>().Concat(Panels).Concat(Quads).Concat(Others);
+
     /// <summary>Corners and section of a shell element. Physical objects number the triangles first and then the quads.</summary>
     public (int[] Corners, string Section)? Surface(int index) => index < Panels.Length
         ? Panels[index] is { } t ? ([t.I, t.J, t.K], t.Section) : null
