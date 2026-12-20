@@ -6,7 +6,8 @@ namespace Structural.Hosts.Desktop;
 /// <summary>Remembers the theme between sessions. The capture harness sets it by file name and stores nothing.</summary>
 internal static class ThemePreference
 {
-    private static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "mStructural.Native");
+    /// <summary>Where the program keeps settings and recovery copies of this user.</summary>
+    public static string Folder { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "mStructural.Native");
     private static string Flag => Path.Combine(Folder, "dark");
 
     public static bool Dark { get; private set; } = UiTestHarness.Active ? UiTestHarness.Dark : File.Exists(Flag);

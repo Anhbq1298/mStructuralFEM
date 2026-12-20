@@ -59,12 +59,12 @@ public sealed partial class PhysicalViewport : FrameworkElement
         InvalidateVisual();
     }
 
-    public PhysicalViewport(PhysicalModel model, IMessenger bus, bool dark)
+    public PhysicalViewport(PhysicalModel model, IMessenger bus, bool dark, SelectionService? selection = null)
     {
         Model = model;
         messenger = bus;
         Dark = dark;
-        Selection = new(bus);
+        Selection = selection ?? new(bus);
         Selection.Changed += InvalidateVisual;
         ClipToBounds = true;
         Focusable = true;
@@ -331,7 +331,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
             if (colors.Legend.Count > 18) Label($"and {colors.Legend.Count - 18} more", new(36, 40 + 18 * 18), foreground, 11);
         }
         if (window is { } choosing) dc.DrawRectangle(null, guide, choosing);
-        Label(Camera.Plan ? $"XY   /   PLAN    {level?.Value}" : "XYZ   /   ORTHOGRAPHIC", new(18, 15), foreground);
+        Label(Camera.Plan ? $"XY   /   PLAN    {(level is { } shown ? Model.Definitions.NameOf(shown) : "")}" : "XYZ   /   ORTHOGRAPHIC", new(18, 15), foreground);
         if (Camera.Plan && Camera.GridEnabled)
         {
             DrawCursor(dc, accent, foreground);

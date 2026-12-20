@@ -20,7 +20,18 @@ internal sealed class FormContext
         Selection = selection;
         Units = units;
         this.submit = submit ?? Direct;
+        var ui = SynchronizationContext.Current;
+        int thread = Environment.CurrentManagedThreadId;
+        // An analysis ends on a worker thread, and commands and controls may change only on the UI thread.
+        session.LockChanged += () =>
+        {
+            if (ui == null || thread == Environment.CurrentManagedThreadId) LockChanged?.Invoke();
+            else ui.Post(_ => LockChanged?.Invoke(), null);
+        };
     }
+
+    /// <summary>The lock changed. Raised on the thread that made this context.</summary>
+    public event Action? LockChanged;
 
     public SelectionService Selection { get; }
     public UnitDisplayService Units { get; }

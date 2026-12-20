@@ -1,0 +1,34 @@
+<Window x:Class="Structural.Hosts.Desktop.FrameInformationWindow" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="{Binding Title}" Width="755" Height="605" MinWidth="555" MinHeight="365" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ FontFamily="Segoe UI" FontSize="13" Background="{DynamicResource Pane}" Foreground="{DynamicResource Ink}">
+ <Window.Resources>
+  <DataTemplate x:Key="Rows">
+   <DataGrid ItemsSource="{Binding}" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserSortColumns="False" HeadersVisibility="Column"
+    RowHeight="26" FontSize="12" GridLinesVisibility="Horizontal">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="Property" Binding="{Binding Key}" Width="190"/>
+     <DataGridTextColumn Header="Value" Binding="{Binding Value}" MinWidth="430" Width="*"/>
+    </DataGrid.Columns>
+   </DataGrid>
+  </DataTemplate>
+ </Window.Resources>
+ <DockPanel Margin="16">
+  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,13">
+   <TextBlock Text="Object ID" FontWeight="SemiBold"/>
+   <TextBlock Text="{Binding Identity}" TextWrapping="Wrap" Margin="0,7,0,4"/>
+   <TextBlock Text="{Binding Provenance}" TextWrapping="Wrap" Opacity="0.75"/>
+  </StackPanel>
+  <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+   <Button x:Name="EditKey" Content="_Edit in Properties" Click="EditClick" Margin="0,0,8,0"/>
+   <Button Content="Close" IsCancel="True" MinWidth="90"/>
+  </StackPanel>
+  <TextBlock DockPanel.Dock="Bottom" Text="{Binding Note}" TextWrapping="Wrap" Margin="2,10,0,0"/>
+  <TabControl ItemContainerStyle="{DynamicResource SideTab}" SelectedIndex="1">
+   <TabItem Header="Geometry" Content="{Binding Geometry}" ContentTemplate="{StaticResource Rows}"/>
+   <TabItem Header="Assignments" Content="{Binding Assignments}" ContentTemplate="{StaticResource Rows}"/>
+   <TabItem Header="Loads" Content="{Binding Loads}" ContentTemplate="{StaticResource Rows}"/>
+   <TabItem Header="Design" IsEnabled="False" ToolTip="Design settings are not implemented." ToolTipService.ShowOnDisabled="True"/>
+   <TabItem Header="Design overwrites" IsEnabled="False" ToolTip="Design settings are not implemented." ToolTipService.ShowOnDisabled="True"/>
+  </TabControl>
+ </DockPanel>
+</Window>

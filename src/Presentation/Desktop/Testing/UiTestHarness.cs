@@ -34,10 +34,11 @@ internal static class UiTestHarness
         }
         var model = file.Contains("Blank") ? BlankModel.Create() : file.Contains("Truss") ? TrussModel.Example()
             : ModelFiles.Read(file.Contains("EditorSource") ? StudyPath ?? throw new InvalidDataException("Missing capture input.") : sample);
-        var editor = new PhysicalEditor(new Session(model) { LockAfterAnalysis = true }, file.Contains("Truss") ? "Space truss" : "ThreeStory.e2k", solver);
-        Run(editor, () => file.Contains("Blank") ? editor.ExerciseBlank(file) : file.Contains("Truss") ? editor.ExerciseTruss(file)
-            : file.Contains("Exchange") ? editor.ExerciseExchange(file) : file.Contains("Forms") ? editor.ExerciseForms(file)
-            : file.Contains("Mesh") ? editor.ExerciseMesh(file) : editor.Exercise(file));
+        var editor = new PhysicalEditor(new(new Session(model) { LockAfterAnalysis = true }, file.Contains("Truss") ? "Space truss" : "ThreeStory.e2k"), solver);
+        EditorExercise exercise = file.Contains("Blank") ? new BlankExercise(editor, file) : file.Contains("Truss") ? new TrussExercise(editor, file)
+            : file.Contains("Exchange") ? new ExchangeExercise(editor, file) : file.Contains("Forms") ? new FormsExercise(editor, file)
+            : file.Contains("Mesh") ? new MeshExercise(editor, file) : file.Contains("EditorSource") ? new SourceExercise(editor, file) : new SampleExercise(editor, file);
+        Run(editor, exercise.Run);
 
         void Run(Window window, Func<Task> exercise)
         {

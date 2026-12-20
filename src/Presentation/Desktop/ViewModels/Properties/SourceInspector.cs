@@ -1,11 +1,10 @@
 using Structural.Application.Interop;
 using Structural.Core.Diagnostics;
 using Structural.Core.Domain;
-using System.Windows;
-using System.Windows.Controls;
 
 namespace Structural.Hosts.Desktop;
 
+/// <summary>Reads the ETABS export behind a prepared model, object by object.</summary>
 internal sealed class SourceInspector
 {
     private readonly Dictionary<ObjectId, SourceObject> items;
@@ -24,45 +23,17 @@ internal sealed class SourceInspector
 
     public bool Contains(ObjectId id) => items.ContainsKey(id);
 
-    public void Render(StackPanel panel, ObjectId id)
+    public SourceProperties Describe(ObjectId id)
     {
-        panel.Children.Clear();
         var item = items[id];
-        void Header(string text)
-        {
-            panel.Children.Add(new TextBlock
-            {
-                Text = text,
-                FontWeight = FontWeights.SemiBold,
-                Margin = new(0, 12, 0, 6),
-                TextWrapping = TextWrapping.Wrap
-            });
-        }
+        var groups = new List<SourceGroup>();
+        List<SourceRow> rows = [];
+        void Header(string text) => groups.Add(new(text, rows = []));
         void Row(string key, object? value)
         {
-            if (value == null) return;
-            var grid = new Grid { Margin = new(0, 3, 0, 3) };
-            grid.ColumnDefinitions.Add(new() { Width = new GridLength(118) });
-            grid.ColumnDefinitions.Add(new());
-            grid.Children.Add(new TextBlock { Text = key, Opacity = .78, TextWrapping = TextWrapping.Wrap });
-            var field = new TextBlock { Text = value.ToString(), TextWrapping = TextWrapping.Wrap };
-            Grid.SetColumn(field, 1);
-            grid.Children.Add(field);
-            panel.Children.Add(grid);
+            if (value?.ToString() is { } text) rows.Add(new(key, text));
         }
-        void Raw(IEnumerable<SourceRecord> rows)
-        {
-            foreach (var row in rows)
-            {
-                panel.Children.Add(new TextBlock
-                {
-                    Text = $"{row.Line}   {row.Type}   {string.Join(" ", row.Fields)}",
-                    FontSize = 12,
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new(0, 0, 0, 7)
-                });
-            }
-        }
+        void Raw(IEnumerable<SourceRecord> records) => rows.AddRange(records.Select(r => new SourceRow(null, $"{r.Line}   {r.Type}   {string.Join(" ", r.Fields)}")));
         Header($"{item.Label}   /   {item.Story}");
         Row("ETABS", version ?? "Version unavailable");
         Row("Material", item.Material);
@@ -145,5 +116,6 @@ internal sealed class SourceInspector
         Definition("SHELLPROP", item.Area?.Section.Value);
         Definition("MATERIAL", item.Material);
         Definition("DIAPHRAGM", item.Area?.Diaphragm);
+        return new(groups);
     }
 }

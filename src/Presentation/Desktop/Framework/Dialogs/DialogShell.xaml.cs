@@ -27,6 +27,7 @@ internal sealed partial class DialogShell : Window
         if (!model.HasDraft)
         {
             OkKey.Visibility = Visibility.Collapsed;
+            ApplyKey.Visibility = Visibility.Collapsed;
             ResetKey.Visibility = Visibility.Collapsed;
             Note.Visibility = Visibility.Collapsed;
         }

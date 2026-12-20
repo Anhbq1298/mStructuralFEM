@@ -5,7 +5,7 @@ Status: accepted.
 ## Forms
 Each form has its own view and view model in Desktop. FormRegistry lists every form, and the menus are built from it. A form is listed only when its command exists.
 
-Two levels of shared base classes are allowed below DialogViewModelBase. They hold the draft, validation, units, selection and buttons. The frame load forms and the pier and spandrel forms add one small base each because they share most of their code. Values of a form are DraftField objects, so a new field needs no new lifecycle code.
+Two levels of shared base classes are allowed below DialogViewModelBase. They hold the draft, validation, units, selection and buttons. The frame load forms and the pier and spandrel forms add one small base each because they share most of their code. The property panels of the editor are forms of the same kind ([ADR-017](ADR-017-EditorViewModels.md)). Values of a form are DraftField objects, so a new field needs no new lifecycle code.
 
 A field knows its stored values. Different values show as Mixed. Only edited fields reach a command. If the stored value of an edited field changes while the same objects are selected, the form drops that draft value and says so. One OK or Apply is one undo step.
 

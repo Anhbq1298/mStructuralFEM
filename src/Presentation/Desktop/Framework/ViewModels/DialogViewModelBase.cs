@@ -25,7 +25,7 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
         ResetCommand = new RelayCommand(Reset);
         CloseCommand = new RelayCommand(() => CloseRequested?.Invoke());
         Context.Units.Changed += UnitsChanged;
-        Context.Session.LockChanged += Update;
+        Context.LockChanged += Update;
     }
 
     public event Action? CloseRequested;
@@ -102,7 +102,7 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
         Message = text;
     }
 
-    protected void Update()
+    protected virtual void Update()
     {
         OnPropertyChanged(nameof(Blocked));
         OnPropertyChanged(nameof(CanCommit));
@@ -157,6 +157,6 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
     public virtual void Dispose()
     {
         Context.Units.Changed -= UnitsChanged;
-        Context.Session.LockChanged -= Update;
+        Context.LockChanged -= Update;
     }
 }

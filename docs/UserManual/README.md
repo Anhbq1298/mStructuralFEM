@@ -57,12 +57,14 @@ Use the File menu.
 
 Select a row or pick an object in the view. Filter by label, story or type. Drag to orbit, Shift-drag to pan and use the wheel to zoom. Fit resets pan and zoom. Plan projects the whole model onto XY, so choose coincident points by story in the dropdowns.
 
-1. Choose **Point**, give it a unique label on its story, enter global X, Y and Z in meters, set any translation and rotation locks and apply. The story does not set the Z coordinate.
+1. Choose **Point**, give it a unique label on its story, enter global X, Y and Z in the display units, set any translation and rotation locks and apply. The story does not set the Z coordinate.
 2. Choose **Frame** and pick I and J in order. For **Floor** or **Wall**, pick three or four corners around the perimeter. You can also select the point labels and stories from the property fields. Leave L at Triangle for a three-corner area. Choose the object story and a compatible section, enter a label and apply. Esc returns to selection. The chosen model must already define the required section family.
-3. Select a frame to edit its section, design role, local angle in radians, stiffness multipliers or frame assignments described below. Select an area to assign a shell section and uniform membrane and bending modifiers. A membrane has no bending stiffness. Apply validates the whole submission. Changing selection discards unapplied values.
+3. Select a frame to edit its section, design role, local axis angle, stiffness multipliers or frame assignments described below. Select an area to assign a shell section and uniform membrane and bending modifiers. A membrane has no bending stiffness. Apply validates the whole submission. Changing selection discards unapplied values.
 4. Use **Undo** or **Redo** for a whole applied edit. Ctrl+Z and Ctrl+Y operate on document history outside text fields. Delete incident objects before deleting a connected point. A failed submission leaves the document, history and existing results intact.
 5. Choose gravity only, gravity with six modes, story-mass P-Delta with six modes, or a linear static case of the model. Gravity runs use the self-weight and joint forces of the gravity pattern. **Run** analyzes the current revision. **Results** opens a snapshot of that analysis. Editing or navigating history invalidates it. Use gravity only for a model without six independent mass directions.
-6. **Save as** writes the current version 2 document. E2K sources remain unchanged. Close and choose No at the discard prompt to return to the editor and save.
+6. **Save as** writes the current file version. E2K sources remain unchanged. Closing a changed model asks whether to save, discard or cancel.
+
+Every 30 seconds the editor keeps a recovery copy of unsaved changes in the local data folder of the user. After a crash the next start lists these copies. Open one and save it under a name, or delete it. The copy of a saved or normally closed model is removed. At most the last 30 seconds are lost.
 
 Results are previews. General section definition authoring and arbitrary planar meshing are outside this editor's scope.
 

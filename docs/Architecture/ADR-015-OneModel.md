@@ -26,5 +26,5 @@ Composition stays the rule in the domain. A shallow base type is allowed where t
 - Only self-weight and joint forces are analysed. Other assigned loads stop the run with MS1203.
 - Story P-Delta takes its weight from mass, so it refuses vertical joint forces.
 - Mesh lines do not divide a bar.
-- The truss window had autosave and crash recovery. The editor does not have them yet.
+- The truss window had autosave and crash recovery. The editor has its own since [ADR-017](ADR-017-EditorViewModels.md).
 - ETABS text has no confirmed axial-only property. Bars are written as frames with released end moments and torsion.

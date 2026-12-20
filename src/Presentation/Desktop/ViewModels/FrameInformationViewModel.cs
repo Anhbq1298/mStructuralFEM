@@ -7,6 +7,9 @@ internal sealed class FrameInformationViewModel
     public string Title { get; }
     public string Identity { get; }
     public string Provenance { get; }
+    public bool IsEditable { get; }
+    public string Note => IsEditable ? "Native preview settings. Use Properties to change assignments."
+        : "Read-only source. Native values describe the preview. Unavailable fields have no verified source value.";
     public List<KeyValuePair<string, string>> Geometry { get; } = [];
     public List<KeyValuePair<string, string>> Assignments { get; } = [];
     public List<KeyValuePair<string, string>> Loads { get; } = [];
@@ -14,6 +17,7 @@ internal sealed class FrameInformationViewModel
     public FrameInformationViewModel(PhysicalModel model, FrameObject frame, SourceObject? source, string role, double length)
     {
         var imported = source?.Frame;
+        IsEditable = model.Imported == null;
         Title = $"{role} Information";
         Identity = $"Story   {model.Definitions.NameOf(frame.Story)}       Label   {frame.Label}       ETABS unique name   {source?.UniqueName ?? "Unavailable"}";
         Provenance = $"Native ID   {frame.Id.Value}     ETABS GUID   {source?.Guid ?? "Unavailable"}";

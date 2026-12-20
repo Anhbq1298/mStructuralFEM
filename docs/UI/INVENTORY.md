@@ -11,7 +11,7 @@ Audit of the desktop at commit 4803178 against [the forms specification](../../t
 | BuildingWindow | Code | Read-only building results | Results panel, MP-P9 |
 | MemberPanel | Code | Member inventory | Database tables, MP-P9 |
 | SourceInspector | Code | Imported ETABS properties | Information forms |
-| PropertyEditor | Code | Edits the selected object | Property inspector |
+| Property panel | XAML | Edits the selected object | Typed forms, replaced PropertyEditor in ADR-017 |
 | Frame information | Code | Geometry and assignments of one frame | Views/Information/Frame |
 
 ## Main window

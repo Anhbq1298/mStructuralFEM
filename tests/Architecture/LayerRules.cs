@@ -145,6 +145,17 @@ public class LayerRules
         Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
     }
 
+    /// <summary>The editor window lays out controls. Edits, files and analysis go through its ViewModels.</summary>
+    [Fact]
+    public void EditorWindowHoldsNoModelWork()
+    {
+        var types = Types.InAssembly(Assembly.Load(Prefix + "Desktop")).That().HaveName("PhysicalEditor");
+        Assert.Single(types.GetTypes());
+        var result = types.ShouldNot().HaveDependencyOnAny("Structural.Application.Commands", "Structural.Application.Sessions", "Structural.Application.Queries",
+            "Structural.Application.StructuralAPI", "Structural.Analysis.Results", "Structural.Analysis.Meshing", "Microsoft.Win32").GetResult();
+        Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
     public static IEnumerable<object[]> Assemblies => Projects.Keys.Select(name => new object[] { name });
 
     [Theory]
@@ -182,7 +193,7 @@ public class LayerRules
         var types = Types.InAssembly(assembly);
         var rule = project switch
         {
-            "Desktop" => types.That().DoNotHaveName("Shell", "BuildingWindow", "PhysicalEditor").ShouldNot()
+            "Desktop" => types.That().DoNotHaveName("UnsavedWindow").ShouldNot()
                 .HaveDependencyOnAny("System.Windows.MessageBox", "System.Windows.Forms.MessageBox", "Wpf.Ui.Controls.MessageBox"),
             "Viewport" => types.ShouldNot().HaveDependencyOnAny("System.Windows.MessageBox", "System.Windows.Forms",
                 "Wpf.Ui", "AvalonDock", "Fluent.Ribbon", "Structural.Hosts.Desktop"),
