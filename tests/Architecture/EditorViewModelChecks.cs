@@ -24,7 +24,7 @@ public sealed class EditorViewModelChecks : IDisposable
 
     private async Task<EditorViewModel> Open(PhysicalModel model, IRecoveryCopy? recovery = null, string? destination = null)
     {
-        var editor = new EditorViewModel(new(new Session(model) { LockAfterAnalysis = true }, "Model", destination), new BuildingAnalysis(), windows, recovery);
+        var editor = EditorFactory.Create(new(new Session(model) { LockAfterAnalysis = true }, "Model", destination), new BuildingAnalysis(), windows, recovery);
         await editor.Load();
         return editor;
     }

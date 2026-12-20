@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Structural.Analysis.AnalysisCases;
 using Structural.Application.Files;
-using Structural.Application.Interop;
 using Structural.Application.Queries;
 using Structural.Core.Diagnostics;
 using Structural.Core.Domain;
@@ -12,9 +11,8 @@ namespace Structural.Hosts.Desktop;
 /// <summary>Creates the ViewModels of one editor and passes a new model or selection on to them. It holds no other logic.</summary>
 internal sealed class EditorViewModel : IDisposable
 {
-    public EditorViewModel(EditorStart start, IBuildingSolver solver, IEditorWindows windows, IRecoveryCopy? recovery = null)
+    public EditorViewModel(EditorStart start, IBuildingSolver solver, IEditorWindows windows, ModelDocuments files, StudyQuery studies, IRecoveryCopy? recovery)
     {
-        var files = new ModelDocuments(new ModelStore());
         Windows = windows;
         Operation = new();
         Chosen = new(Messages);
@@ -34,7 +32,7 @@ internal sealed class EditorViewModel : IDisposable
             if (Selection.Current == null && Properties.Content is null or PropertyNotes) Properties.ShowGuidance(Drawing.Hint);
         };
         Analysis = new(Document, Operation, Context, solver, windows);
-        Files = new(Document, Analysis, Operation, files, new StudyQuery(new BuildingReader(), solver), windows);
+        Files = new(Document, Analysis, Operation, files, studies, windows);
         Messages.Register<EditorViewModel, SelectionChanged>(this, static (editor, message) => editor.Select(message.Id));
     }
 
@@ -124,8 +122,15 @@ internal sealed class EditorViewModel : IDisposable
             : Properties.Notice ?? "Select an object to edit. Drag to orbit, Shift-drag to pan, wheel to zoom. Preview results.";
     }
 
+    private bool disposed;
+
     public void Dispose()
     {
+        if (disposed) return;
+        disposed = true;
+        Selection.Dispose();
+        Analysis.Dispose();
+        Messages.UnregisterAll(Chosen);
         (Properties.Content as IDisposable)?.Dispose();
         Operation.Changed -= Context.Announce;
         Context.Dispose();

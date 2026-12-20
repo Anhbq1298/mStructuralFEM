@@ -5,9 +5,25 @@
  <DockPanel>
   <Border DockPanel.Dock="Bottom" Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Padding="14,10">
    <StackPanel>
-    <TextBlock x:Name="Note" Text="{Binding Blocked}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"/>
+    <TextBlock x:Name="Note" Text="{Binding Blocked}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite">
+      <TextBlock.Style>
+       <Style TargetType="TextBlock">
+        <Style.Triggers>
+         <DataTrigger Binding="{Binding Blocked}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+         <DataTrigger Binding="{Binding Blocked}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+        </Style.Triggers>
+       </Style>
+      </TextBlock.Style></TextBlock>
     <TextBox x:Name="Outcome" Text="{Binding Message, Mode=OneWay}" IsReadOnly="True" IsTabStop="False" BorderThickness="0" Background="Transparent" Padding="0"
-     TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8" AutomationProperties.LiveSetting="Assertive" AutomationProperties.Name="Result"/>
+     TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8" AutomationProperties.LiveSetting="Assertive" AutomationProperties.Name="Result">
+      <TextBox.Style>
+       <Style TargetType="TextBox">
+        <Style.Triggers>
+         <DataTrigger Binding="{Binding Message}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+         <DataTrigger Binding="{Binding Message}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+        </Style.Triggers>
+       </Style>
+      </TextBox.Style></TextBox>
     <DockPanel LastChildFill="False">
      <Button x:Name="HelpKey" Content="_Help" Click="HelpClick" MinWidth="62"/>
      <Button x:Name="ResetKey" Content="_Reset" Command="{Binding ResetCommand}" MinWidth="62" Margin="8,0,0,0"/>
@@ -18,7 +34,15 @@
    </StackPanel>
   </Border>
   <Border x:Name="SummaryPane" DockPanel.Dock="Top" Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="14,8">
-   <TextBlock x:Name="SummaryText" TextWrapping="Wrap" FontSize="12" AutomationProperties.LiveSetting="Polite"/>
+      <Border.Style>
+       <Style TargetType="Border">
+        <Style.Triggers>
+         <DataTrigger Binding="{Binding Summary}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+         <DataTrigger Binding="{Binding Summary}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+        </Style.Triggers>
+       </Style>
+      </Border.Style>
+   <TextBlock x:Name="SummaryText" Text="{Binding Summary, Mode=OneWay}" TextWrapping="Wrap" FontSize="12" AutomationProperties.LiveSetting="Polite"/>
   </Border>
   <Border x:Name="HelpPane" DockPanel.Dock="Top" Visibility="Collapsed" BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="14,10">
    <TextBlock Text="{Binding Help}" TextWrapping="Wrap" FontSize="12"/>

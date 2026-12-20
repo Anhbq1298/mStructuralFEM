@@ -7,7 +7,7 @@ using Structural.Core.Domain;
 namespace Structural.Hosts.Desktop;
 
 /// <summary>Chooses and runs a case, shows its summary and the lock that results put on the model.</summary>
-internal sealed class AnalysisViewModel : ObservableObject
+internal sealed class AnalysisViewModel : ObservableObject, IDisposable
 {
     private const string NoResult = "No analysis for this revision";
     private enum Mode { Gravity, Modes, Story, Named, All }
@@ -182,6 +182,12 @@ internal sealed class AnalysisViewModel : ObservableObject
         CheckCommand.NotifyCanExecuteChanged();
         MeshReportCommand.NotifyCanExecuteChanged();
         ShowLock();
+    }
+
+    public void Dispose()
+    {
+        operation.Changed -= ShowState;
+        context.LockChanged -= ShowLock;
     }
 
     private void ShowLock()

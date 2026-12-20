@@ -17,6 +17,7 @@ internal static class ViewModelReferences
 
     private static IEnumerable<TypeReference?> Named(TypeDefinition type)
     {
+        yield return type.BaseType;
         foreach (var field in type.Fields) yield return field.FieldType;
         foreach (var method in type.Methods)
         {

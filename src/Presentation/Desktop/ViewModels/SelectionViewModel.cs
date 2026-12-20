@@ -9,10 +9,11 @@ using Structural.Hosts.Viewport;
 namespace Structural.Hosts.Desktop;
 
 /// <summary>The object shown in the properties, and commands on all selected objects.</summary>
-internal sealed class SelectionViewModel : ObservableObject
+internal sealed class SelectionViewModel : ObservableObject, IDisposable
 {
     private readonly DocumentViewModel document;
     private readonly OperationViewModel operation;
+    private readonly FormContext context;
     private readonly SelectionService service;
     private IStructuralObject? current;
 
@@ -20,6 +21,7 @@ internal sealed class SelectionViewModel : ObservableObject
     {
         this.document = document;
         this.operation = operation;
+        this.context = context;
         service = context.Selection;
         DeleteCommand = new AsyncRelayCommand(Delete, () => operation.IsIdle && context.LockReason == null && !service.Ids.IsEmpty);
         AllCommand = new RelayCommand(() => service.Set(document.Model.Objects().Select(o => o.Id)));
@@ -62,6 +64,13 @@ internal sealed class SelectionViewModel : ObservableObject
         var chosen = service.Ids.ToHashSet();
         var points = document.Model.Points.Where(p => chosen.Contains(p.Id)).Select(p => p.Id).ToArray();
         return document.Submit([.. chosen.Except(points).Select(id => new DeleteMember(id)), .. points.Select(id => new DeletePoint(id))]);
+    }
+
+    public void Dispose()
+    {
+        operation.Changed -= DeleteCommand.NotifyCanExecuteChanged;
+        context.LockChanged -= DeleteCommand.NotifyCanExecuteChanged;
+        service.Changed -= ShowSelection;
     }
 
     private void ShowSelection()

@@ -190,5 +190,9 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
         foreach (var command in new[] { RetryCommand, UndoCommand, RedoCommand, SaveCommand, SaveAsCommand }) command.NotifyCanExecuteChanged();
     }
 
-    public void Dispose() => recovery?.Dispose();
+    public void Dispose()
+    {
+        operation.Changed -= Announce;
+        recovery?.Dispose();
+    }
 }

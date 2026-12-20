@@ -20,7 +20,6 @@ internal abstract class AssignmentViewModelBase<T> : DialogViewModelBase where T
     }
 
     public ImmutableArray<T> Targets { get; private set; } = [];
-    public string Summary { get; private set; } = "";
     public override string? Blocked => Targets.IsEmpty ? $"Select {plural} in the view first." : base.Blocked;
     protected override string Done => $"Assigned to {Targets.Length} {plural}.";
 
@@ -78,7 +77,7 @@ internal abstract class AssignmentViewModelBase<T> : DialogViewModelBase where T
         void Show()
         {
             // A commit from this form refreshes when it finishes.
-            if (!Busy) Refresh();
+            if (!Disposed && !Busy) Refresh();
         }
         if (ui == null || ui == SynchronizationContext.Current) Show();
         else ui.Post(_ => Show(), null);

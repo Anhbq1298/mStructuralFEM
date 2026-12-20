@@ -13,6 +13,8 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
     private string message = "";
     private bool failed;
     private bool busy;
+    protected bool Disposed { get; private set; }
+    public string Summary { get; protected set; } = "";
 
     protected DialogViewModelBase(FormContext context)
     {
@@ -30,7 +32,7 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
 
     public event Action? CloseRequested;
     /// <summary>Asks the window to show another form on top and to wait for it.</summary>
-    public event Action<FormDescriptor>? FormRequested;
+    public event Action<DefinitionRequest>? FormRequested;
     public FormContext Context { get; }
     public IAsyncRelayCommand OkCommand { get; }
     public IAsyncRelayCommand ApplyCommand { get; }
@@ -101,7 +103,7 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
         Update();
     }
 
-    protected void Show(FormDescriptor form) => FormRequested?.Invoke(form);
+    protected void Show(DefinitionRequest form) => FormRequested?.Invoke(form);
 
     protected void Say(string text, bool error = false)
     {
@@ -163,6 +165,11 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
 
     public virtual void Dispose()
     {
+        if (Disposed) return;
+        Disposed = true;
+        foreach (var field in fields) field.Edited -= OnEdited;
+        FormRequested = null;
+        CloseRequested = null;
         Context.Units.Changed -= UnitsChanged;
         Context.LockChanged -= Update;
     }

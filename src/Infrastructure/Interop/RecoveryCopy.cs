@@ -33,8 +33,14 @@ public sealed class RecoveryCopy : IRecoveryCopy
 
     public void Dispose()
     {
-        Clear();
-        held.Dispose();
+        try
+        {
+            Clear();
+        }
+        finally
+        {
+            held.Dispose();
+        }
     }
 
     /// <summary>Writes the copy and lets go of it, as a program that ends without closing its documents does.</summary>

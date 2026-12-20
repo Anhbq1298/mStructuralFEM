@@ -26,7 +26,7 @@ public sealed partial class PhysicalEditor : Window
     internal PhysicalEditor(EditorStart start, IBuildingSolver solver, RecoveryStore? recovery = null)
     {
         bool dark = ThemePreference.Dark;
-        editor = new(start, solver, new EditorWindows(this, solver, recovery), recovery?.Begin());
+        editor = EditorFactory.Create(start, solver, new EditorWindows(this, solver, recovery), recovery?.Begin());
         DataContext = editor;
         InitializeComponent();
         viewport = new(editor.Document.Model, editor.Messages, dark, editor.Chosen) { Inspect = id => Try(() => editor.Inspect(id)) };

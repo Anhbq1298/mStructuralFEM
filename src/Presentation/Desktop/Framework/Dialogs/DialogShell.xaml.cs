@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Data;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -20,9 +19,6 @@ internal sealed partial class DialogShell : Window
         Width = form.Width;
         DataContext = model;
         AutomationProperties.SetAutomationId(this, "Form." + form.Id);
-        bool assigns = model.GetType().GetProperty("Summary") != null;
-        SummaryPane.Visibility = assigns ? Visibility.Visible : Visibility.Collapsed;
-        if (assigns) SummaryText.SetBinding(TextBlock.TextProperty, new Binding("Summary") { Mode = BindingMode.OneWay });
         if (form.Modal) ApplyKey.Visibility = Visibility.Collapsed;
         if (!model.HasDraft)
         {
@@ -31,10 +27,12 @@ internal sealed partial class DialogShell : Window
             ResetKey.Visibility = Visibility.Collapsed;
             Note.Visibility = Visibility.Collapsed;
         }
-        model.FormRequested += next => new DialogShell(next, next.ViewModel(model.Context), theme) { Owner = this }.ShowDialog();
+        model.FormRequested += request =>
+        {
+            var next = DefinitionFamilies.Resolve(request);
+            new DialogShell(next, next.ViewModel(model.Context), theme) { Owner = this }.ShowDialog();
+        };
         Body.Content = form.View();
-        if (model.HasDraft) Hide(Note);
-        Hide(Outcome);
         model.CloseRequested += Close;
         Closed += (_, _) => model.Dispose();
         Loaded += (_, _) => Body.MoveFocus(new(FocusNavigationDirection.First));
@@ -47,14 +45,6 @@ internal sealed partial class DialogShell : Window
     }
 
     public FormDescriptor Form { get; }
-
-    private static void Hide(FrameworkElement item)
-    {
-        var property = item is TextBox ? TextBox.TextProperty : TextBlock.TextProperty;
-        void Show() => item.Visibility = string.IsNullOrEmpty((string?)item.GetValue(property)) ? Visibility.Collapsed : Visibility.Visible;
-        System.ComponentModel.DependencyPropertyDescriptor.FromProperty(property, item.GetType()).AddValueChanged(item, (_, _) => Show());
-        Show();
-    }
 
     private void HelpClick(object sender, RoutedEventArgs e) =>
         HelpPane.Visibility = HelpPane.IsVisible ? Visibility.Collapsed : Visibility.Visible;

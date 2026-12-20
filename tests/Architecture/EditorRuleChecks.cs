@@ -27,7 +27,7 @@ public sealed class EditorRuleChecks : IDisposable
 
     private async Task<EditorViewModel> Open(PhysicalModel model, IBuildingSolver? solver = null, IRecoveryCopy? recovery = null)
     {
-        var editor = new EditorViewModel(new(new Session(model) { LockAfterAnalysis = true }, "Model", null), solver ?? new BuildingAnalysis(), windows, recovery);
+        var editor = EditorFactory.Create(new(new Session(model) { LockAfterAnalysis = true }, "Model", null), solver ?? new BuildingAnalysis(), windows, recovery);
         await editor.Load();
         return editor;
     }
@@ -163,6 +163,29 @@ public sealed class EditorRuleChecks : IDisposable
         // The API sends the same batch.
         editor.Document.Api.Execute([new AssignSection(id, rectangle), new AssignFrameSettings(id, new(CardinalPoint: 8))]);
         Assert.Equal((rectangle, 8), State());
+    }
+
+    [Fact]
+    public async Task EditorsWithSharedIdsOwnIndependentSubscriptions()
+    {
+        var model = Cantilevers();
+        using var first = await Open(model);
+        using var second = await Open(model);
+        first.Choose(model.Frames[1].Id);
+        Assert.Null(await first.Document.Submit([new DefineGroup(new("First"))]));
+        Assert.Empty(second.Chosen.Ids);
+        Assert.Same(model, second.Document.Model);
+        Assert.False(second.Document.Session.History.CanUndo);
+        first.Dispose();
+        first.Dispose();
+        int callbacks = 0;
+        first.Selection.DeleteCommand.CanExecuteChanged += (_, _) => callbacks++;
+        first.Chosen.Set([]);
+        first.Choose(model.Frames[0].Id);
+        Assert.Empty(first.Chosen.Ids);
+        Assert.Equal(0, callbacks);
+        second.Choose(model.Frames[0].Id);
+        Assert.True(second.Selection.DeleteCommand.CanExecute(null));
     }
 
     [Fact]

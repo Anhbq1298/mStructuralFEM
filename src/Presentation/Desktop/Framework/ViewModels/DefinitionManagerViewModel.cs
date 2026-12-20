@@ -83,7 +83,7 @@ internal sealed class DefinitionManagerViewModel : DialogViewModelBase
         }
         Say("");
         var before = family.Rows(Context).Select(r => r.Key).ToHashSet();
-        Show(family.Editor(key, source));
+        Show(new(family.Kind, key, source));
         Refresh(family.Rows(Context).Select(r => r.Key).FirstOrDefault(n => !before.Contains(n)));
     }
 
