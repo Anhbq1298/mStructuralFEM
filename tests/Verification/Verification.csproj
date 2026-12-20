@@ -8,6 +8,7 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <None Include="../../benchmarks/Models/ThreeStory.e2k;../../benchmarks/ExpectedResults/Browser*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../../benchmarks/Models/PhysicalV2/*.mstructural" Link="PhysicalV2/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../../benchmarks/Models/ThreeStory.e2k;../../benchmarks/Models/Pyramid.mstruct;../../benchmarks/ExpectedResults/Browser*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

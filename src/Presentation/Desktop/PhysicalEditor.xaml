@@ -1,11 +1,12 @@
 <Window x:Class="Structural.Hosts.Desktop.PhysicalEditor"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="mStructural   /   Physical model" Width="1260" Height="800" MinWidth="1100" MinHeight="600"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop"
+ Title="{Binding Document.Title}" Width="1260" Height="800" MinWidth="1100" MinHeight="600"
  WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13"
  Background="{DynamicResource ApplicationBackgroundBrush}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
  AutomationProperties.AutomationId="Physical.Editor">
  <Window.Resources>
+  <ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Controls/Properties.xaml"/></ResourceDictionary.MergedDictionaries>
   <SolidColorBrush x:Key="Chrome" Color="#F1F3F6"/>
   <SolidColorBrush x:Key="Pane" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="Rule" Color="#C5CBD4"/>
@@ -58,27 +59,39 @@
     </Setter.Value>
    </Setter>
   </Style>
+ <Style x:Key="Branch" TargetType="TreeViewItem">
+   <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+   <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+   <Setter Property="Padding" Value="2,3,0,3"/>
+   <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+   <EventSetter Event="Selected" Handler="BranchSelected"/>
+  </Style>
+  <SolidColorBrush x:Key="Problem" Color="#B42323"/>
+  </ResourceDictionary>
  </Window.Resources>
  <Grid Background="{DynamicResource Chrome}" TextElement.Foreground="{DynamicResource Ink}">
   <Grid.RowDefinitions>
    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
   </Grid.RowDefinitions>
-  <Menu x:Name="MainMenu" Background="{DynamicResource Chrome}" Foreground="{DynamicResource Ink}" Padding="4,0" FontSize="12" Margin="0,-6,0,-6"/>
+  <Menu x:Name="MainMenu" IsEnabled="{Binding Operation.IsIdle}" Background="{DynamicResource Chrome}" Foreground="{DynamicResource Ink}" Padding="4,0" FontSize="12" Margin="0,-6,0,-6"/>
   <Border Grid.Row="1" BorderThickness="0,1" BorderBrush="{DynamicResource Rule}" Padding="4,3">
    <DockPanel>
-    <Button x:Name="Stop" DockPanel.Dock="Right" Content="Cancel" Click="StopClick" AutomationProperties.AutomationId="Analysis.Cancel" Visibility="Collapsed"/>
-    <StackPanel x:Name="AnalysisTools" DockPanel.Dock="Right" Orientation="Horizontal"/>
-    <StackPanel x:Name="Tools" Orientation="Horizontal" DockPanel.Dock="Left"/>
-    <StackPanel x:Name="PlanTools" Orientation="Horizontal" Visibility="Collapsed">
-     <ComboBox x:Name="DrawMode" Width="102" AutomationProperties.Name="Plan drawing tool"/>
+    <Button x:Name="Stop" DockPanel.Dock="Right" Content="Cancel" Command="{Binding Operation.CancelCommand}" AutomationProperties.AutomationId="Analysis.Cancel" Visibility="{Binding Operation.IsBusy, Converter={StaticResource Shown}}"/>
+    <StackPanel x:Name="AnalysisTools" DockPanel.Dock="Right" Orientation="Horizontal" IsEnabled="{Binding Operation.IsIdle}">
+     <ComboBox x:Name="CaseList" MinWidth="123" Margin="4,0" VerticalAlignment="Center" ItemsSource="{Binding Analysis.Cases}" SelectedItem="{Binding Analysis.Selected}"
+      AutomationProperties.Name="Case to run" AutomationProperties.AutomationId="Analysis.Case"/>
+    </StackPanel>
+    <StackPanel x:Name="Tools" Orientation="Horizontal" DockPanel.Dock="Left" IsEnabled="{Binding Operation.IsIdle}"/>
+    <StackPanel x:Name="PlanTools" Orientation="Horizontal" IsEnabled="{Binding Operation.IsIdle}" Visibility="{Binding Drawing.HasLevels, Converter={StaticResource Shown}}">
+     <ComboBox x:Name="DrawMode" Width="102" ItemsSource="{Binding Drawing.Tools}" SelectedIndex="{Binding Drawing.ToolIndex}" Visibility="{Binding Drawing.CanDraw, Converter={StaticResource Shown}}" AutomationProperties.Name="Plan drawing tool"/>
      <TextBlock Text="Level" VerticalAlignment="Center" Margin="10,0,5,0"/>
-     <ComboBox x:Name="ActiveLevel" Width="125" AutomationProperties.Name="Drawing level"/>
-     <TextBlock x:Name="SnapText" Text="Snap (m)" VerticalAlignment="Center" Margin="10,0,5,0"/>
-     <ComboBox x:Name="GridSnap" Width="76" AutomationProperties.Name="Grid snap in metres"/>
+     <ComboBox x:Name="ActiveLevel" Width="125" ItemsSource="{Binding Drawing.Levels}" SelectedIndex="{Binding Drawing.LevelIndex}" AutomationProperties.Name="Drawing level"/>
+     <TextBlock Text="Snap (m)" Visibility="{Binding Drawing.CanDraw, Converter={StaticResource Shown}}" VerticalAlignment="Center" Margin="10,0,5,0"/>
+     <ComboBox x:Name="GridSnap" Width="76" ItemsSource="{Binding Drawing.Snaps}" SelectedItem="{Binding Drawing.Snap}" Visibility="{Binding Drawing.CanDraw, Converter={StaticResource Shown}}" AutomationProperties.Name="Grid snap in metres"/>
     </StackPanel>
    </DockPanel>
   </Border>
-  <Grid x:Name="Body" Grid.Row="2">
+  <Grid x:Name="Body" Grid.Row="2" IsEnabled="{Binding Operation.IsIdle}">
    <Grid.ColumnDefinitions>
     <ColumnDefinition Width="40"/><ColumnDefinition x:Name="ExplorerWidth" Width="288" MinWidth="248" MaxWidth="520"/>
     <ColumnDefinition Width="4"/><ColumnDefinition Width="*"/>
@@ -92,7 +105,7 @@
     <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Background="{DynamicResource Chrome}" Height="31">
      <TextBlock Text="Model Explorer" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0"/>
     </Border>
-    <TabControl x:Name="ExplorerTabs" Background="{DynamicResource Pane}" Padding="0" BorderThickness="0"
+    <TabControl x:Name="ExplorerTabs" SelectedIndex="{Binding Explorer.TabIndex}" Background="{DynamicResource Pane}" Padding="0" BorderThickness="0"
                 ItemContainerStyle="{StaticResource SideTab}">
      <TabControl.Template>
       <ControlTemplate TargetType="TabControl">
@@ -102,26 +115,32 @@
       </ControlTemplate>
      </TabControl.Template>
      <TabItem Header="Model">
-      <TreeView x:Name="ModelTree" Background="Transparent" BorderThickness="0" Padding="3" FontSize="12"
-        AutomationProperties.Name="Model hierarchy" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+      <TreeView x:Name="ModelTree" FontWeight="Normal" Background="Transparent" BorderThickness="0" Padding="3" FontSize="12" ItemsSource="{Binding Explorer.Roots}"
+        ItemContainerStyle="{StaticResource Branch}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+        AutomationProperties.Name="Model hierarchy" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+       <TreeView.ItemTemplate><HierarchicalDataTemplate DataType="{x:Type d:TreeNode}" ItemsSource="{Binding Children}">
+        <StackPanel Orientation="Horizontal">
+         <TextBlock x:Name="Glyph" Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Margin="0,0,7,0" Foreground="{DynamicResource FocusLine}" VerticalAlignment="Center"/>
+         <TextBlock Text="{Binding Text}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <HierarchicalDataTemplate.Triggers><DataTrigger Binding="{Binding Glyph}" Value="{x:Null}"><Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/></DataTrigger></HierarchicalDataTemplate.Triggers>
+       </HierarchicalDataTemplate></TreeView.ItemTemplate>
+      </TreeView>
      </TabItem>
      <TabItem Header="Objects">
       <DockPanel Margin="8">
-       <TextBox x:Name="Filter" DockPanel.Dock="Top" Margin="0,0,0,8" ToolTip="Filter by label, type or story"
+       <TextBox x:Name="Filter" Text="{Binding Explorer.Filter, UpdateSourceTrigger=PropertyChanged}" DockPanel.Dock="Top" Margin="0,0,0,8" ToolTip="Filter by label, type or story"
         AutomationProperties.Name="Filter objects" AutomationProperties.AutomationId="Explorer.Filter"/>
-       <ListBox x:Name="Objects" DisplayMemberPath="Caption" AutomationProperties.AutomationId="Explorer.Objects"
+       <ListBox x:Name="Objects" DisplayMemberPath="Caption" ItemsSource="{Binding Explorer.Shown}" SelectedItem="{Binding Explorer.Selected}" SelectionChanged="ObjectSelected" AutomationProperties.AutomationId="Explorer.Objects"
         ScrollViewer.HorizontalScrollBarVisibility="Disabled" BorderThickness="0"/>
       </DockPanel>
      </TabItem>
      <TabItem Header="Properties">
-      <DockPanel Margin="9,6,4,4">
-       <ComboBox x:Name="PropertyMode" DockPanel.Dock="Top" Margin="0,0,0,6" SelectedIndex="0" Visibility="Collapsed"
-        AutomationProperties.Name="Property source" AutomationProperties.AutomationId="Editor.PropertyMode">
-        <ComboBoxItem Content="ETABS source (read only)"/>
-        <ComboBoxItem Content="Native preview settings"/>
-       </ComboBox>
-       <ScrollViewer x:Name="PropertyScroll" VerticalScrollBarVisibility="Auto">
-        <StackPanel x:Name="Fields" Margin="0,0,6,12" AutomationProperties.AutomationId="Editor.Properties"/>
+      <DockPanel Margin="9,6,4,4" TextElement.FontWeight="Normal">
+       <ComboBox x:Name="PropertyMode" DockPanel.Dock="Top" Margin="0,0,0,6" ItemsSource="{Binding Properties.Modes}" SelectedIndex="{Binding Properties.ModeIndex}"
+        Visibility="{Binding Properties.HasSource, Converter={StaticResource Shown}}" AutomationProperties.Name="Property source" AutomationProperties.AutomationId="Editor.PropertyMode"/>
+       <ScrollViewer x:Name="PropertyScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ContentControl x:Name="PropertyPane" Content="{Binding Properties.Content}" Focusable="False" Margin="0,0,6,12" AutomationProperties.AutomationId="Editor.Properties"/>
        </ScrollViewer>
       </DockPanel>
      </TabItem>
@@ -130,7 +149,7 @@
    <GridSplitter x:Name="Splitter" Grid.Column="2" Width="4" HorizontalAlignment="Stretch" Background="{DynamicResource Rule}"/>
    <DockPanel Grid.Column="3">
     <DockPanel DockPanel.Dock="Top" Height="31" Background="{DynamicResource Chrome}">
-     <TextBlock x:Name="Heading" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,12,0" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
+     <TextBlock Text="{Binding Document.Heading}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,12,0" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
      <StackPanel x:Name="Views" Orientation="Horizontal" Margin="4,0"/>
     </DockPanel>
     <Border x:Name="Drawing" ClipToBounds="True" Background="{DynamicResource Pane}"/>
@@ -138,9 +157,9 @@
   </Grid>
   <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Rule}" Padding="8,4">
    <DockPanel>
-    <TextBlock x:Name="Counts" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12"/>
-    <TextBlock x:Name="Summary" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12" AutomationProperties.AutomationId="Results.Summary"/>
-    <TextBox x:Name="Status" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0" FontSize="12"
+    <TextBlock Text="{Binding Document.Counts}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12"/>
+    <TextBlock Text="{Binding Analysis.Summary}" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12" AutomationProperties.AutomationId="Results.Summary"/>
+    <TextBox Text="{Binding Operation.Status, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0" FontSize="12"
      MinHeight="20" MaxHeight="60" VerticalContentAlignment="Center" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.AutomationId="Editor.Status"/>
    </DockPanel>
   </Border>

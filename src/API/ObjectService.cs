@@ -6,7 +6,7 @@ using System.Collections.Immutable;
 
 namespace Structural.Application.StructuralAPI;
 
-public abstract class ObjectService<T>(Session session) where T : StructuralObject
+public abstract class ObjectService<T>(Session session) where T : class, IStructuralObject
 {
     protected PhysicalModel Snapshot => session.Document;
 

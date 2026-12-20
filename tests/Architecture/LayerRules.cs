@@ -111,6 +111,30 @@ public class LayerRules
         Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
     }
 
+    [Theory]
+    [InlineData("Results")]
+    [InlineData("Cases")]
+    public void ResultsCannotBeChanged(string project)
+    {
+        var types = Assembly.Load(Prefix + project).GetTypes().Where(t => t.IsPublic && t.Name != "Spectrum");
+        foreach (var property in types.SelectMany(t => t.GetProperties()))
+        {
+            Assert.False(property.PropertyType.IsArray, $"{property.DeclaringType!.Name}.{property.Name} is an array.");
+            Assert.True(property.SetMethod == null || property.SetMethod.ReturnParameter.GetRequiredCustomModifiers()
+                .Contains(typeof(System.Runtime.CompilerServices.IsExternalInit)), $"{property.DeclaringType!.Name}.{property.Name} has a setter.");
+        }
+    }
+
+    // The solver asks elements for capabilities. Naming a kind of element there would mean a change for every new one.
+    [Fact]
+    public void SolverNamesNoElementKind()
+    {
+        var kinds = Assembly.Load(Prefix + "Elements").GetTypes().Where(t => t.IsClass && t.GetInterface("IElement") != null).Select(t => t.FullName!).ToArray();
+        Assert.True(kinds.Length >= 4);
+        var result = Types.InAssembly(Assembly.Load(Prefix + "Solver")).ShouldNot().HaveDependencyOnAny(kinds).GetResult();
+        Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
     [Fact]
     public void ViewModelsCannotConstructWindowsOrControls()
     {
@@ -118,6 +142,17 @@ public class LayerRules
         var result = Types.InAssembly(assembly).That().HaveNameEndingWith("ViewModel")
             .ShouldNot().HaveDependencyOnAny("System.Windows.Window", "System.Windows.Controls",
                 "Wpf.Ui.Controls", "Fluent.Ribbon").GetResult();
+        Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
+    /// <summary>The editor window lays out controls. Edits, files and analysis go through its ViewModels.</summary>
+    [Fact]
+    public void EditorWindowHoldsNoModelWork()
+    {
+        var types = Types.InAssembly(Assembly.Load(Prefix + "Desktop")).That().HaveName("PhysicalEditor");
+        Assert.Single(types.GetTypes());
+        var result = types.ShouldNot().HaveDependencyOnAny("Structural.Application.Commands", "Structural.Application.Sessions", "Structural.Application.Queries",
+            "Structural.Application.StructuralAPI", "Structural.Analysis.Results", "Structural.Analysis.Meshing", "Microsoft.Win32").GetResult();
         Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
     }
 
@@ -158,7 +193,7 @@ public class LayerRules
         var types = Types.InAssembly(assembly);
         var rule = project switch
         {
-            "Desktop" => types.That().DoNotHaveName("Shell", "BuildingWindow", "PhysicalEditor").ShouldNot()
+            "Desktop" => types.That().DoNotHaveName("UnsavedWindow").ShouldNot()
                 .HaveDependencyOnAny("System.Windows.MessageBox", "System.Windows.Forms.MessageBox", "Wpf.Ui.Controls.MessageBox"),
             "Viewport" => types.ShouldNot().HaveDependencyOnAny("System.Windows.MessageBox", "System.Windows.Forms",
                 "Wpf.Ui", "AvalonDock", "Fluent.Ribbon", "Structural.Hosts.Desktop"),

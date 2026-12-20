@@ -1,0 +1,156 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Structural.Application.Commands;
+using Structural.Application.Interop;
+using Structural.Application.Sessions;
+using Structural.Application.StructuralAPI;
+using Structural.Core.Diagnostics;
+using Structural.Core.Domain;
+using System.Collections.Immutable;
+using System.IO;
+
+namespace Structural.Hosts.Desktop;
+
+/// <summary>One open document: its name, edits, undo, saving and recovery copy.</summary>
+internal sealed class DocumentViewModel : ObservableObject, IDisposable
+{
+    private readonly OperationViewModel operation;
+    private readonly IEditorWindows windows;
+    private readonly RecoveryCopy? recovery;
+    private DocVersion saved;
+    private DocVersion kept;
+
+    public DocumentViewModel(EditorStart start, OperationViewModel operation, IEditorWindows windows, RecoveryCopy? recovery = null)
+    {
+        this.operation = operation;
+        this.windows = windows;
+        this.recovery = recovery;
+        Session = start.Session;
+        Api = new(Session);
+        Name = start.Name;
+        Destination = start.Destination;
+        saved = start.Unsaved ? default : Session.Document.Version;
+        UndoCommand = new AsyncRelayCommand(() => Navigate(false), () => operation.IsIdle && Session.History.CanUndo);
+        RedoCommand = new AsyncRelayCommand(() => Navigate(true), () => operation.IsIdle && Session.History.CanRedo);
+        SaveCommand = new AsyncRelayCommand(Save, () => operation.IsIdle);
+        SaveAsCommand = new AsyncRelayCommand(SaveAs, () => operation.IsIdle);
+        operation.Changed += Announce;
+    }
+
+    public Session Session { get; }
+    public StructuralModel Api { get; }
+    public PhysicalModel Model => Session.Document;
+    public bool IsImported => Model.Imported != null;
+    public string Name { get; private set; }
+    public string? Destination { get; private set; }
+    public bool IsDirty => saved != Model.Version;
+    public string Heading => Name + (IsDirty ? "  *" : "");
+    public string Title => "mStructural   /   " + Heading;
+    public string Counts => $"Physical model    /    {Model.Points.Length} points    \u00B7    {Model.Frames.Length} frames    \u00B7    {Model.Areas.Length} areas    /    SI";
+
+    /// <summary>Shows the new model and selects the given object, or keeps the selection.</summary>
+    public Func<ObjectId?, CancellationToken, Task> Refresh { get; set; } = (_, _) => Task.CompletedTask;
+
+    public IAsyncRelayCommand UndoCommand { get; }
+    public IAsyncRelayCommand RedoCommand { get; }
+    public IAsyncRelayCommand SaveCommand { get; }
+    public IAsyncRelayCommand SaveAsCommand { get; }
+
+    /// <summary>Runs edits off the UI thread as one undo step. Selects the last object they drew. Returns the error, or null.</summary>
+    public Task<string?> Submit(ImmutableArray<IModelCommand> batch) => Submit((_, _) => batch);
+
+    /// <summary>The batch is made from the current model inside the same operation.</summary>
+    public async Task<string?> Submit(Func<PhysicalModel, CancellationToken, ImmutableArray<IModelCommand>> make)
+    {
+        if (operation.IsBusy) return "Wait until the current operation ends.";
+        string? error = "Cancelled";
+        await operation.Run(async token =>
+        {
+            ObjectId? drawn;
+            try
+            {
+                drawn = await Task.Run(() => Execute(make, token), token);
+            }
+            catch (Exception failure) when (failure is not OperationCanceledException)
+            {
+                error = failure.Message;
+                throw;
+            }
+            error = null;
+            await Refresh(drawn, CancellationToken.None);
+        });
+        return error;
+    }
+
+    private ObjectId? Execute(Func<PhysicalModel, CancellationToken, ImmutableArray<IModelCommand>> make, CancellationToken token)
+    {
+        var known = Model.Objects().Select(o => o.Id).ToHashSet();
+        var batch = make(Model, token);
+        Api.Execute(batch, token);
+        var now = Model.Objects().Select(o => o.Id).ToHashSet();
+        return batch.OfType<ModelCommand>().Select(c => (ObjectId?)c.Target).LastOrDefault(id => now.Contains(id!.Value) && !known.Contains(id.Value));
+    }
+
+    private Task Navigate(bool forward) => operation.Run(_ =>
+    {
+        if (forward) Api.Redo();
+        else Api.Undo();
+        return Refresh(null, CancellationToken.None);
+    });
+
+    public Task Save() => Destination == null ? SaveAs() : SaveTo(Destination);
+
+    private Task SaveAs() => windows.AskSave("Physical model|*.mstructural", ".mstructural") is { } file ? SaveTo(file) : Task.CompletedTask;
+
+    public Task SaveTo(string file) => operation.Run(async token =>
+    {
+        var model = Model;
+        await Task.Run(() => NativeBuilding.SavePhysical(file, model, token), token);
+        Destination = file;
+        Name = Path.GetFileName(file);
+        saved = model.Version;
+        recovery?.Clear();
+        kept = default;
+        operation.Status = "Saved " + file;
+    });
+
+    /// <summary>Writes the recovery copy when there is something new to keep. Runs beside other work, because a model never changes.</summary>
+    public async Task Autosave()
+    {
+        var model = Model;
+        if (recovery == null || !IsDirty || kept == model.Version) return;
+        try
+        {
+            await Task.Run(() => recovery.Save(model, Name, Destination));
+            kept = model.Version;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            operation.Status = "The recovery copy was not written. " + error.Message;
+        }
+    }
+
+    /// <summary>Asks about unsaved changes. False means the window must stay open.</summary>
+    public async Task<bool> MayClose()
+    {
+        if (!IsDirty) return true;
+        switch (windows.AskUnsaved(Name))
+        {
+            case UnsavedChoice.Discard:
+                return true;
+            case UnsavedChoice.Save:
+                await Save();
+                return !IsDirty;
+            default:
+                return false;
+        }
+    }
+
+    public void Announce()
+    {
+        foreach (var property in new[] { nameof(Heading), nameof(Title), nameof(Counts), nameof(IsDirty) }) OnPropertyChanged(property);
+        foreach (var command in new[] { UndoCommand, RedoCommand, SaveCommand, SaveAsCommand }) command.NotifyCanExecuteChanged();
+    }
+
+    public void Dispose() => recovery?.Dispose();
+}

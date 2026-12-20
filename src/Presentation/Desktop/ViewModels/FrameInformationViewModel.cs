@@ -7,6 +7,9 @@ internal sealed class FrameInformationViewModel
     public string Title { get; }
     public string Identity { get; }
     public string Provenance { get; }
+    public bool IsEditable { get; }
+    public string Note => IsEditable ? "Native preview settings. Use Properties to change assignments."
+        : "Read-only source. Native values describe the preview. Unavailable fields have no verified source value.";
     public List<KeyValuePair<string, string>> Geometry { get; } = [];
     public List<KeyValuePair<string, string>> Assignments { get; } = [];
     public List<KeyValuePair<string, string>> Loads { get; } = [];
@@ -14,21 +17,22 @@ internal sealed class FrameInformationViewModel
     public FrameInformationViewModel(PhysicalModel model, FrameObject frame, SourceObject? source, string role, double length)
     {
         var imported = source?.Frame;
+        IsEditable = model.Imported == null;
         Title = $"{role} Information";
-        Identity = $"Story   {frame.Story.Value}       Label   {frame.Label}       ETABS unique name   {source?.UniqueName ?? "Unavailable"}";
+        Identity = $"Story   {model.Definitions.NameOf(frame.Story)}       Label   {frame.Label}       ETABS unique name   {source?.UniqueName ?? "Unavailable"}";
         Provenance = $"Native ID   {frame.Id.Value}     ETABS GUID   {source?.Guid ?? "Unavailable"}";
         foreach (var (key, id) in new[] { ("Point I", frame.I), ("Point J", frame.J) })
         {
             var joint = model.Points.First(p => p.Id == id);
             var p = joint.Position;
-            Geometry.Add(new(key, $"{joint.Label} / {joint.Story.Value}     ({p.X:G8}, {p.Y:G8}, {p.Z:G8}) m"));
+            Geometry.Add(new(key, $"{joint.Label} / {model.Definitions.NameOf(joint.Story)}     ({p.X:G8}, {p.Y:G8}, {p.Z:G8}) m"));
         }
         Geometry.Add(new("Length", $"{length:G9} m"));
         void Row(string label, object? value) => Assignments.Add(new(label, value?.ToString() ?? "Unavailable"));
         var settings = frame.Assignments ?? new();
         var factors = frame.Factors ?? new();
-        Row("Section property", frame.Section.Value);
-        Row("Material", model.Definitions.FrameSections.First(s => s.Id == frame.Section).Material.Value);
+        Row("Section property", model.Definitions.NameOf(frame.Section));
+        Row("Material", model.Definitions.NameOf(model.Definitions.FrameSections.First(s => s.Id == frame.Section).Material));
         Row("Design orientation", role);
         Row("Native factors", $"A {factors.Axial:G5}   J {factors.Torsion:G5}   Iy {factors.Iy:G5}   Iz {factors.Iz:G5}");
         Row("Native shear factors", $"Y {factors.ShearY:G5}   Z {factors.ShearZ:G5}");
@@ -56,7 +60,7 @@ internal sealed class FrameInformationViewModel
             Row("Output stations", settings.Stations?.Count ?? 2);
             Row("Axis angle (rad)", factors.Angle);
         }
-        Row("Native groups", frame.Groups.Length == 0 ? "None" : string.Join(", ", frame.Groups));
+        Row("Native groups", frame.Groups.Length == 0 ? "None" : string.Join(", ", frame.Groups.Select(g => model.Definitions.NameOf(DefinitionKind.Group, g))));
         foreach (var load in source?.Loads ?? [])
         {
             Loads.Add(new($"{load.Pattern}   /   line {load.Line}", $"{load.Direction}   {load.NewtonsPerMetre:G8} N/m"));

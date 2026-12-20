@@ -14,7 +14,7 @@ public static class PlanDrawing
         var level = model.Definitions.Stories.Single(s => s.Id == story);
         var commands = ImmutableArray.CreateBuilder<IModelCommand>();
         var pending = new List<PointObject>();
-        var labels = model.Points.Cast<StructuralObject>().Concat(model.Frames).Concat(model.Areas)
+        var labels = model.Points.Cast<IStructuralObject>().Concat(model.Frames).Concat(model.Areas)
             .Select(o => o.Label).ToHashSet(StringComparer.Ordinal);
         string Next(string prefix, int count)
         {
@@ -80,14 +80,14 @@ public static class PlanDrawing
                 ?? throw new InvalidDataException("No slab section.");
             var corners = ImmutableArray.Create(i, Joint(first with { X = end.X }, level), Joint(end, level),
                 Joint(first with { Y = end.Y }, level));
-            commands.Add(new DrawFloor(new(ObjectId.New(), Next("S", model.Areas.Length), story, corners, section.Id)));
+            commands.Add(new DrawFloor(AreaObject.Floor(ObjectId.New(), Next("S", model.Areas.Length), story, corners, section.Id)));
         }
         else if (tool == "Wall")
         {
             var section = model.Definitions.ShellSections.OfType<WallSection>().FirstOrDefault()
                 ?? throw new InvalidDataException("No wall section.");
             var corners = ImmutableArray.Create(i, Joint(end, level), Joint(end, upper!), Joint(first, upper!));
-            commands.Add(new DrawWall(new(ObjectId.New(), Next("W", model.Areas.Length), upper!.Id, corners, section.Id)));
+            commands.Add(new DrawWall(AreaObject.Wall(ObjectId.New(), Next("W", model.Areas.Length), upper!.Id, corners, section.Id)));
         }
         else throw new ArgumentException("Unknown drawing tool.", nameof(tool));
         token.ThrowIfCancellationRequested();

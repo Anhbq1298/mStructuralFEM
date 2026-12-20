@@ -1,442 +1,218 @@
 using Structural.Analysis.AnalysisCases;
-using Structural.Application.Commands;
 using Structural.Application.Interop;
-using Structural.Application.Sessions;
-using Structural.Application.StructuralAPI;
 using Structural.Core.Diagnostics;
-using Structural.Core.Domain;
 using Structural.Hosts.Viewport;
-using CommunityToolkit.Mvvm.Messaging;
-using Microsoft.Win32;
-using System.Collections.Immutable;
-using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Structural.Hosts.Desktop;
 
+/// <summary>Layout, menus, keys and the drawing surface of one editor. All state and work is in the ViewModels.</summary>
 public sealed partial class PhysicalEditor : Window
 {
-    private readonly Session session;
-    private readonly StructuralModel api;
-    private readonly IBuildingSolver solver;
-    private readonly IMessenger messages = new WeakReferenceMessenger();
-    private readonly ModelExplorerViewModel explorer;
-    private readonly ResultsViewModel results = new();
+    private readonly EditorViewModel editor;
     private readonly PhysicalViewport viewport;
-    private readonly Button undo;
-    private readonly Button redo;
-    private readonly Button remove;
-    private readonly Button details;
-    private readonly ComboBox analysis = new() { MinWidth = 123, VerticalAlignment = VerticalAlignment.Center };
-    private readonly bool locked;
-    private CancellationTokenSource? operation;
-    private DocVersion saved;
-    private string name;
-    private StructuralObject? selection;
-    private SourceInspector? inspector;
-    private string? sourceError;
-    private bool syncing;
-    private bool Dirty => saved != session.Document.Version;
+    private readonly DialogService dialogs;
+    private readonly List<Button> drawingButtons = [];
+    private readonly List<Button> views = [];
+    private DrawMemberViewModel? picking;
+    private bool closing;
 
-    internal PhysicalEditor(Session session, string name, bool dark, IBuildingSolver solver, Action? examples = null)
+    internal PhysicalEditor(EditorStart start, IBuildingSolver solver, RecoveryStore? recovery = null)
     {
+        bool dark = ThemePreference.Dark;
+        editor = new(start, solver, new EditorWindows(this, solver, recovery), recovery?.Begin());
+        DataContext = editor;
         InitializeComponent();
-        this.session = session;
-        api = new(session);
-        this.solver = solver;
-        this.name = name;
-        saved = session.Document.Version;
-        locked = session.Document.Imported != null;
-        explorer = new(messages);
-        viewport = new(session.Document, messages, dark);
-        Drawing.Child = viewport;
+        viewport = new(editor.Document.Model, editor.Messages, dark, editor.Chosen) { Inspect = id => Try(() => editor.Inspect(id)) };
         AutomationProperties.SetAutomationId(viewport, "Editor.Viewport");
-        messages.Register<PhysicalEditor, SelectionChanged>(this, static (window, message) => window.Select(message.Id));
-        Summary.DataContext = results;
-        Summary.SetBinding(TextBlock.TextProperty, nameof(ResultsViewModel.Summary));
-        Objects.SelectionChanged += (_, _) =>
-        {
-            if (!syncing && Objects.SelectedItem is ModelRow row)
-            {
-                if (DrawMode.SelectedIndex > 0) DrawMode.SelectedIndex = 0;
-                explorer.Select(row.Item.Id);
-            }
-        };
-        PropertyMode.SelectionChanged += (_, _) =>
-        {
-            if (selection != null) ShowSelection(selection);
-        };
-        ModelTree.SelectedItemChanged += (_, e) =>
-        {
-            if (e.NewValue is ModelRow row)
-            {
-                if (DrawMode.SelectedIndex > 0) DrawMode.SelectedIndex = 0;
-                explorer.Select(row.Item.Id);
-            }
-        };
-        Filter.TextChanged += (_, _) => FilterRows();
         ConfigurePalette(dark);
-        undo = Tool(Tools, "Undo", () => Navigate(false), "\uE7A7");
-        redo = Tool(Tools, "Redo", () => Navigate(true), "\uE7A6");
-        remove = Tool(Tools, "Delete", Delete, "\uE74D");
-        analysis.ItemsSource = new[] { "Gravity", "Gravity + 6 modes", "P-Delta + 6 modes" };
-        analysis.SelectedIndex = 1;
-        analysis.Margin = new(4, 0, 4, 0);
-        AutomationProperties.SetAutomationId(analysis, "Analysis.Case");
-        AnalysisTools.Children.Add(analysis);
-        runButton = Tool(AnalysisTools, "Run", () => _ = RunAnalysis(), "\uE768");
-        details = Tool(AnalysisTools, "Results", ShowResults, "\uE9D2");
-        singleLevel = locked;
-        ConfigureChrome(examples);
-        ConfigurePlan();
-        viewport.Inspect = id => Guard(() => ShowFrameInfo(id));
-        UpdateTools();
-        Closing += (_, e) =>
+        Drawing.Child = viewport;
+        dialogs = new(this, editor.Context, () => Resources);
+        ConfigureMenus();
+        editor.Refreshed += ShowModel;
+        editor.Drawing.PropertyChanged += (_, _) => ShowDrawing();
+        editor.Properties.PropertyChanged += (_, e) =>
         {
-            if (operation != null)
-            {
-                operation.Cancel();
-                e.Cancel = true;
-                return;
-            }
-            if (!UiTestHarness.Active && Dirty && MessageBox.Show(this, "Discard unsaved changes? Choose No to return and use Save as.",
-                "Physical model", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
-            {
-                e.Cancel = true;
-            }
+            if (e.PropertyName == nameof(PropertiesViewModel.Content)) ShowProperties();
         };
-        Loaded += async (_, _) =>
-        {
-            await Busy(token => RefreshAsync(null, token));
-            ExplorerTabs.SelectedIndex = 0;
-        };
-        PreviewKeyDown += (_, e) =>
-        {
-            if (operation == null && e.Key == Key.Escape && DrawMode.SelectedIndex > 0)
-            {
-                DrawMode.SelectedIndex = 0;
-                e.Handled = true;
-                return;
-            }
-            if (operation == null && e.Key == Key.Escape && selection == null && explorer.Rows.Length > 0)
-            {
-                explorer.Select(explorer.Rows.FirstOrDefault(row => row.Item.Id == viewport.Selected)?.Item.Id ?? explorer.Rows.First().Item.Id);
-                e.Handled = true;
-                return;
-            }
-            if (operation == null && e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None &&
-                e.OriginalSource is not TextBox && remove.IsEnabled)
-            {
-                Delete();
-                e.Handled = true;
-                return;
-            }
-            if (operation != null || Keyboard.Modifiers != ModifierKeys.Control || e.OriginalSource is TextBox)
-            {
-                return;
-            }
-            if (e.Key is Key.Z or Key.Y)
-            {
-                Navigate(e.Key == Key.Y);
-                e.Handled = true;
-            }
-        };
+        ShowDrawing();
+        // A blank model opens ready to draw frames.
+        if (editor.Document.Model.Points.IsEmpty && editor.Drawing.HasLevels) editor.Drawing.ToolIndex = 2;
+        if (recovery != null) StartAutosave();
+        Loaded += async (_, _) => await editor.Load();
+        Closing += ConfirmClose;
+        Closed += (_, _) => editor.Dispose();
+        PreviewKeyDown += HandleKey;
     }
 
-    private void Project(bool plan)
+    internal EditorViewModel Editor => editor;
+    internal PhysicalViewport Viewport => viewport;
+    internal DialogService Dialogs => dialogs;
+    internal IReadOnlyList<Button> DrawingButtons => drawingButtons;
+    internal IReadOnlyList<Button> ViewButtons => views;
+
+    private void Try(Action action) => editor.Operation.Try(action);
+
+    private void StartAutosave()
     {
-        if (!plan && DrawMode.SelectedIndex > 0) DrawMode.SelectedIndex = 0;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        timer.Tick += async (_, _) => await editor.Document.Autosave();
+        timer.Start();
+        Closed += (_, _) => timer.Stop();
+    }
+
+    private async void ConfirmClose(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (closing || UiTestHarness.Active && editor.Operation.IsIdle) return;
+        if (editor.Operation.IsBusy)
+        {
+            editor.Operation.Cancel();
+            e.Cancel = true;
+            return;
+        }
+        if (!editor.Document.IsDirty) return;
+        // Saving takes time, so this close is refused and repeated when the answer is known.
+        e.Cancel = true;
+        await Dispatcher.Yield();
+        if (!await editor.Document.MayClose()) return;
+        closing = true;
+        Close();
+    }
+
+    private void HandleKey(object sender, KeyEventArgs e)
+    {
+        if (editor.Operation.IsBusy) return;
+        bool typing = e.OriginalSource is TextBox;
+        ICommand? command = (e.Key, Keyboard.Modifiers) switch
+        {
+            (Key.Delete, ModifierKeys.None) when !typing => editor.Selection.DeleteCommand,
+            (Key.Z, ModifierKeys.Control) when !typing => editor.Document.UndoCommand,
+            (Key.Y, ModifierKeys.Control) when !typing => editor.Document.RedoCommand,
+            _ => null
+        };
+        if (command != null)
+        {
+            if (command.CanExecute(null)) command.Execute(null);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && editor.Drawing.IsActive)
+        {
+            editor.Drawing.Stop();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && editor.Selection.Current == null && editor.Explorer.Rows.Length > 0)
+        {
+            SelectAgain();
+            e.Handled = true;
+        }
+    }
+
+    private void SelectAgain()
+    {
+        var row = editor.Explorer.Find(viewport.Selected) ?? editor.Explorer.Rows.FirstOrDefault();
+        if (row != null) editor.Choose(row.Item.Id);
+    }
+
+    internal void Project(bool plan)
+    {
+        if (!plan) editor.Drawing.Stop();
         viewport.Camera.Plan = plan;
-        UpdateTools();
-        if (plan && viewport.Camera.GridEnabled) viewport.Camera.FitGrid(session.Document, viewport.RenderSize);
+        if (plan && viewport.Camera.GridEnabled) viewport.Camera.FitGrid(editor.Document.Model, viewport.RenderSize);
         else viewport.Camera.Fit();
+        MarkTools();
         viewport.InvalidateVisual();
     }
 
-    private void Guard(Action action)
+    private void ShowModel()
     {
-        try
-        {
-            action();
-        }
-        catch (Exception ex)
-        {
-            Status.Text = ex.Message;
-        }
-    }
-
-    private void StopClick(object sender, RoutedEventArgs e) => operation?.Cancel();
-
-    private async Task Busy(Func<CancellationToken, Task> action)
-    {
-        if (operation != null)
-        {
-            return;
-        }
-        using var source = new CancellationTokenSource();
-        operation = source;
-        MainMenu.IsEnabled = false;
-        PlanTools.IsEnabled = false;
-        Tools.IsEnabled = false;
-        AnalysisTools.IsEnabled = false;
-        Body.IsEnabled = false;
-        Stop.Visibility = Visibility.Visible;
-        try
-        {
-            await action(source.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            Status.Text = "Cancelled";
-        }
-        catch (Exception ex)
-        {
-            Status.Text = ex.Message;
-        }
-        finally
-        {
-            operation = null;
-            MainMenu.IsEnabled = true;
-            PlanTools.IsEnabled = true;
-            Tools.IsEnabled = true;
-            AnalysisTools.IsEnabled = true;
-            Body.IsEnabled = true;
-            Stop.Visibility = Visibility.Collapsed;
-            results.Refresh(session.Output);
-            details.IsEnabled = session.Output != null;
-        }
-    }
-
-    private void FilterRows()
-    {
-        syncing = true;
-        Objects.ItemsSource = explorer.Rows.Where(r => r.Caption.Contains(Filter.Text, StringComparison.CurrentCultureIgnoreCase)).ToList();
-        syncing = false;
-    }
-
-    private async Task RefreshAsync(ObjectId? preferred, CancellationToken token)
-    {
-        viewport.FirstPick = null;
-        var model = session.Document;
-        await Task.Run(() => explorer.Refresh(model, token), token);
-        if (inspector == null && model.Imported?.Input is { } input &&
-            input.SourceRecords.Any(r => r.Type == "UNITS"))
-        {
-            try
-            {
-                inspector = await Task.Run(() => new SourceInspector(model, token), token);
-            }
-            catch (InvalidDataException error)
-            {
-                sourceError = error.Message;
-            }
-        }
-        viewport.Model = model;
-        viewport.FrameLengths = explorer.Lengths;
+        viewport.Model = editor.Document.Model;
+        viewport.FrameLengths = editor.Explorer.Lengths;
         viewport.InvalidateVisual();
-        Heading.Text = name + (Dirty ? "  *" : "");
-        Counts.Text = $"Physical model    /    {model.Points.Length} points    ·    {model.Frames.Length} frames    ·    {model.Areas.Length} areas    /    SI";
-        Title = "mStructural   /   " + Heading.Text;
-        RebuildTree(model);
-        Filter.Clear();
-        FilterRows();
-        undo.IsEnabled = session.History.CanUndo;
-        redo.IsEnabled = session.History.CanRedo;
-        var row = explorer.Rows.FirstOrDefault(r => r.Item.Id == preferred) ?? explorer.Rows.FirstOrDefault();
-        runButton.IsEnabled = model.Frames.Length + model.Areas.Length > 0;
-        runButton.ToolTip = runButton.IsEnabled ? null : "Draw a member or area before analysis.";
-        ToolTipService.SetShowOnDisabled(runButton, true);
-        if (row == null)
-        {
-            viewport.ClearDraft();
-            Fields.Children.Clear();
-            ExplorerTabs.SelectedIndex = 0;
-            if (viewport.Camera.GridEnabled) ShowDrawingHelp();
-            selection = null;
-            remove.IsEnabled = false;
-        }
-        else
-        {
-            explorer.Select(row.Item.Id);
-        }
-        if (viewport.PlanPick != null)
-        {
-            Status.Text = DrawHint();
-            return;
-        }
-        Status.Text = sourceError ?? (locked ? "Imported mesh locked. Regenerate its preparation to change geometry." :
-            "Select an object to edit. Drag to orbit, Shift-drag to pan, wheel to zoom. Preview results.");
     }
 
-    private void Select(ObjectId id)
+    private void ShowDrawing()
     {
-        viewport.ClearDraft();
-        var row = explorer.Rows.First(r => r.Item.Id == id);
-        selection = row.Item;
-        syncing = true;
-        if (!Objects.Items.Contains(row))
+        var drawing = editor.Drawing;
+        bool began = drawing.IsActive && viewport.PlanPick == null;
+        viewport.Camera.GridStep = drawing.Snap;
+        viewport.RectangleDraft = drawing.IsRectangle;
+        viewport.FirstPick = drawing.First;
+        viewport.PlanPick = drawing.IsActive ? xy => _ = editor.Drawing.Pick(xy) : null;
+        bool level = viewport.Level != drawing.ShownLevel;
+        viewport.Level = drawing.ShownLevel;
+        if (began && (!viewport.Camera.GridEnabled || !viewport.Camera.Plan))
         {
-            Filter.Clear();
+            viewport.Camera.GridEnabled = true;
+            Project(true);
         }
-        Objects.SelectedItem = row;
-        Objects.ScrollIntoView(row);
-        syncing = false;
-        remove.IsEnabled = !locked;
-        ShowSelection(row.Item);
-        if (viewport.PlanPick == null) ExplorerTabs.SelectedIndex = 2;
+        else if (level && drawing.ShownLevel != null && !viewport.Camera.Plan && IsLoaded) Project(true);
+        MarkTools();
+        viewport.InvalidateVisual();
     }
 
-    private void ShowSelection(StructuralObject item)
+    // Only a draw form between joints takes clicks on joints.
+    private void ShowProperties()
     {
-        bool hasSource = inspector?.Contains(item.Id) == true;
-        PropertyMode.Visibility = hasSource ? Visibility.Visible : Visibility.Collapsed;
-        if (hasSource && PropertyMode.SelectedIndex == 0)
-        {
-            Fields.IsEnabled = true;
-            inspector!.Render(Fields, item.Id);
-            PropertyScroll.ScrollToTop();
-            Status.Text = "Read-only export. Source assignments may differ from the native preview.";
-            return;
-        }
-        ShowForm(PropertiesViewModel.Edit(session.Document, item));
-        if (locked) Status.Text = sourceError ?? "Prepared mesh locked. Native preview values may differ from the export.";
-    }
-
-    private void ShowForm(PropertiesViewModel form)
-    {
-        PropertyEditor.Render(Fields, form, () => Guard(() => _ = Commit(form.Commands())));
         PropertyScroll.ScrollToTop();
-        Fields.IsEnabled = !locked;
-    }
-
-    private void BeginDraw(string kind)
-    {
-        if (DrawMode.SelectedIndex > 0) DrawMode.SelectedIndex = 0;
-        var form = PropertiesViewModel.Draw(session.Document, kind);
-        ExplorerTabs.SelectedIndex = 2;
-        PropertyMode.Visibility = Visibility.Collapsed;
-        ShowForm(form);
-        selection = null;
-        remove.IsEnabled = false;
+        if (picking != null) picking.PicksChanged -= ShowPicks;
         viewport.ClearDraft();
-        Status.Text = "Enter a label, choose a story and apply the global coordinates. Esc cancels drawing.";
-        if (kind == "Point")
-        {
-            return;
-        }
-        var choices = Fields.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<ComboBox>())
-            .Where(box => AutomationProperties.GetAutomationId(box) is "Property.I" or "Property.J" or "Property.K" or "Property.L")
-            .ToArray();
-        Status.Text = "Pick points in order in the view or choose them in Properties. Enter a label and story before applying.";
-        viewport.PickCorner = id =>
-        {
-            if (viewport.Draft.Count == choices.Length)
-            {
-                viewport.Draft.Clear();
-                if (choices.Length == 4)
-                {
-                    choices.Last().SelectedIndex = 0;
-                }
-            }
-            if (viewport.Draft.Contains(id))
-            {
-                Status.Text = "Pick a different point.";
-                return;
-            }
-            var choice = choices[viewport.Draft.Count];
-            choice.SelectedItem = choice.Items.Cast<Option>().Single(o => Equals(o.Value, id));
-            viewport.Draft.Add(id);
-            viewport.InvalidateVisual();
-            Status.Text = $"Picked {viewport.Draft.Count} of {choices.Length} points. Check the story and label before applying.";
-        };
+        picking = editor.Properties.Content as DrawMemberViewModel;
+        if (picking == null) return;
+        picking.PicksChanged += ShowPicks;
+        viewport.PickCorner = id => editor.Operation.Status = picking.Pick(id);
     }
 
-    private async Task Commit(ImmutableArray<IModelCommand> batch)
+    private void ShowPicks()
     {
-        await Busy(async token =>
-        {
-            await Task.Run(() => api.Execute(batch, token), token);
-            await RefreshAsync((batch.First() as ModelCommand)?.Target, CancellationToken.None);
-        });
+        viewport.Draft.Clear();
+        viewport.Draft.AddRange(picking!.Picked);
+        viewport.InvalidateVisual();
     }
 
-    private void Navigate(bool forward)
+    private void ObjectSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (operation != null)
-        {
-            return;
-        }
-        if (forward)
-        {
-            api.Redo();
-        }
-        else
-        {
-            api.Undo();
-        }
-        _ = Busy(_ => RefreshAsync(selection?.Id, CancellationToken.None));
+        if (Objects.SelectedItem != null) Objects.ScrollIntoView(Objects.SelectedItem);
     }
 
-    private void Delete()
+    private void BranchSelected(object sender, RoutedEventArgs e)
     {
-        if (selection is { } item)
+        if (!ReferenceEquals(sender, e.OriginalSource) || sender is not TreeViewItem { DataContext: TreeNode node } branch) return;
+        branch.BringIntoView();
+        if (node.Target is { } id && editor.Selection.Current?.Id != id) editor.Choose(id);
+    }
+
+    private void Mark(Button button, bool active)
+    {
+        button.Background = active ? (Brush)FindResource("Chosen") : Brushes.Transparent;
+        button.BorderBrush = active ? (Brush)FindResource("FocusLine") : Brushes.Transparent;
+        AutomationProperties.SetItemStatus(button, active ? "Selected" : "");
+    }
+
+    private void MarkTools()
+    {
+        for (int i = 0; i < drawingButtons.Count; i++) Mark(drawingButtons[i], i == editor.Drawing.ToolIndex);
+        for (int i = 0; i < views.Count; i++) Mark(views[i], viewport.Camera.Plan == (i == 0));
+    }
+
+    private void ConfigurePalette(bool dark)
+    {
+        if (dark) ApplyDarkPalette();
+        // The tree draws its selection with system colours, which do not follow the theme.
+        foreach (var key in new[] { SystemColors.HighlightBrushKey, SystemColors.InactiveSelectionHighlightBrushKey }) ModelTree.Resources[key] = Resources["Chosen"];
+        foreach (var key in new[] { SystemColors.HighlightTextBrushKey, SystemColors.InactiveSelectionHighlightTextBrushKey }) ModelTree.Resources[key] = Resources["Ink"];
+    }
+
+    private void ApplyDarkPalette()
+    {
+        foreach (var (key, color) in new[] { ("Chrome", "#292F39"), ("Pane", "#20242C"), ("Rule", "#444D5B"), ("Ink", "#DDE8F8"),
+            ("Hover", "#38485C"), ("Chosen", "#244C76"), ("FocusLine", "#75B9FF"), ("Problem", "#FF9C9C") })
         {
-            IModelCommand command = item is PointObject ? new DeletePoint(item.Id) : new DeleteMember(item.Id);
-            _ = Commit([command]);
-        }
-    }
-
-    private string? destination;
-
-    private void Save()
-    {
-        if (destination == null) SaveAs();
-        else SaveDocument(destination);
-    }
-
-    private void SaveAs()
-    {
-        var dialog = new SaveFileDialog { Filter = "Physical model|*.mstructural", DefaultExt = ".mstructural" };
-        if (dialog.ShowDialog(this) == true) SaveDocument(dialog.FileName);
-    }
-
-    private void SaveDocument(string file)
-    {
-        _ = Busy(async token =>
-        {
-            await Task.Run(() => NativeBuilding.SavePhysical(file, session.Document, token), token);
-            destination = file;
-            saved = session.Document.Version;
-            name = Path.GetFileName(file);
-            RebuildTree(session.Document);
-            Heading.Text = name;
-            Title = "mStructural   /   " + name;
-            Status.Text = "Saved " + file;
-        });
-    }
-
-    private async Task RunAnalysis()
-    {
-        await Busy(async token =>
-        {
-            Status.Text = "Running preview analysis…";
-            results.Refresh(null);
-            var selected = CaseFactory.Study(analysis.SelectedIndex == 0 ? 0 : 6,
-                analysis.SelectedIndex == 2 ? Tangent.StoryMass : Tangent.Elastic);
-            await api.Analyze.RunAnalysis(solver, selected, token);
-            Status.Text = "Preview complete. Open Results to inspect reactions and participating mass.";
-        });
-    }
-
-    private void ShowResults()
-    {
-        if (session.Output is { } result && result.Version == session.Document.Version)
-        {
-            new BuildingWindow(result.Study, $"{name} · snapshot {result.Version.Value.ToString("N")[..8]}") { Owner = this }.ShowDialog();
+            Resources[key] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
         }
     }
 }

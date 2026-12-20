@@ -37,7 +37,8 @@ public static partial class NativeBuilding
 
     private static void ValidateDocument(PhysicalModel model, CancellationToken token)
     {
-        if (model.Imported == null && model.Points.IsDefaultOrEmpty)
+        if (model.Imported == null && (model.Points.IsDefaultOrEmpty ||
+            model.Validate(token).IsValid && !AnalysisSupport.Check(model).IsValid))
         {
             model.Validate(token).ThrowIfInvalid();
             return;
@@ -53,7 +54,7 @@ public static partial class NativeBuilding
             throw new ArgumentException("Expected .mstructural destination.");
         }
         ValidateDocument(model, token);
-        var envelope = new PhysicalEnvelope(2, "m-N-kg", model, SnapshotEncoding.PhysicalDigest(model));
+        var envelope = new PhysicalEnvelope(PhysicalSchema.VersionFor(model), "m-N-kg", model, SnapshotEncoding.PhysicalDigest(model));
         WriteFile(path, JsonSerializer.SerializeToUtf8Bytes(envelope, PhysicalOptions), token, replace);
     }
 
@@ -77,13 +78,17 @@ public static partial class NativeBuilding
     {
         token.ThrowIfCancellationRequested();
         var document = JsonSerializer.Deserialize<PhysicalEnvelope>(bytes, PhysicalOptions);
-        if (document is not { Version: 2, Units: "m-N-kg", Model: not null })
+        if (document is not { Version: 2 or PhysicalSchema.Latest, Units: "m-N-kg", Model: not null })
         {
-            throw new InvalidDataException("MS1000 Expected a version 2 physical document in SI.");
+            throw new InvalidDataException("MS1000 Expected a version 2 or 3 physical document in SI.");
         }
         if (document.Checksum != SnapshotEncoding.PhysicalDigest(document.Model))
         {
             throw new InvalidDataException("MS1000 Physical model checksum mismatch.");
+        }
+        if (document.Version < PhysicalSchema.VersionFor(document.Model))
+        {
+            throw new InvalidDataException("MS1000 The document uses version 3 fields but declares version 2.");
         }
         return document.Model;
     }

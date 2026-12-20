@@ -42,68 +42,22 @@ public sealed class CaseRegistry(IBuildingSolver solver)
         var combinations = ImmutableDictionary.CreateBuilder<string, Bounds>();
         foreach (var combo in batch.Combinations)
         {
-            var sources = combo.Terms.Select(t => (results[t.Case].Response, t.Factor)).ToArray();
-            var lower = Combine(sources, combo.Method, false, token);
-            var upper = combo.Method == CombinationMethod.LinearAdd ? lower : Combine(sources, combo.Method, true, token);
-            combinations.Add(combo.Name, new(lower, upper));
+            var layout = results[combo.Terms[0].Case].Response;
+            combinations.Add(combo.Name, ResponseReader.Combine(layout, read => CombinationMath.Combine(Kind(combo.Method),
+                [.. combo.Terms.Select(t => (Single(read(results[t.Case].Response)), t.Factor))], token)));
         }
         return new(results.ToImmutable(), combinations.ToImmutable());
     }
 
-    private static CombinedResponse Combine((BuildingResult Result, double Factor)[] terms,
-        CombinationMethod method, bool upper, CancellationToken token)
+    private static ValueRange Single(ImmutableArray<double> values) => new(values, values);
+
+    private static CombinationKind Kind(CombinationMethod method) => method switch
     {
-        var first = terms[0].Result;
-        double Reduce(Func<BuildingResult, double> read)
-        {
-            token.ThrowIfCancellationRequested();
-            double sum = 0;
-            double extreme = upper ? double.NegativeInfinity : double.PositiveInfinity;
-            foreach (var (result, factor) in terms)
-            {
-                double value = factor * read(result);
-                if (!double.IsFinite(value)) throw new ArithmeticException("Nonfinite case contribution.");
-                extreme = upper ? Math.Max(extreme, value) : Math.Min(extreme, value);
-                sum += method switch
-                {
-                    CombinationMethod.LinearAdd => value,
-                    CombinationMethod.Range => upper ? Math.Max(0, value) : Math.Min(0, value),
-                    CombinationMethod.AbsAdd => Math.Abs(value),
-                    CombinationMethod.SRSS => value * value,
-                    _ => 0
-                };
-            }
-            if (!double.IsFinite(sum)) throw new ArithmeticException("Nonfinite combination.");
-            return method switch
-            {
-                CombinationMethod.Envelope => extreme,
-                CombinationMethod.AbsAdd => upper ? sum : -sum,
-                CombinationMethod.SRSS => upper ? Math.Sqrt(sum) : -Math.Sqrt(sum),
-                _ => sum
-            };
-        }
-        double[] Vector(Func<BuildingResult, double[]> read) =>
-            Enumerable.Range(0, read(first).Length).Select(i => Reduce(r => read(r)[i])).ToArray();
-        var frames = first.Store.Frames.Select((row, i) => row with
-        {
-            P = Reduce(r => r.Store.Frames[i].P),
-            V2 = Reduce(r => r.Store.Frames[i].V2),
-            V3 = Reduce(r => r.Store.Frames[i].V3),
-            T = Reduce(r => r.Store.Frames[i].T),
-            M2 = Reduce(r => r.Store.Frames[i].M2),
-            M3 = Reduce(r => r.Store.Frames[i].M3)
-        });
-        var shells = first.Store.Shells.Select((row, i) => row with
-        {
-            F11 = Reduce(r => r.Store.Shells[i].F11),
-            F22 = Reduce(r => r.Store.Shells[i].F22),
-            F12 = Reduce(r => r.Store.Shells[i].F12),
-            M11 = Reduce(r => r.Store.Shells[i].M11),
-            M22 = Reduce(r => r.Store.Shells[i].M22),
-            M12 = Reduce(r => r.Store.Shells[i].M12),
-            V13 = Reduce(r => r.Store.Shells[i].V13),
-            V23 = Reduce(r => r.Store.Shells[i].V23)
-        });
-        return new(Vector(r => r.U), Vector(r => r.Reactions), Vector(r => r.Base), new([.. frames], [.. shells]));
-    }
+        CombinationMethod.LinearAdd => CombinationKind.LinearAdd,
+        CombinationMethod.Envelope => CombinationKind.Envelope,
+        CombinationMethod.AbsAdd => CombinationKind.AbsoluteAdd,
+        CombinationMethod.SRSS => CombinationKind.SRSS,
+        CombinationMethod.Range => CombinationKind.Range,
+        _ => throw new InvalidDataException("MS1603 Unknown combination method.")
+    };
 }

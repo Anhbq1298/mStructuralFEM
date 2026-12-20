@@ -1,7 +1,7 @@
 # ADR-005 Immutable editing commands
 
 ## Status
-Accepted for physical version 2 documents. The truss Workspace retains its own history and accepts typed TrussEdit commands.
+Accepted for physical version 2 documents. Trusses use the same commands and history since [ADR-015](ADR-015-OneModel.md).
 
 ## Context
 Property edits, drawing and future automated clients need identical validation and undo semantics.

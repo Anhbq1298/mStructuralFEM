@@ -6,18 +6,14 @@
     <OutputType>WinExe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Architecture" />
     <ProjectReference Include="../../API/mStructural.API.csproj" />
     <ProjectReference Include="../../Application/mStructural.Application.csproj" />
     <ProjectReference Include="../../Infrastructure/Interop/mStructural.Persistence.csproj" />
     <ProjectReference Include="../../Analysis/AnalysisCases/mStructural.Solver.csproj" />
     <ProjectReference Include="../../Rendering/Viewport/mStructural.Viewport.csproj" />
     <PackageReference Include="WPF-UI" />
-    <PackageReference Include="Fluent.Ribbon" />
-    <PackageReference Include="Dirkster.AvalonDock" />
-    <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
     <None Include="../../../benchmarks/Models/ThreeStory.e2k" Link="ThreeStory.e2k" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

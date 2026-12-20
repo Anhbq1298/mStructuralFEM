@@ -10,7 +10,7 @@ public abstract record ModelCommand : IModelCommand
     public abstract string Name { get; }
     protected abstract PhysicalModel Change(PhysicalModel document);
 
-    protected T Find<T>(ImmutableArray<T> items) where T : StructuralObject =>
+    protected T Find<T>(ImmutableArray<T> items) where T : class, IStructuralObject =>
         items.FirstOrDefault(item => item.Id == Target) ?? throw new InvalidDataException($"Missing {typeof(T).Name}.");
 
     internal (PhysicalModel Candidate, ValidationResult Validation) Prepare(PhysicalModel document, CancellationToken token)

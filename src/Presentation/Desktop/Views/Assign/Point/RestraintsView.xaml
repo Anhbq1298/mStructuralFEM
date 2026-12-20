@@ -1,0 +1,20 @@
+<UserControl x:Class="Structural.Hosts.Desktop.RestraintsView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
+ <StackPanel>
+  <DockPanel>
+   <d:SupportPreview DockPanel.Dock="Right" Restraints="{Binding Draft}" Width="130" Height="130" Margin="10,0,0,0"/>
+   <StackPanel>
+  <TextBlock Text="Translation" Style="{DynamicResource Section}"/>
+  <ItemsControl ItemsSource="{Binding Translations}" Focusable="False"/>
+  <TextBlock Text="Rotation" Style="{DynamicResource Section}"/>
+  <ItemsControl ItemsSource="{Binding Rotations}" Focusable="False"/>
+   </StackPanel>
+  </DockPanel>
+  <TextBlock Text="Quick restraints" Style="{DynamicResource Section}"/>
+  <WrapPanel Margin="0,4,0,8">
+   <Button Content="Fixed" Command="{Binding FixedCommand}" Margin="0,0,6,6"/>
+   <Button Content="Pinned" Command="{Binding PinnedCommand}" Margin="0,0,6,6"/>
+   <Button Content="Roller" Command="{Binding RollerCommand}" Margin="0,0,6,6"/>
+   <Button Content="Free" Command="{Binding FreeCommand}" Margin="0,0,6,6"/>
+  </WrapPanel>
+ </StackPanel>
+</UserControl>

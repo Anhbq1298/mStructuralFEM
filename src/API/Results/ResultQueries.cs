@@ -1,3 +1,4 @@
+using Structural.Application.Results;
 using Structural.Application.Sessions;
 using Structural.Core.Diagnostics;
 using Structural.Core.Domain;
@@ -7,6 +8,13 @@ namespace Structural.Application.StructuralAPI;
 
 public sealed class ResultQueries(Session session)
 {
+    /// <summary>Result tables of the current analysis. Cases and combinations are listed by its run.</summary>
+    public ResultTables Tables()
+    {
+        var (model, output) = session.CurrentStudy();
+        return new(output.Run, model.WithNames().Definitions.Stories);
+    }
+
     public FrameForceResult FrameForce(ObjectId id, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
@@ -17,11 +25,10 @@ public sealed class ResultQueries(Session session)
         }
         var frame = model.Frames.FirstOrDefault(f => f.Id == id)
             ?? throw new KeyNotFoundException($"Unknown frame ID {id}.");
-        var owner = new MemberId(MemberFamily.Frame, frame.Label, frame.Story.Value);
         var stations = output.Study.Result.Store.Frames.Where(station =>
         {
             token.ThrowIfCancellationRequested();
-            return station.Owner == owner;
+            return station.Object == id;
         }).OrderBy(station => station.Station).ToImmutableArray();
         if (stations.IsEmpty)
         {

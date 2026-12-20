@@ -1,0 +1,27 @@
+<UserControl x:Class="Structural.Hosts.Desktop.FrameDistributedLoadView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
+ <StackPanel>
+  <ContentControl Content="{Binding Pattern}" Focusable="False"/>
+  <ContentControl Content="{Binding Mode}" Focusable="False"/>
+  <UniformGrid Columns="2">
+   <ContentControl Content="{Binding Direction}" Focusable="False" Margin="0,0,5,0"/>
+   <ContentControl Content="{Binding Kind}" Focusable="False" Margin="5,0,0,0"/>
+  </UniformGrid>
+  <ContentControl Content="{Binding Uniform}" Focusable="False"/>
+  <TextBlock Text="Varying load" Style="{DynamicResource Section}"/>
+  <ContentControl Content="{Binding Distances}" Focusable="False"/>
+  <UniformGrid Columns="2" Margin="0,4,0,2">
+   <TextBlock><Run Text="Distance"/><Run Text="{Binding Rows[0].Distance.Unit, Mode=OneWay, StringFormat=' {0}'}"/></TextBlock>
+   <TextBlock Margin="5,0,0,0"><Run Text="Load"/><Run Text="{Binding Rows[0].Value.Unit, Mode=OneWay, StringFormat=' {0}'}"/></TextBlock>
+  </UniformGrid>
+  <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+   <ItemsControl.ItemTemplate><DataTemplate>
+    <UniformGrid Columns="2" Margin="0,2">
+     <ContentControl Content="{Binding Distance}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False" Margin="0,0,5,0"/>
+     <ContentControl Content="{Binding Value}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False" Margin="5,0,0,0"/>
+    </UniformGrid>
+   </DataTemplate></ItemsControl.ItemTemplate>
+  </ItemsControl>
+  <TextBlock Text="On the selected objects now" Style="{DynamicResource Section}"/>
+  <TextBlock Text="{Binding Current}" TextWrapping="Wrap" FontSize="12"/>
+ </StackPanel>
+</UserControl>

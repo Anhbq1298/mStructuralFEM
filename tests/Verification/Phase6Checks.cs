@@ -30,7 +30,7 @@ public sealed class Phase6Checks(ITestOutputHelper log)
     {
         var model = BuildingText.ParsePhysical(File.ReadLines(Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k")));
         var slab = new SlabSection(new("Slab"), model.Definitions.Materials.First().Id, .16);
-        var floor = new FloorObject(ObjectId.New(), "F1", new("L1"),
+        var floor = AreaObject.Floor(ObjectId.New(), "F1", new("L1"),
             [.. model.Points.Where(p => p.Story.Value == "L1").OrderBy(p => p.Label).Select(p => p.Id)], slab.Id);
         var session = new Session(model with
         {
@@ -51,8 +51,8 @@ public sealed class Phase6Checks(ITestOutputHelper log)
             Assert.Throws<InvalidDataException>(() => NativeBuilding.Save(path, mesh));
             var spectrum = new Spectrum([0, 10], [1, 1], .05, 1, "SRSS");
             var output = await session.AnalyzeAsync(new BuildingAnalysis(), new ResponseSpectrumCase("RS", 6, spectrum));
-            Assert.Equal(2, output!.Study.SpectrumPeaks!.Length);
-            Assert.True(output.Study.SpectrumPeaks.All(peak => peak.ShearN > 0));
+            Assert.Equal(2, output!.Study.SpectrumPeaks!.Value.Length);
+            Assert.True(output.Study.SpectrumPeaks.Value.All(peak => peak.ShearN > 0));
             Assert.Equal(6, output.Study.Result.Modes.Length);
             session.Undo();
             Assert.Null(session.Output);
@@ -223,15 +223,17 @@ public sealed class Phase6Checks(ITestOutputHelper log)
             frames = frames.Add(frame with { Id = ObjectId.New(), Label = "B3", I = points[1].Id, J = points[2].Id })
                 .Add(frame with { Id = ObjectId.New(), Label = "B4", I = points[3].Id, J = points[0].Id });
         }
-        var floor = new FloorObject(ObjectId.New(), "F", new("S"), [.. points.Select(p => p.Id)], new("Slab"));
+        var floor = AreaObject.Floor(ObjectId.New(), "F", new("S"), [.. points.Select(p => p.Id)], new("Slab"));
         var slab = new SlabSection(floor.Section, model.Definitions.Materials[0].Id, .1, ShellModelingType.Membrane);
         model = model with { Frames = frames, Areas = [floor], Definitions = model.Definitions with { ShellSections = [slab] } };
         var mesh = Meshing.Build(model);
         var result = new BuildingAnalysis().Solve(mesh, 0);
         double load = twoWay ? 1200 : 2400;
-        Near("Load per m", load, mesh.Frames[0].FloorLoadNPerM);
+        Near("Load per m", -load, mesh.WeightSpans.Single(l => l.Frame == 0).Start.Z);
         Near("Base gravity", 19200 + (twoWay ? 12 : 8) * 1440, result.Base[2]);
         Near("Mass", result.WeightN / 9.80665, result.MassKg.Sum());
+        // The beam adds its own 1440 N/m.
+        load += 1440;
         Near("Hogging", -load * 16 / 12, result.Store.Frames[0].M3);
         Near("Sagging", load * 16 / 24, result.Store.Frames[1].M3);
         Near("Midspan shear", 0, result.Store.Frames[1].V2);

@@ -6,3 +6,7 @@ csharp_preserve_single_line_statements = false
 csharp_preserve_single_line_blocks = false
 csharp_prefer_braces = true:suggestion
 dotnet_diagnostic.RS0030.severity = error
+
+# Written by the WPF compiler.
+[GeneratedInternalTypeHelper.g.cs]
+dotnet_diagnostic.RS0030.severity = none

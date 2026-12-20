@@ -1,0 +1,6 @@
+<UserControl x:Class="Structural.Hosts.Desktop.DivideFramesView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
+ <StackPanel>
+  <ContentControl Content="{Binding Way}" Focusable="False"/>
+  <ContentControl Content="{Binding Parts}" Focusable="False"/>
+ </StackPanel>
+</UserControl>

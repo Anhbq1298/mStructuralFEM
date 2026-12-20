@@ -52,14 +52,14 @@ public class BrowserParity
             }
         }
         var supports = Get("supports");
-        Compare("Base", Numbers(supports.GetProperty("total")), r.Base);
+        Compare("Base", Numbers(supports.GetProperty("total")), [.. r.Base]);
         var matched = new HashSet<int>();
         foreach (var support in supports.GetProperty("support_nodes").EnumerateArray())
         {
             var p = Numbers(support.GetProperty("xyz_m"));
             int i = model.Nodes.Select((j, i) => (j, i)).Single(t => (t.j.Position - new V3(p[0], p[1], p[2])).Length() < 1e-9).i;
             Assert.True(matched.Add(i)); Assert.Equal(63, model.Nodes[i].Restraints);
-            Compare(model.Nodes[i].Point, Numbers(support.GetProperty("reaction")), r.Reactions[(6 * i)..(6 * i + 6)]);
+            Compare(model.Nodes[i].Point, Numbers(support.GetProperty("reaction")), [.. r.Reactions[(6 * i)..(6 * i + 6)]]);
         }
         Assert.Equal(model.Nodes.Count(j => j.Restraints != 0), matched.Count);
         report.AppendLine($"\nLargest absolute differences including base totals are {maxForce:G5} N and {maxMoment:G5} N·m.\n");

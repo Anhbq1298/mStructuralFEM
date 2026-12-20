@@ -40,6 +40,13 @@ The [StructuralModel API](../../src/API/StructuralModel.cs) shares a session wit
 See [definitions](../../src/Domain/Properties), [analytical records](../../src/Domain/Analytical), [element formulations](../../src/Analysis/Elements), [all results](../../src/Analysis/Results) and [desktop ViewModels](../../src/Presentation/Desktop/ViewModels).
 
 ## Decisions and conventions
+- [ADR-012 Domain composition and refactoring baseline](ADR-012-Composition.md)
+- [ADR-013 Forms and the model lock](ADR-013-Forms.md)
+- [ADR-015 One model and one solver path](ADR-015-OneModel.md)
+- [ADR-016 Keys and names of definitions](ADR-016-KeysAndNames.md)
+- [ADR-017 ViewModels of the editor](ADR-017-EditorViewModels.md)
+- [ADR-018 From assigned loads to the solver](ADR-018-LoadPath.md)
+- [ADR-014 Automatic mesh, quad shell and reordered factor](ADR-014-Meshing.md)
 - [ADR-011 Module boundaries and result provenance](ADR-011-Modules.md)
 - [ADR-010 C# layout and shared editing API](ADR-010-CSharpLayout.md)
 

@@ -1,1 +1,3 @@
 benchmarks/Models/*.e2k text eol=crlf
+benchmarks/ExpectedResults/Regression/* -text
+benchmarks/Models/PhysicalV2/* -text

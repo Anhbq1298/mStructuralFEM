@@ -11,6 +11,10 @@ public sealed record PhysicalModel(DocVersion Version, Definitions Definitions, 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ImmutableArray<LinkObject> Links { get; init; }
 
+    // Absent when there are no assignments.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LoadAssignments? Loads { get; init; }
+
     // Imported subdivisions and external analysis inputs are locked to their source snapshot.
     public ImportedTopology? Imported { get; init; }
 }

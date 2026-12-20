@@ -123,7 +123,7 @@ public sealed class EtabsPropertyChecks
         var baseStory = model.Points[0].Story;
         var point = new PointObject(Structural.Core.Diagnostics.ObjectId.New(), "C", baseStory, new(2, 1, 0));
         var slab = new SlabSection(new("SL"), model.Definitions.Materials.First().Id, .2);
-        var floor = new FloorObject(Structural.Core.Diagnostics.ObjectId.New(), "F", baseStory,
+        var floor = AreaObject.Floor(Structural.Core.Diagnostics.ObjectId.New(), "F", baseStory,
             [model.Points[0].Id, model.Points[1].Id, point.Id], slab.Id);
         var extra = NativeBuilding.ReadSourceRecords([
             "DIAPHRAGM D TYPE SEMIRIGID",

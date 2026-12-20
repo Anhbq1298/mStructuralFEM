@@ -1,0 +1,15 @@
+<UserControl x:Class="Structural.Hosts.Desktop.MaterialView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
+ <StackPanel>
+  <ContentControl Content="{Binding Name}" Focusable="False"/>
+  <ContentControl Content="{Binding Kind}" Focusable="False"/>
+  <UniformGrid Columns="2">
+   <ContentControl Content="{Binding E}" Focusable="False" Margin="0,0,10,0"/>
+   <ContentControl Content="{Binding Nu}" Focusable="False" Margin="0,0,10,0"/>
+   <ContentControl Content="{Binding Weight}" Focusable="False" Margin="0,0,10,0"/>
+   <ContentControl Content="{Binding Fc}" Focusable="False" Margin="0,0,10,0"/>
+   <ContentControl Content="{Binding Fy}" Focusable="False" Margin="0,0,10,0"/>
+   <ContentControl Content="{Binding Fu}" Focusable="False" Margin="0,0,10,0"/>
+  </UniformGrid>
+  <ContentControl Content="{Binding Color}" Focusable="False"/>
+ </StackPanel>
+</UserControl>

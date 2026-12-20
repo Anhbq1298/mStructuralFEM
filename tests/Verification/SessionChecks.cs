@@ -158,7 +158,8 @@ public sealed class SessionChecks
     public void AreasResolveDefinitionsById()
     {
         var model = Demo();
-        var wall = Assert.IsType<WallObject>(model.Areas.First());
+        var wall = model.Areas.First();
+        Assert.Equal(AreaRole.Wall, wall.Role);
         var slab = new SlabSection(new("S"), model.Definitions.Materials.First().Id, 0.16);
         var another = slab with { Id = new("T"), Thickness = 0.25 };
         var session = new Session(model with
@@ -167,7 +168,7 @@ public sealed class SessionChecks
             Definitions = model.Definitions with { ShellSections = [.. model.Definitions.ShellSections, slab, another] }
         });
         session.Execute(new DrawWall(wall));
-        var floor = new FloorObject(ObjectId.New(), "F1", new("L1"),
+        var floor = AreaObject.Floor(ObjectId.New(), "F1", new("L1"),
             [.. model.Points.Where(p => p.Story.Value == "L1").OrderBy(p => p.Label).Select(p => p.Id)], slab.Id);
         session.Execute(new DrawFloor(floor));
         session.Execute([new AssignShellSection(floor.Id, another.Id), new AssignShellModifiers(floor.Id, 0.9, 0.6)]);

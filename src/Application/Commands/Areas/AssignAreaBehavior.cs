@@ -35,12 +35,11 @@ public sealed record AssignAreaBehavior(ObjectId Member, ShellSectionId Section,
                 throw new InvalidDataException($"A different section already uses {id.Value}.");
             }
         }
-        if (area is not FloorObject && Diaphragm != null)
+        if (area.IsWall && Diaphragm != null)
         {
             throw new InvalidDataException("Only floors can assign a diaphragm to their corners.");
         }
-        AreaObject changed = area is FloorObject floor ? floor with { Section = id, Diaphragm = Diaphragm }
-            : area with { Section = id };
+        var changed = area with { Section = id, Diaphragm = Diaphragm };
         return d with { Definitions = definitions, Areas = d.Areas.Replace(area, changed) };
     }
 }

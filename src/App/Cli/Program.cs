@@ -1,5 +1,6 @@
 using Structural.Analysis.AnalysisCases;
 using Structural.Application.Interop;
+using Structural.Application.Interop.E2k;
 using Structural.Application.Queries;
 using Structural.Core.Domain;
 using Structural.Design.DesignCodes;
@@ -10,6 +11,13 @@ namespace Structural.Hosts.Cli;
 
 internal static class Program
 {
+    private static void WriteNew(string path, string text)
+    {
+        using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+        using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
+        writer.Write(text);
+    }
+
     public static int Main(string[] args)
     {
         try
@@ -18,6 +26,24 @@ internal static class Program
             {
                 NativeBuilding.AttachSource(args[1], args[2], args[3]);
                 Console.WriteLine("Attached ETABS source properties to a new physical model.");
+                return 0;
+            }
+            if (args.Length is 3 or 5 && args[0] == "--export-e2k")
+            {
+                if (!args[2].EndsWith(".e2k", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Choose a new .e2k destination.");
+                var units = args.Length == 5 ? E2kUnits.Find(args[3].ToUpperInvariant(), args[4].ToUpperInvariant()) : E2kUnits.NewtonMetre;
+                var e2k = E2kExporter.Export(NativeBuilding.ReadPhysical(args[1]), units);
+                WriteNew(args[2], e2k.Text);
+                WriteNew(Path.ChangeExtension(args[2], ".export.txt"), e2k.Report.ToString());
+                Console.Write(e2k.Report);
+                return 0;
+            }
+            if (args.Length == 3 && args[0] == "--import-e2k")
+            {
+                if (File.Exists(args[2])) throw new ArgumentException("Choose a new destination.");
+                var import = E2kImporter.Import(File.ReadLines(args[1]));
+                NativeBuilding.SavePhysical(args[2], import.Model);
+                Console.Write(import.Report);
                 return 0;
             }
             if (args.Length == 3 && args[0] == "--properties")
@@ -76,11 +102,11 @@ internal static class Program
                 foreach (var group in members.GroupBy(m => (m.Family, m.Role, m.Validation))) Console.WriteLine($"{group.Key} {group.Count()} objects, {group.Sum(m => m.Elements)} elements");
                 return 0;
             }
-            if (args.Length < 2) throw new ArgumentException("Usage: mStructural.Cli <project.mstruct | model.e2k | file.mstructural | --sample> <result.json | sample.mstruct> [--cases batch.json] [--results] [--mass] [--stability] [--modes N] [--limit-pa value] [--spectrum file.json]");
-            if (args[0] == "--sample" && args.Length == 2) { ProjectFile.Save(args[1], Structure.Sample); return 0; }
+            if (args.Length < 2) throw new ArgumentException("Usage: mStructural.Cli <model.e2k | file.mstructural | old.mstruct | --sample> <result.json | sample.mstructural> [--cases batch.json] [--results] [--mass] [--stability] [--modes N] [--limit-pa value] [--spectrum file.json]");
+            if (args[0] == "--sample" && args.Length == 2) { NativeBuilding.SavePhysical(args[1], TrussModel.Example()); return 0; }
             if (Path.GetFullPath(args[0]).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase) || !args[1].EndsWith(".json", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Choose a separate .json output.");
             object export;
-            if (args[0].EndsWith(".e2k", StringComparison.OrdinalIgnoreCase) || args[0].EndsWith(".mstructural", StringComparison.OrdinalIgnoreCase))
+            if (args[0].EndsWith(".e2k", StringComparison.OrdinalIgnoreCase) || args[0].EndsWith(".mstructural", StringComparison.OrdinalIgnoreCase) || args.Length > 2)
             {
                 if (args.Length == 4 && args[2] == "--cases")
                 {
@@ -118,12 +144,16 @@ internal static class Program
                 var building = BuildingStudy.Load(args[0]);
                 var stiffness = pd ? Tangent.StoryMass : Tangent.Elastic;
                 var check = stability ? StabilityCheck.StorySway : StabilityCheck.None;
-                IAnalysisCase selected = CaseFactory.Study(count, stiffness, check);
+                IAnalysisCase selected = CaseFactory.Study(building, count, stiffness, check);
                 if (spectrum != null)
                 {
                     if (Path.GetFullPath(spectrum).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase))
                     {
                         throw new InvalidDataException("Choose a separate output file.");
+                    }
+                    if (!building.Patterns.IsDefaultOrEmpty && !building.Patterns[0].Joints.IsEmpty)
+                    {
+                        throw new NotSupportedException("MS1603 A spectrum run does not add joint forces yet.");
                     }
                     var function = JsonSerializer.Deserialize<Spectrum>(File.ReadAllText(spectrum), SnapshotEncoding.CreateOptions())
                         ?? throw new InvalidDataException("Missing spectrum.");
@@ -140,9 +170,7 @@ internal static class Program
             }
             else
             {
-                if (args.Length != 2) throw new ArgumentException("Analysis options require .e2k input.");
-                var model = ProjectFile.Read(args[0]); var result = new Truss().Solve(model);
-                export = new { Units = "m, N", Joints = model.Joints.Select(j => j.Id), Bars = model.Bars.Select(b => b.Id), result };
+                export = TrussReport.Run(args[0]);
             }
             File.WriteAllText(args[1], JsonSerializer.Serialize(export, new JsonSerializerOptions { WriteIndented = true }));
             return 0;

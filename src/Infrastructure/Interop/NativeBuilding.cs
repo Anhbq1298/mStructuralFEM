@@ -55,7 +55,7 @@ public static partial class NativeBuilding
         try
         {
             var bytes = File.ReadAllBytes(path);
-            if (VersionOf(bytes) == 2)
+            if (VersionOf(bytes) is 2 or PhysicalSchema.Latest)
             {
                 return Meshing.Build(DecodePhysical(bytes, token), token);
             }
@@ -69,8 +69,8 @@ public static partial class NativeBuilding
 
     internal static void RequireVersionOneFrames(Building b)
     {
-        if (!b.Frames.IsDefault && b.Frames.Any(f => f != null && (f.Assignments != null || f.FloorLoadNPerM != 0)) ||
-            !b.Panels.IsDefault && b.Panels.Any(p => p?.Thick == true) || !b.Diaphragms.IsDefaultOrEmpty)
+        if (!b.Frames.IsDefault && b.Frames.Any(f => f != null && (f.Assignments != null || f.Behavior != FrameBehavior.Frame)) ||
+            !b.Panels.IsDefault && b.Panels.Any(p => p?.Thick == true) || !b.Diaphragms.IsDefaultOrEmpty || !b.WeightSpans.IsDefaultOrEmpty || !b.Others.IsDefaultOrEmpty || !b.JointMasses.IsDefaultOrEmpty || !b.Quads.IsDefaultOrEmpty)
         {
             throw new InvalidDataException("MS1502 Advanced assignments require a physical v2 document.");
         }

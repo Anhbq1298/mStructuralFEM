@@ -1,3 +1,4 @@
+using Structural.Analysis.Meshing;
 using Structural.Application.Queries;
 using Structural.Core.Domain;
 
@@ -12,6 +13,7 @@ public sealed class BuildingReader : IBuildingReader
         {
             return NativeBuilding.Read(path, token);
         }
+        if (path.EndsWith(".mstruct", StringComparison.OrdinalIgnoreCase)) return Meshing.Build(TrussFile.Read(path), token);
         return BuildingText.Parse(Lines());
 
         IEnumerable<string> Lines()

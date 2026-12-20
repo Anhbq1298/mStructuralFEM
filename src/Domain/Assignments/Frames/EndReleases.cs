@@ -3,6 +3,8 @@ namespace Structural.Core.Domain;
 public readonly record struct EndReleases(EndFixity I = default, EndFixity J = default)
 {
     public static EndReleases PinnedI => new(new(M2: 0, M3: 0));
+    /// <summary>End moments and torsion released, so only axial force is left without loads along the member.</summary>
+    public static EndReleases Truss => new(new(T: 0, M2: 0, M3: 0), new(M2: 0, M3: 0));
 
     public bool Unstable()
     {

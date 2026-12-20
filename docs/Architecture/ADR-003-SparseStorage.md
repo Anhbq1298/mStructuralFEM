@@ -14,5 +14,8 @@ Prepared inputs must declare any diagonal correction and affected massless direc
 ## Consequences
 The pivot check cannot estimate conditioning. The free residual includes the declared correction. Support resultants exclude artificial forces, so report the gravity imbalance separately. Reduce story drift using B K⁻¹ Bᵀ and the elastic factor. Bound the dense modal projection to 72 vectors.
 
+## Later change
+Models with quad shells use a reordered multifrontal factor. See [ADR-014](ADR-014-Meshing.md). The pivot rule is the same.
+
 ## Alternatives
 Dense global matrices and pairwise coupling across entire floors consume excessive memory. Hidden diagonal corrections mask mechanisms.

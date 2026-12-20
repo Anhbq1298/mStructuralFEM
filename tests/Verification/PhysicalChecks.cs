@@ -81,7 +81,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
             Assert.Equal(16, model.Points.Length);
             Assert.Equal(24, model.Frames.Length);
             Assert.Equal(3, model.Areas.Length);
-            Assert.All(model.Areas, a => Assert.IsType<WallObject>(a));
+            Assert.All(model.Areas, a => Assert.Equal(AreaRole.Wall, a.Role));
             Assert.Equal(2, model.Definitions.FrameSections.Length);
             Assert.Single(model.Definitions.Materials);
             NativeBuilding.SavePhysical(saved, model);
@@ -92,7 +92,9 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
             Assert.Equal(source.Nodes.ToArray(), study.Model.Nodes.ToArray());
             Assert.Equal(source.Frames.ToArray(), study.Model.Frames.ToArray());
             Assert.Equal(source.Panels.ToArray(), study.Model.Panels.ToArray());
-            var actual = study.Result;
+            // Version 1 holds frame weight at the joints only. Without the spans both solve the same system.
+            var actual = solver.Solve(study.Model with { OwnSpans = [] }, 6, storyPDelta: pDelta);
+            foreach (var (a, b) in expected.Base.Take(3).Zip(study.Result.Base)) Close(a, b, 1e-6, 1e-9);
             Assert.Equal(expected.Reactions.Length, actual.Reactions.Length);
             foreach (var (a, b) in expected.Reactions.Zip(actual.Reactions))
             {
@@ -104,8 +106,8 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
                 var match = Assert.Single(actual.Modes, candidate => candidate.Shape.SequenceEqual(mode.Shape));
                 Close(mode.Period, match.Period, 0, 1e-6);
             }
-            Assert.Equal(expected.Base, actual.Base);
-            Assert.Equal(expected.MassKg, actual.MassKg);
+            Assert.Equal(expected.Base.ToArray(), actual.Base.ToArray());
+            Assert.Equal(expected.MassKg.ToArray(), actual.MassKg.ToArray());
             File.WriteAllText(saved, File.ReadAllText(saved).Replace("Roof", "Changed"));
             Assert.Throws<InvalidDataException>(() => NativeBuilding.Read(saved));
         }
@@ -120,7 +122,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
     [Fact]
     public void SplitFrameRetainsOnePhysicalOwnerAndOrderedSegmentFactors()
     {
-        var beam = Meshing.Build(Beam());
+        var beam = Meshing.Build(Beam()) with { OwnSpans = [] };
         var original = beam.Frames.Single();
         var member = beam.Members.Single();
         var split = beam with
@@ -132,11 +134,11 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
         };
         var migrated = PhysicalMigration.FromVersionOne(split);
         Assert.Single(migrated.Frames);
-        var rebuilt = Meshing.Build(migrated);
+        var rebuilt = Meshing.Build(migrated) with { OwnSpans = [] };
         Assert.Equal(split.Frames.ToArray(), rebuilt.Frames.ToArray());
         Assert.Equal(2, Assert.Single(MemberCatalog.Classify(rebuilt)).Elements);
         var solver = new BuildingAnalysis();
-        Assert.Equal(solver.Solve(split, 0).U, solver.Solve(rebuilt, 0).U);
+        Assert.Equal(solver.Solve(split, 0).U.ToArray(), solver.Solve(rebuilt, 0).U.ToArray());
     }
 
     [Fact]
@@ -234,7 +236,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
         var beam = Beam();
         var points = beam.Points.Add(new(ObjectId.New(), "C", new("Base"), new(2, 1, 0)))
             .Add(new(ObjectId.New(), "D", new("Base"), new(0, 1, 0)));
-        var floor = new FloorObject(ObjectId.New(), "F1", new("Base"), [.. points.Select(p => p.Id)], new("S1"));
+        var floor = AreaObject.Floor(ObjectId.New(), "F1", new("Base"), [.. points.Select(p => p.Id)], new("S1"));
         var slab = new SlabSection(floor.Section, beam.Definitions.Materials.Single().Id, 0.15);
         var model = beam with
         {
@@ -272,7 +274,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
                 LoadPatterns = [definitions.LoadPatterns.Single() with { SelfWeightMultiplier = 0.5 }]
             }
         };
-        var mesh = Meshing.Build(modified);
+        var mesh = Meshing.Build(modified) with { OwnSpans = [] };
         var result = new BuildingAnalysis().Solve(mesh, 0);
         Close(160, result.MassKg.Sum(), 1e-10, 1e-12);
         Close(960, result.WeightN, 1e-10, 1e-12);
@@ -285,7 +287,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
             NativeBuilding.SavePhysical(path, migrated);
             var restored = NativeBuilding.Read(path);
             Assert.Equal(mesh.Input!.Equations.ToArray(), restored.Input!.Equations.ToArray());
-            Assert.Equal(result.Reactions, new BuildingAnalysis().Solve(restored, 0).Reactions);
+            Assert.Equal(result.Reactions.ToArray(), new BuildingAnalysis().Solve(restored, 0).Reactions.ToArray());
             var moved = migrated with { Points = migrated.Points.SetItem(0, migrated.Points[0] with { Position = new(1, 0, 0) }) };
             Assert.Throws<InvalidDataException>(() => Meshing.Build(moved));
         }

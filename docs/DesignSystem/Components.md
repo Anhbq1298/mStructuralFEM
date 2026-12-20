@@ -1,5 +1,5 @@
 # Host
-FluentWindow and TitleBar host Fluent.Ribbon commands and AvalonDock panels. ShellViewModel provides status and results. Shell.cs composes the host layout. Shell.Actions.cs coordinates file dialogs and truss actions. Scene uses WPF vector drawing with orthographic projection. Keep future rendering backends independent of the solver.
+The truss host and its ribbon were removed in [ADR-015](../Architecture/ADR-015-OneModel.md).
 
 ## Physical editor
-PhysicalEditor uses a per-window Session and WeakReferenceMessenger. ModelExplorerViewModel indexes object rows, PropertiesViewModel describes typed fields and builds commands, ViewportViewModel owns the camera, and ResultsViewModel formats the active result. PropertyEditor renders shared metadata for both truss and physical edits. PhysicalViewport draws and picks using the same projected geometry. UiTestHarness isolates the opt-in local capture entry points.
+EditorViewModel creates the ViewModels of one window: document, explorer, selection, properties, drawing, analysis and files. See [ADR-017](../Architecture/ADR-017-EditorViewModels.md). Property panels are forms with the shared fields, so they follow the display units and the lock. ViewportViewModel holds the camera.

@@ -1,0 +1,8 @@
+<UserControl x:Class="Structural.Hosts.Desktop.MoveJointsView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
+ <StackPanel>
+  <ItemsControl ItemsSource="{Binding Distances}" Focusable="False">
+   <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+   <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="Margin" Value="0,0,10,0"/></Style></ItemsControl.ItemContainerStyle>
+  </ItemsControl>
+ </StackPanel>
+</UserControl>

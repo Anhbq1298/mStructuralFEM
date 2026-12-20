@@ -1,9 +1,10 @@
 using Structural.Analysis.Results;
+using System.Collections.Immutable;
 namespace Structural.Analysis.AnalysisCases;
 
 public static class ResponseSpectrum
 {
-    public static DirectionPeak[] Analyze(BuildingResult result, Spectrum input, CancellationToken token = default)
+    public static ImmutableArray<DirectionPeak> Analyze(BuildingResult result, Spectrum input, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
         if (input.Periods is not { Length: >= 2 } t || input.Acceleration is not { } a || a.Length != t.Length ||
@@ -32,12 +33,14 @@ public static class ResponseSpectrum
             if (!double.IsFinite(v)) throw new ArithmeticException("Nonfinite modal combination.");
             return v;
         }
+        // Results made without a solver hold the lateral mass only.
+        double Mass(int node, int axis) => result.Inertia.IsDefaultOrEmpty ? result.MassKg[node] : result.Inertia[6 * node + axis];
         DirectionPeak Peak(int axis)
         {
             var actions = new double[n]; var factors = new double[n];
             for (int i = 0; i < n; i++)
             {
-                var mode = modes[i]; double gamma = result.MassKg.Select((m, j) => m * mode.Shape[6 * j + axis]).Sum();
+                var mode = modes[i]; double gamma = Enumerable.Range(0, result.MassKg.Length).Sum(j => Mass(j, axis) * mode.Shape[6 * j + axis]);
                 double acceleration = Sa(mode.Period) * input.Scale;
                 actions[i] = gamma * gamma * acceleration;
                 factors[i] = gamma * acceleration * Math.Pow(mode.Period / (2 * Math.PI), 2);
@@ -54,7 +57,7 @@ public static class ResponseSpectrum
                 signed[d] = shear == 0 ? 0 : Cov(values, actions) / shear * multiplier;
                 if (!double.IsFinite(peaks[d] + signed[d])) throw new ArithmeticException("Invalid combined response.");
             }
-            return new(axis == 0 ? "RX" : "RY", modes.Sum(m => m.Participation[axis]), shear * multiplier, input.Scale * multiplier, peaks, signed);
+            return new(axis == 0 ? "RX" : "RY", modes.Sum(m => m.Participation[axis]), shear * multiplier, input.Scale * multiplier, [.. peaks], [.. signed]);
         }
         return [Peak(0), Peak(1)];
     }

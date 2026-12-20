@@ -33,7 +33,7 @@ public sealed partial class BuildingWindow : Window
             root.Children.Add(item);
         }
         Place(new TextBlock { Text = name + "    /    " + (study.StoryPDelta ? "Mass-based P-Delta" : "Linear gravity"), FontSize = 21, FontWeight = FontWeights.SemiBold }, Dock.Top);
-        Place(new TextBlock { Text = $"{study.Model.Nodes.Length} joints     ·     {study.Model.Frames.Length} frames     ·     {study.Model.Panels.Length} triangles     ·     {r.MassKg.Sum():N2} kg     ·     Base FZ   {r.Base[2] / 1000:N3} kN", Margin = new(0, 6, 0, 18) }, Dock.Top);
+        Place(new TextBlock { Text = $"{study.Model.Nodes.Length} joints     ·     {study.Model.Frames.Length} frames     ·     {(study.Model.Quads.IsDefaultOrEmpty ? $"{study.Model.Panels.Length} triangles" : $"{study.Model.Quads.Length} quads")}     ·     {r.MassKg.Sum():N2} kg     ·     Base FZ   {r.Base[2] / 1000:N3} kN", Margin = new(0, 6, 0, 18) }, Dock.Top);
         if (study.Model.Input is { } prepared)
             Place(new TextBlock { Text = $"Resolved model   /   {prepared.Objects.Length:N0} physical objects    /    {prepared.Equations.Count(x => x >= 0):N0} equations    /    Diagonal correction {prepared.DiagonalRatio:G3}", Margin = new(0, 0, 0, 8) }, Dock.Top);
         var body = new Grid();
@@ -152,6 +152,14 @@ public sealed partial class BuildingWindow : Window
                         Edge(triangle.J, triangle.K);
                         Edge(triangle.K, triangle.I);
                     }
+                    if (!moved)
+                    foreach (var quad in model.Quads)
+                    {
+                        Edge(quad.I, quad.J);
+                        Edge(quad.J, quad.K);
+                        Edge(quad.K, quad.L);
+                        Edge(quad.L, quad.I);
+                    }
                 }
                 edges.Freeze();
                 var path = new System.Windows.Shapes.Path { Data = edges, Stroke = BrushFor(moved ? "Selected" : "Member"), StrokeThickness = moved ? .75 : .45, Opacity = moved ? .8 : .55 };
@@ -163,6 +171,8 @@ public sealed partial class BuildingWindow : Window
         }
         foreach (var p in model.Panels)
             plot.Children.Add(new System.Windows.Shapes.Polygon { Points = [At(p.I), At(p.J), At(p.K)], Fill = BrushFor("Member"), Opacity = .23 });
+        foreach (var q in model.Quads)
+            plot.Children.Add(new System.Windows.Shapes.Polygon { Points = [At(q.I), At(q.J), At(q.K), At(q.L)], Fill = BrushFor("Member"), Opacity = .23 });
         foreach (bool moved in new[] { false, true })
         foreach (var f in model.Frames)
         {

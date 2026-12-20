@@ -1,7 +1,6 @@
 [
   {
-    "id": "P0",
-    "phase": 0,
+    "id": "History-Foundation",
     "title": "Foundation",
     "dependencies": [],
     "status": "reviewed",
@@ -15,13 +14,12 @@
     "knownLimitations": "Some licenses unresolved, excluded from runtime"
   },
   {
-    "id": "P1",
-    "phase": 1,
+    "id": "History-Desktop",
     "title": "Desktop",
     "dependencies": [
-      "P0"
+      "History-Foundation"
     ],
-    "status": "partial",
+    "status": "superseded",
     "relatedFiles": [
       "src/Presentation/Desktop"
     ],
@@ -33,13 +31,12 @@
     "implemented": "Truss editor and separate read-only building results window"
   },
   {
-    "id": "P2",
-    "phase": 2,
+    "id": "History-LinearStatic",
     "title": "Linear static",
     "dependencies": [
-      "P1"
+      "History-Desktop"
     ],
-    "status": "partial",
+    "status": "superseded",
     "relatedFiles": [
       "src/Analysis/Elements/Elements.cs"
     ],
@@ -51,13 +48,12 @@
     "implemented": "Rectangular 3D frames, modifiers, local axes and paired I-end moment releases"
   },
   {
-    "id": "P3",
-    "phase": 3,
+    "id": "History-Buildings",
     "title": "Buildings",
     "dependencies": [
-      "P2"
+      "History-LinearStatic"
     ],
-    "status": "partial",
+    "status": "superseded",
     "relatedFiles": [
       "src/Infrastructure/Interop/NativeBuilding.cs",
       "src/Infrastructure/Interop/ReferenceMesh.cs",
@@ -71,13 +67,12 @@
     "implemented": "Native .mstructural snapshot and full-model gravity and modal regression against three reference paths"
   },
   {
-    "id": "P4",
-    "phase": 4,
+    "id": "History-Surfaces",
     "title": "Surfaces",
     "dependencies": [
-      "P3"
+      "History-Buildings"
     ],
-    "status": "partial",
+    "status": "superseded",
     "relatedFiles": [
       "src/Analysis/Elements/Elements.cs"
     ],
@@ -89,13 +84,12 @@
     "implemented": "T3 membranes and thin DKT triangles on prepared meshes"
   },
   {
-    "id": "P5",
-    "phase": 5,
+    "id": "History-AdvancedAnalysis",
     "title": "Advanced analysis",
     "dependencies": [
-      "P4"
+      "History-Surfaces"
     ],
-    "status": "partial",
+    "status": "superseded",
     "relatedFiles": [
       "src/Analysis/AnalysisCases/BuildingAnalysis.cs"
     ],
@@ -107,13 +101,12 @@
     "implemented": "Story mass P-Delta, sway stability multiplier and directional spectrum preview"
   },
   {
-    "id": "P6",
-    "phase": 6,
+    "id": "History-Design",
     "title": "Design",
     "dependencies": [
-      "P5"
+      "History-AdvancedAnalysis"
     ],
-    "status": "partial",
+    "status": "superseded",
     "relatedFiles": [
       "src/Infrastructure/Interop/BuildingStudy.cs"
     ],
@@ -125,13 +118,12 @@
     "implemented": "Elastic end stress screening against user limit"
   },
   {
-    "id": "P7",
-    "phase": 7,
+    "id": "History-Release",
     "title": "Release",
     "dependencies": [
-      "P6"
+      "History-Design"
     ],
-    "status": "partial",
+    "status": "superseded",
     "relatedFiles": [
       "scripts/publish-preview.ps1"
     ],
@@ -143,11 +135,10 @@
     "implemented": "Local publish, ordered sparse factorization, low-rank drift correction and regression checks"
   },
   {
-    "id": "P3-Members",
-    "phase": 3,
+    "id": "History-Members",
     "title": "Physical member classification",
     "dependencies": [
-      "P1"
+      "History-Desktop"
     ],
     "status": "complete",
     "relatedFiles": [
@@ -164,182 +155,817 @@
     "knownLimitations": "Unlabeled diagonal lines are inferred braces. Inclined shell use requires review. Files without source mappings count mesh elements."
   },
   {
-    "id": "P0-Workspace",
-    "phase": 0,
+    "id": "History-Workspace",
     "title": "Isolate legacy clients, engines and generated outputs",
     "dependencies": [],
     "status": "complete",
-    "relatedFiles": ["README.md", ".gitignore", "archive/README.md", "archive/verification/browser_reference.py"],
-    "requiredTests": ["Release build", "dotnet test mStructural.sln -c Release", "Verify archived file hashes"],
+    "relatedFiles": [
+      "README.md",
+      ".gitignore",
+      "archive/README.md",
+      "archive/verification/browser_reference.py"
+    ],
+    "requiredTests": [
+      "Release build",
+      "dotnet test mStructural.sln -c Release",
+      "Verify archived file hashes"
+    ],
     "acceptanceCriteria": "The native solution builds and runs all verification tests without root-level browser or legacy solver files.",
     "knownLimitations": "Recreating offline fixtures requires the local archive. Normal builds and publishing can recreate output folders."
   },
   {
     "id": "Platform-01",
-    "phase": 1,
     "title": "Guardrails and engineering conventions",
-    "dependencies": ["P0-Workspace"],
+    "dependencies": [
+      "History-Workspace"
+    ],
     "status": "complete",
-    "implemented": ["Native warning and API policies", "Direct and compiled layer tests", "Shared vertical sine threshold", "Frame axes and end-action sign checks", "Project routing and MADR decisions"],
-    "relatedFiles": ["Directory.Build.props", "tests/Architecture/LayerRules.cs", "src/Domain/Model/Conventions.cs", "tests/Verification/Conventions/FrameConventions.cs", "docs/Architecture/INDEX.md"],
-    "requiredTests": ["dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Compare both ThreeStory reports before and after", "Light and dark editor capture including keyboard traversal"],
+    "implemented": [
+      "Native warning and API policies",
+      "Direct and compiled layer tests",
+      "Shared vertical sine threshold",
+      "Frame axes and end-action sign checks",
+      "Project routing and MADR decisions"
+    ],
+    "relatedFiles": [
+      "Directory.Build.props",
+      "tests/Architecture/LayerRules.cs",
+      "src/Domain/Model/Conventions.cs",
+      "tests/Verification/Conventions/FrameConventions.cs",
+      "docs/Architecture/INDEX.md"
+    ],
+    "requiredTests": [
+      "dotnet build mStructural.sln -c Release",
+      "dotnet test mStructural.sln -c Release",
+      "Compare both ThreeStory reports before and after",
+      "Light and dark editor capture including keyboard traversal"
+    ],
     "acceptanceCriteria": "All 35 previous tests, 7 new convention cases and 8 architecture checks pass. ThreeStory linear and mass P-Delta reports remain byte-identical. Maximum axis error 8.23e-14, maximum absolute action or reaction error 9.10e-13 in SI.",
     "knownLimitations": "Preview only. Section signs are checked at ends with lumped gravity. No station recovery or shell output changes. Existing compact code remains outside the formatting scope. The test host reads MSTRUCT_REPORT at a single analyzer exception. Near-vertical asymmetric sections may rotate relative to earlier builds."
   },
   {
     "id": "Platform-02",
-    "phase": 2,
     "title": "Diagnostics and typed IDs",
-    "dependencies": ["Platform-01"],
+    "dependencies": [
+      "Platform-01"
+    ],
     "status": "complete",
-    "implemented": ["Immutable diagnostic results with object locations", "ObjectId, DocVersion and MemberId", "NativeBuilding.Validate and MemberCatalog.Inspect", "Cancellable validation and compatible read, save and classify wrappers"],
-    "relatedFiles": ["src/Domain/Diagnostics/Diagnostic.cs", "src/Domain/Catalog/MemberCatalog.cs", "src/Infrastructure/Interop/NativeBuilding.cs", "docs/Conventions/ErrorCodes.md", "tests/Verification/DiagnosticChecks.cs"],
-    "requiredTests": ["DiagnosticChecks", "MemberChecks", "NativeFiles", "LayerRules", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release"],
+    "implemented": [
+      "Immutable diagnostic results with object locations",
+      "ObjectId, DocVersion and MemberId",
+      "NativeBuilding.Validate and MemberCatalog.Inspect",
+      "Cancellable validation and compatible read, save and classify wrappers"
+    ],
+    "relatedFiles": [
+      "src/Domain/Diagnostics/Diagnostic.cs",
+      "src/Domain/Catalog/MemberCatalog.cs",
+      "src/Infrastructure/Interop/NativeBuilding.cs",
+      "docs/Conventions/ErrorCodes.md",
+      "tests/Verification/DiagnosticChecks.cs"
+    ],
+    "requiredTests": [
+      "DiagnosticChecks",
+      "MemberChecks",
+      "NativeFiles",
+      "LayerRules",
+      "dotnet build mStructural.sln -c Release",
+      "dotnet test mStructural.sln -c Release"
+    ],
     "acceptanceCriteria": "Collect independent failures with object locations. Preserve status strings, reject invalid writes and match the fixed compact v1 envelope byte for byte.",
     "knownLimitations": "V1 locations use existing labels and stories. Stable physical IDs are not backfilled. Broken envelopes stop before semantic validation. Review warnings remain non-blocking. No new UI or solver behavior."
   },
   {
     "id": "Platform-03",
-    "phase": 3,
     "title": "Definitions, physical objects, meshing and native version 2",
-    "dependencies": ["Platform-02"],
+    "dependencies": [
+      "Platform-02"
+    ],
     "status": "complete",
-    "implemented": ["Immutable typed definitions and physical objects", "Geometry-derived frame roles and overrides", "Rectangle and General stiffness mapping", "Floor and wall triangle generation", "Preserved prepared topology and resolved inputs", "Version 2 read, write, direct conversion and version 1 migration"],
-    "relatedFiles": ["src/Domain/Model/PhysicalModel.cs", "src/Domain/Model/PhysicalValidation.cs", "src/Meshing/Meshing.cs", "src/Infrastructure/Interop/PhysicalDocument.cs", "src/Infrastructure/Interop/PhysicalMigration.cs", "tests/Verification/PhysicalChecks.cs", "docs/Verification/PhysicalV2.md"],
-    "requiredTests": ["PhysicalChecks", "DiagnosticChecks", "NativeFiles", "BrowserParity", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Compare CLI results for linear and mass P-Delta on ThreeStory.e2k"],
+    "implemented": [
+      "Immutable typed definitions and physical objects",
+      "Geometry-derived frame roles and overrides",
+      "Rectangle and General stiffness mapping",
+      "Floor and wall triangle generation",
+      "Preserved prepared topology and resolved inputs",
+      "Version 2 read, write, direct conversion and version 1 migration"
+    ],
+    "relatedFiles": [
+      "src/Domain/Model/PhysicalModel.cs",
+      "src/Domain/Model/PhysicalValidation.cs",
+      "src/Meshing/Meshing.cs",
+      "src/Infrastructure/Interop/PhysicalDocument.cs",
+      "src/Infrastructure/Interop/PhysicalMigration.cs",
+      "tests/Verification/PhysicalChecks.cs",
+      "docs/Verification/PhysicalV2.md"
+    ],
+    "requiredTests": [
+      "PhysicalChecks",
+      "DiagnosticChecks",
+      "NativeFiles",
+      "BrowserParity",
+      "dotnet build mStructural.sln -c Release",
+      "dotnet test mStructural.sln -c Release",
+      "Compare CLI results for linear and mass P-Delta on ThreeStory.e2k"
+    ],
     "acceptanceCriteria": "Preserve v1 bytes and v2 round trips. Match all ThreeStory reactions within 1e-6 absolute plus 1e-6 relative and all six periods within 1e-6 relative. Verify General section compliance independently.",
     "knownLimitations": "Preview. Ordinary meshing supports straight frames and convex planar triangular or quadrilateral floors and walls. Prepared topology is locked. General sections exclude rectangular corner stress. Thick and layered shells, unresolved membrane floor gravity and other mass modes are rejected. Version 1 cannot recover missing source names."
   },
   {
     "id": "Platform-04",
-    "phase": 4,
     "title": "Command sessions and physical editor",
-    "dependencies": ["Platform-03"],
+    "dependencies": [
+      "Platform-03"
+    ],
     "status": "complete",
-    "implemented": ["Registered immutable edit commands", "Atomic property submissions and undo/redo", "Revision-checked asynchronous results", "Physical editor and four view models", "Shared metadata property editor", "Ordered viewport drawing and explorer selection", "Automation IDs and opt-in UI harness"],
-    "relatedFiles": ["src/Application/Commands/ModelCommand.cs", "src/Application/Session/Session.cs", "src/Presentation/Desktop/PhysicalEditor.xaml", "src/Presentation/Desktop/ViewModels/ModelExplorerViewModel.cs", "src/Presentation/Desktop/ViewModels/PropertiesViewModel.cs", "src/Presentation/Desktop/UiTestHarness.cs", "tests/Verification/SessionChecks.cs"],
-    "requiredTests": ["SessionChecks", "PhysicalChecks", "LayerRules", "dotnet build mStructural.sln -c Release", "dotnet test mStructural.sln -c Release", "Light and dark editor, truss and static results captures with keyboard and picking checks"],
+    "implemented": [
+      "Registered immutable edit commands",
+      "Atomic property submissions and undo/redo",
+      "Revision-checked asynchronous results",
+      "Physical editor and four view models",
+      "Shared metadata property editor",
+      "Ordered viewport drawing and explorer selection",
+      "Automation IDs and opt-in UI harness"
+    ],
+    "relatedFiles": [
+      "src/Application/Commands/ModelCommand.cs",
+      "src/Application/Session/Session.cs",
+      "src/Presentation/Desktop/PhysicalEditor.xaml",
+      "src/Presentation/Desktop/ViewModels/ModelExplorerViewModel.cs",
+      "src/Presentation/Desktop/ViewModels/PropertiesViewModel.cs",
+      "src/Presentation/Desktop/UiTestHarness.cs",
+      "tests/Verification/SessionChecks.cs"
+    ],
+    "requiredTests": [
+      "SessionChecks",
+      "PhysicalChecks",
+      "LayerRules",
+      "dotnet build mStructural.sln -c Release",
+      "dotnet test mStructural.sln -c Release",
+      "Light and dark editor, truss and static results captures with keyboard and picking checks"
+    ],
     "acceptanceCriteria": "Invalid and cancelled edits leave history intact. One property form creates one undo entry. Edits, navigation and superseded solves cannot publish stale results.",
     "knownLimitations": "Preview. The editor assigns existing definitions and supports paired I-end bending release only. External prepared topology is locked. No freehand geometry, section designer, release springs or arbitrary polygons. Focus checks cover selected routes at the available display DPI."
   },
   {
     "id": "Platform-04.5",
-    "phase": 4.5,
     "title": "Align the source tree, namespaces and solution layers",
-    "dependencies": ["Platform-04"],
+    "dependencies": [
+      "Platform-04"
+    ],
     "status": "complete",
-    "implemented": ["Hosts, Application, Design, Analysis and Core folders", "Separate viewport, unit, element, meshing, result and design assemblies", "Namespace, project path, solution folder and dependency rules"],
-    "relatedFiles": ["mStructural.sln", "docs/Architecture/ADR-006-SourceLayout.md", "tests/Architecture/LayerRules.cs", "scripts/publish-preview.ps1"],
-    "requiredTests": ["Release build", "dotnet test mStructural.sln -c Release", "Compare pre-move v1 bytes and v2 linear and mass results", "Launch both preview themes and verify publishing"],
+    "implemented": [
+      "Hosts, Application, Design, Analysis and Core folders",
+      "Separate viewport, unit, element, meshing, result and design assemblies",
+      "Namespace, project path, solution folder and dependency rules"
+    ],
+    "relatedFiles": [
+      "mStructural.sln",
+      "docs/Architecture/ADR-006-SourceLayout.md",
+      "tests/Architecture/LayerRules.cs",
+      "scripts/publish-preview.ps1"
+    ],
+    "requiredTests": [
+      "Release build",
+      "dotnet test mStructural.sln -c Release",
+      "Compare pre-move v1 bytes and v2 linear and mass results",
+      "Launch both preview themes and verify publishing"
+    ],
     "acceptanceCriteria": "Keep all previous checks passing and preserve numerical outputs and document compatibility after relocating the native sources.",
     "knownLimitations": "C# consumers must update namespace imports and recompile. App/Mcp is planned only. DesignCodes contains the existing preview screen."
   },
   {
     "id": "Platform-05",
-    "phase": 5,
     "title": "Frame assignments and element plugins",
-    "dependencies": ["Platform-04.5"],
+    "dependencies": [
+      "Platform-04.5"
+    ],
     "status": "complete",
-    "implemented": ["Injectable frame, T3 and DKT registry", "Two-end releases, springs, offsets, rigid factor, cardinal insertion and stations", "Physical editor and v2 persistence", "Object station and shell result store with optional CLI export"],
-    "relatedFiles": ["src/Domain/Assignments/Frames/FrameAssignments.cs", "src/Analysis/Elements/IElementFormulation.cs", "src/Analysis/Elements/AssignedFrame.cs", "src/Analysis/AnalysisCases/Recovery.cs", "src/Analysis/Results/ResultStore.cs", "docs/Verification/Phase5.md"],
-    "requiredTests": ["AssignmentChecks", "BrowserParity", "NativeFiles", "Release build and full solution tests", "Both editor themes and keyboard traversal"],
+    "implemented": [
+      "Injectable frame, T3 and DKT registry",
+      "Two-end releases, springs, offsets, rigid factor, cardinal insertion and stations",
+      "Physical editor and v2 persistence",
+      "Object station and shell result store with optional CLI export"
+    ],
+    "relatedFiles": [
+      "src/Domain/Assignments/Frames/FrameAssignments.cs",
+      "src/Analysis/Elements/IElementFormulation.cs",
+      "src/Analysis/Elements/AssignedFrame.cs",
+      "src/Analysis/AnalysisCases/Recovery.cs",
+      "src/Analysis/Results/ResultStore.cs",
+      "docs/Verification/Phase5.md"
+    ],
+    "requiredTests": [
+      "AssignmentChecks",
+      "BrowserParity",
+      "NativeFiles",
+      "Release build and full solution tests",
+      "Both editor themes and keyboard traversal"
+    ],
     "acceptanceCriteria": "Reject unstable end sets. Pass the analytical tolerances in docs/Verification/Phase5.md and preserve previous document and solver baselines.",
     "knownLimitations": "Preview. General sections require centroid insertion. Imported preparations remain locked. Axial and torsional stiffness use full length. Loads remain nodal. DKT shear is estimated. Global mechanisms still require restraints. No surface stresses or pier resultants."
   },
   {
     "id": "Platform-06",
-    "phase": 6,
     "title": "Analysis cases, shell family and floor constraints",
-    "dependencies": ["Platform-05"],
+    "dependencies": [
+      "Platform-05"
+    ],
     "status": "complete",
-    "implemented": ["Typed IAnalysisCase execution for linear static, modal, story P-Delta and response spectrum", "CLI batch registry, SI joint loads and five signed-response combination methods", "MITC3 stiffness and centroid recovery", "One-way and equal-split two-way membrane self-weight transfer", "Sparse rigid diaphragm projection for stiffness, loads, mass, drift and residuals", "Physical editor shell and floor assignments with v2 persistence"],
-    "relatedFiles": ["src/Analysis/Cases/IAnalysisCase.cs", "src/Analysis/Cases/CaseRegistry.cs", "src/Analysis/AnalysisCases/DiaphragmMap.cs", "src/Analysis/Elements/Mitc3.cs", "src/Domain/Objects/Areas/FloorRules.cs", "benchmarks/Models/Phase6.cases.json", "tests/Verification/Phase6Checks.cs", "docs/Verification/Phase6.md"],
-    "requiredTests": ["Phase6Checks", "BrowserParity", "SessionChecks", "PhysicalChecks", "Release build and full solution tests", "Both editor themes and keyboard checks", "Publish CLI batch and 24-mode spectrum smoke tests"],
+    "implemented": [
+      "Typed IAnalysisCase execution for linear static, modal, story P-Delta and response spectrum",
+      "CLI batch registry, SI joint loads and five signed-response combination methods",
+      "MITC3 stiffness and centroid recovery",
+      "One-way and equal-split two-way membrane self-weight transfer",
+      "Sparse rigid diaphragm projection for stiffness, loads, mass, drift and residuals",
+      "Physical editor shell and floor assignments with v2 persistence"
+    ],
+    "relatedFiles": [
+      "src/Analysis/Cases/IAnalysisCase.cs",
+      "src/Analysis/Cases/CaseRegistry.cs",
+      "src/Analysis/AnalysisCases/DiaphragmMap.cs",
+      "src/Analysis/Elements/Mitc3.cs",
+      "src/Domain/Objects/Areas/FloorRules.cs",
+      "benchmarks/Models/Phase6.cases.json",
+      "tests/Verification/Phase6Checks.cs",
+      "docs/Verification/Phase6.md"
+    ],
+    "requiredTests": [
+      "Phase6Checks",
+      "BrowserParity",
+      "SessionChecks",
+      "PhysicalChecks",
+      "Release build and full solution tests",
+      "Both editor themes and keyboard checks",
+      "Publish CLI batch and 24-mode spectrum smoke tests"
+    ],
     "acceptanceCriteria": "Pass analytical patches, strip convergence and thin limit, support balance, diaphragm kinematics, modal mass, frequency shift, combinations and v2 round trip. Preserve the existing browser comparisons and v1 document.",
     "knownLimitations": "Preview. MITC3 has no drilling stiffness. Rectangular membrane self weight only on two opposite or four simple perimeter frames. Free in-plane diaphragm DOFs required. P-Delta uses fixed story mass. Combinations use signed static and P-Delta responses only. Case batches are separate JSON files. Compatibility overloads remain."
   },
   {
     "id": "Platform-06-ETABS-Properties",
-    "phase": 6,
     "title": "Inspect prepared models with linked ETABS 22 source properties",
-    "dependencies": ["Platform-06"],
+    "dependencies": [
+      "Platform-06"
+    ],
     "status": "partial",
-    "implemented": ["Hash-checked v2 attachment", "Typed objects and definitions", "Sparse API field export", "Read-only desktop inspection"],
-    "relatedFiles": ["src/Domain/Imported/SourceObject.cs", "src/Infrastructure/Interop/EtabsSource.cs", "src/Infrastructure/Interop/EtabsCatalog.cs", "src/Infrastructure/Interop/Etabs22.cs", "docs/Architecture/ADR-009-SourceProperties.md"],
-    "requiredTests": ["EtabsPropertyChecks", "Release solution build and tests", "Both themes and keyboard traversal", "Native linear and story P-Delta regression"],
+    "implemented": [
+      "Hash-checked v2 attachment",
+      "Typed objects and definitions",
+      "Sparse API field export",
+      "Read-only desktop inspection"
+    ],
+    "relatedFiles": [
+      "src/Domain/Imported/SourceObject.cs",
+      "src/Infrastructure/Interop/EtabsSource.cs",
+      "src/Infrastructure/Interop/EtabsCatalog.cs",
+      "src/Infrastructure/Interop/Etabs22.cs",
+      "docs/Architecture/ADR-009-SourceProperties.md"
+    ],
+    "requiredTests": [
+      "EtabsPropertyChecks",
+      "Release solution build and tests",
+      "Both themes and keyboard traversal",
+      "Native linear and story P-Delta regression"
+    ],
     "acceptanceCriteria": "Retain explicit values and repeated contributions, reject mismatched sources and preserve prepared numerical results exactly.",
     "knownLimitations": "Preview. Matching prepared document and UTF-8 N/mm text required. Partial API projection. No runtime defaults or live ETABS validation."
   },
   {
     "id": "CSharp-Layout",
-    "phase": 6,
     "title": "Reorganize managed projects and share the native editing API",
-    "dependencies": ["Platform-06"],
+    "dependencies": [
+      "Platform-06"
+    ],
     "status": "complete",
-    "implemented": ["Ten C# source layers", "Explicit namespace and project graph checks", "Point, frame and area services over Session", "P00-P16 roadmap crosswalk"],
-    "relatedFiles": ["docs/Architecture/ADR-010-CSharpLayout.md", "src/API/StructuralModel.cs", "tests/Architecture/LayerRules.cs", "tests/Verification/SessionChecks.cs"],
-    "requiredTests": ["Release build and solution tests", "Editor keyboard and both themes", "Published CLI numerical and property regression"],
+    "implemented": [
+      "Ten C# source layers",
+      "Explicit namespace and project graph checks",
+      "Point, frame and area services over Session",
+      "P00-P16 roadmap crosswalk"
+    ],
+    "relatedFiles": [
+      "docs/Architecture/ADR-010-CSharpLayout.md",
+      "src/API/StructuralModel.cs",
+      "tests/Architecture/LayerRules.cs",
+      "tests/Verification/SessionChecks.cs"
+    ],
+    "requiredTests": [
+      "Release build and solution tests",
+      "Editor keyboard and both themes",
+      "Published CLI numerical and property regression"
+    ],
     "acceptanceCriteria": "Preserve project identities, transactions and deterministic CLI results.",
     "knownLimitations": "Preview API subset. Existing WPF view code remains. No additional solver or ETABS capabilities."
   },
   {
     "id": "CSharp-ObjectFamilies",
-    "phase": 6,
     "title": "Group object and result types and enforce presentation boundaries",
-    "dependencies": ["CSharp-Layout"],
+    "dependencies": [
+      "CSharp-Layout"
+    ],
     "status": "complete",
-    "implemented": ["One top-level type per source file", "Point, frame, area, link and result folders", "Unsupported link diagnostics", "Presentation dependency rules"],
-    "relatedFiles": ["AGENTS.md", "docs/Architecture/INDEX.md", "src/Domain/Objects/Links/LinkObject.cs", "tests/Architecture/LayerRules.cs", "tests/Verification/PhysicalChecks.cs"],
-    "requiredTests": ["Release solution build and tests", "Link rejection before meshing", "Keyboard and both themes", "CLI output comparisons"],
+    "implemented": [
+      "One top-level type per source file",
+      "Point, frame, area, link and result folders",
+      "Unsupported link diagnostics",
+      "Presentation dependency rules"
+    ],
+    "relatedFiles": [
+      "AGENTS.md",
+      "docs/Architecture/INDEX.md",
+      "src/Domain/Objects/Links/LinkObject.cs",
+      "tests/Architecture/LayerRules.cs",
+      "tests/Verification/PhysicalChecks.cs"
+    ],
+    "requiredTests": [
+      "Release solution build and tests",
+      "Link rejection before meshing",
+      "Keyboard and both themes",
+      "CLI output comparisons"
+    ],
     "acceptanceCriteria": "Preserve native snapshots and prior results exactly. Report MS1203 on unsupported active links.",
     "knownLimitations": "Link input validation only. Partial classes and nested helpers remain. SOLID and MVVM require review beyond dependency checks."
   },
   {
     "id": "ETABS22-PointQueries",
-    "phase": 6,
     "title": "Global point coordinates, restraints and physical connectivity",
-    "dependencies": ["CSharp-ObjectFamilies", "Platform-06-ETABS-Properties"],
+    "dependencies": [
+      "CSharp-ObjectFamilies",
+      "Platform-06-ETABS-Properties"
+    ],
     "status": "complete",
-    "implemented": ["PointObj queries", "Sparse cPointObj output projection", "Physical connection inspector"],
-    "relatedFiles": ["src/Domain/Objects/Points/SourcePoint.cs", "src/Domain/Objects/Points/PointConnectivity.cs", "src/API/Points/PointObjects.cs", "tests/Verification/EtabsPropertyChecks.cs"],
-    "requiredTests": ["EtabsPropertyChecks", "Release build and tests", "Both inspector themes and keyboard traversal"],
+    "implemented": [
+      "PointObj queries",
+      "Sparse cPointObj output projection",
+      "Physical connection inspector"
+    ],
+    "relatedFiles": [
+      "src/Domain/Objects/Points/SourcePoint.cs",
+      "src/Domain/Objects/Points/PointConnectivity.cs",
+      "src/API/Points/PointObjects.cs",
+      "tests/Verification/EtabsPropertyChecks.cs"
+    ],
+    "requiredTests": [
+      "EtabsPropertyChecks",
+      "Release build and tests",
+      "Both inspector themes and keyboard traversal"
+    ],
     "acceptanceCriteria": "Verify global polar conversion, restraint order, singular angles, cancellation and mixed frame and area connectivity.",
     "knownLimitations": "Preview. Physical frames and areas only. No runtime names, CSI point numbering, alternate coordinate systems or live CSI comparison."
   },
   {
     "id": "Architecture-011",
-    "phase": 6,
     "title": "Adopt the C# architecture specification and isolate module boundaries",
-    "dependencies": ["ETABS22-PointQueries"],
+    "dependencies": [
+      "ETABS22-PointQueries"
+    ],
     "status": "complete",
-    "implemented": ["API, Geometry and Cases assemblies", "Domain property and assignment folders", "Injected building reader and shared analysis query", "Read-only viewport input", "Transactional notifications", "Revision-bound static frame results", "Coverage registry"],
-    "relatedFiles": ["docs/Architecture/Specification.md", "docs/Architecture/ADR-011-Modules.md", "docs/Architecture/Coverage.md", "src/API/StructuralModel.cs", "src/Application/Queries/StudyQuery.cs", "tests/Architecture/LayerRules.cs"],
-    "requiredTests": ["Release solution build and tests", "Headless graph and namespace checks", "StaticApiReturnsRevisionBoundPhysicalStations", "AreaAssignmentsFlowFromApiThroughCommandsToMesh", "ObserversSeeOnlyCommittedBatchesAndHistoryMoves", "Light and dark editor, source and truss harnesses", "Three CLI byte comparisons"],
+    "implemented": [
+      "API, Geometry and Cases assemblies",
+      "Domain property and assignment folders",
+      "Injected building reader and shared analysis query",
+      "Read-only viewport input",
+      "Transactional notifications",
+      "Revision-bound static frame results",
+      "Coverage registry"
+    ],
+    "relatedFiles": [
+      "docs/Architecture/Specification.md",
+      "docs/Architecture/ADR-011-Modules.md",
+      "docs/Architecture/Coverage.md",
+      "src/API/StructuralModel.cs",
+      "src/Application/Queries/StudyQuery.cs",
+      "tests/Architecture/LayerRules.cs"
+    ],
+    "requiredTests": [
+      "Release solution build and tests",
+      "Headless graph and namespace checks",
+      "StaticApiReturnsRevisionBoundPhysicalStations",
+      "AreaAssignmentsFlowFromApiThroughCommandsToMesh",
+      "ObserversSeeOnlyCommittedBatchesAndHistoryMoves",
+      "Light and dark editor, source and truss harnesses",
+      "Three CLI byte comparisons"
+    ],
     "acceptanceCriteria": "Preserve document versions and numerical behavior. Verify independent 10 kN tension at 0, 2 and 4 m and invalidate results on edits.",
     "knownLimitations": "Preview. Compatibility namespace for BuildingStudy in Persistence. Shared mesh records in Domain. Existing WPF code-behind remains. ETABS parity, unsupported elements, general load editing and production qualification remain open."
   },
   {
     "id": "Blank-Plan-Startup",
-    "phase": 6,
     "title": "Start in an empty physical plan and draw on a snapped grid",
-    "dependencies": ["Architecture-011"],
+    "dependencies": [
+      "Architecture-011"
+    ],
     "status": "complete",
-    "implemented": ["Independent blank documents", "Configurable uniform stories", "Atomic placement and joint reuse", "XY snap with preview", "Empty v2 save and reopen", "Optional truss workspace"],
-    "relatedFiles": ["src/Domain/Model/BlankModel.cs", "src/Application/Commands/PlanDrawing.cs", "src/Presentation/Desktop/PhysicalEditor.Plan.cs", "src/Rendering/Viewport/PhysicalViewport.Grid.cs", "tests/Verification/BlankModelChecks.cs"],
-    "requiredTests": ["Release solution and tests", "BlankModelChecks", "Blank light and dark keyboard and placement checks"],
+    "implemented": [
+      "Independent blank documents",
+      "Configurable uniform stories",
+      "Atomic placement and joint reuse",
+      "XY snap with preview",
+      "Empty v2 save and reopen",
+      "Optional truss workspace"
+    ],
+    "relatedFiles": [
+      "src/Domain/Model/BlankModel.cs",
+      "src/Application/Commands/PlanDrawing.cs",
+      "src/Presentation/Desktop/PhysicalEditor.Plan.cs",
+      "src/Rendering/Viewport/PhysicalViewport.Grid.cs",
+      "tests/Verification/BlankModelChecks.cs"
+    ],
+    "requiredTests": [
+      "Release solution and tests",
+      "BlankModelChecks",
+      "Blank light and dark keyboard and placement checks"
+    ],
     "acceptanceCriteria": "Start with no objects, save a blank file, draw connected objects, undo and redo whole members and preserve previous previews.",
     "knownLimitations": "Plan shows all levels. Rectangular quick floors. No crossing splits. Supports must be assigned explicitly."
   },
   {
     "id": "Physical-Drawing-Toolbar",
-    "phase": 6,
     "title": "Compact desktop menu, Model Explorer and vertical drawing tools",
-    "dependencies": ["Blank-Plan-Startup"],
+    "dependencies": [
+      "Blank-Plan-Startup"
+    ],
     "status": "complete",
-    "implemented": ["Shared menu and toolbar actions", "Drawing icons with active mode feedback", "Resizable model, object and property tabs", "Projected 3D base grid"],
-    "relatedFiles": ["src/Presentation/Desktop/PhysicalEditor.Chrome.cs", "src/Presentation/Desktop/PhysicalEditor.Tree.cs", "src/Presentation/Desktop/PhysicalEditor.xaml", "src/Rendering/Viewport/PhysicalViewport.Grid.cs"],
-    "requiredTests": ["Release solution build and tests", "Light and dark blank, editable and imported model harnesses", "Keyboard traversal and drawing by icon"],
+    "implemented": [
+      "Shared menu and toolbar actions",
+      "Drawing icons with active mode feedback",
+      "Resizable model, object and property tabs",
+      "Projected 3D base grid"
+    ],
+    "relatedFiles": [
+      "src/Presentation/Desktop/PhysicalEditor.Chrome.cs",
+      "src/Presentation/Desktop/PhysicalEditor.Tree.cs",
+      "src/Presentation/Desktop/PhysicalEditor.xaml",
+      "src/Rendering/Viewport/PhysicalViewport.Grid.cs"
+    ],
+    "requiredTests": [
+      "Release solution build and tests",
+      "Light and dark blank, editable and imported model harnesses",
+      "Keyboard traversal and drawing by icon"
+    ],
     "acceptanceCriteria": "Select plan tools from the left, draw shared objects and preserve precise entry and read-only source inspection.",
     "knownLimitations": "A single viewport switches projections. Prepared imports remain locked. Display uses projected lines and surfaces."
+  },
+  {
+    "id": "MP-P0",
+    "phase": 0,
+    "title": "Master plan baseline and regression outputs",
+    "dependencies": [],
+    "status": "complete",
+    "relatedFiles": [
+      "scripts/regression.ps1",
+      "benchmarks/ExpectedResults/Regression",
+      "docs/Architecture/ADR-012-Composition.md"
+    ],
+    "requiredTests": [
+      "Release build and tests",
+      "scripts/regression.ps1"
+    ],
+    "acceptanceCriteria": "Eight CLI outputs repeat byte for byte.",
+    "knownLimitations": "Byte equality is tied to the recording runtime and processor."
+  },
+  {
+    "id": "MP-P0b",
+    "phase": 0,
+    "title": "UI inventory and gap list",
+    "dependencies": [],
+    "status": "complete",
+    "relatedFiles": [
+      "docs/UI/INVENTORY.md"
+    ],
+    "requiredTests": [
+      "Document review"
+    ],
+    "acceptanceCriteria": "List every gap in the main window and the three load forms.",
+    "knownLimitations": "Text layouts only. The owner waived separate approval."
+  },
+  {
+    "id": "MP-P1",
+    "phase": 1,
+    "title": "Compose physical objects from sealed records",
+    "dependencies": [
+      "MP-P0"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Sealed object records with IStructuralObject",
+      "Floor and wall roles on AreaObject",
+      "Stored version 2 files",
+      "Shared definitions with rename and delete",
+      "Section and object modifiers",
+      "Joint springs and mass, openings, shell axes"
+    ],
+    "relatedFiles": [
+      "src/Domain/Objects",
+      "benchmarks/Models/PhysicalV2",
+      "tests/Verification/PhysicalV2Files.cs",
+      "src/Application/Commands/Definitions",
+      "tests/Verification/DefinitionChecks.cs"
+    ],
+    "requiredTests": [
+      "PhysicalV2Files",
+      "scripts/regression.ps1"
+    ],
+    "acceptanceCriteria": "Objects and definitions create, read and validate through commands. Regression outputs stay byte-equal.",
+    "knownLimitations": "Data, validation and commands only. Forms follow in MP-P6. New assignments are rejected by analysis until their phase."
+  },
+  {
+    "id": "MP-P2",
+    "phase": 2,
+    "title": "Version 3 files and ETABS text exchange",
+    "dependencies": [
+      "MP-P1"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Lowest sufficient file version",
+      "Text export and import with reports",
+      "Grids and spellings checked against a file saved by ETABS 22.7",
+      "CLI and File menu commands"
+    ],
+    "relatedFiles": [
+      "src/Infrastructure/Interop/E2k",
+      "src/Domain/Model/PhysicalSchema.cs",
+      "tests/Verification/E2kChecks.cs"
+    ],
+    "requiredTests": [
+      "E2kChecks",
+      "PhysicalV2Files"
+    ],
+    "acceptanceCriteria": "Version 2 files round-trip. ETABS 22 opens exported text. The import report lists every unread record.",
+    "knownLimitations": "No file opened in ETABS 22. Pass-through, grids, API facades, MCP and pipe hosts are open."
+  },
+  {
+    "id": "MP-P3",
+    "phase": 3,
+    "title": "Geometry editing commands",
+    "dependencies": [
+      "MP-P1"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Point merge and align",
+      "Frame divide, join, extend, trim and reverse",
+      "Area divide, split, merge and corner edits",
+      "Geometry checks and object filters"
+    ],
+    "relatedFiles": [
+      "src/Application/Commands",
+      "src/Application/Queries/GeometryCheck.cs",
+      "tests/Verification/GeometryEditChecks.cs"
+    ],
+    "requiredTests": [
+      "GeometryEditChecks"
+    ],
+    "acceptanceCriteria": "Every command undoes, repeats and saves.",
+    "knownLimitations": "Dividing a column makes joints between stories, which text export rejects."
+  },
+  {
+    "id": "MP-P4",
+    "phase": 4,
+    "title": "Modelling helpers",
+    "dependencies": [
+      "MP-P3"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Replicate with the duplicate rule",
+      "Extrude",
+      "Draw on grid and building template",
+      "Stack and similar-story queries"
+    ],
+    "relatedFiles": [
+      "src/Application/Commands/Replicate",
+      "src/Application/Commands/DrawOnGrid.cs",
+      "tests/Verification/ModellingHelperChecks.cs"
+    ],
+    "requiredTests": [
+      "ModellingHelperChecks"
+    ],
+    "acceptanceCriteria": "Each helper gives the same model as ETABS for a scripted sequence.",
+    "knownLimitations": "No forms or snaps. The ETABS comparison has not been run."
+  },
+  {
+    "id": "MP-P5",
+    "phase": 5,
+    "title": "Loads, cases and combinations as data",
+    "dependencies": [
+      "MP-P2",
+      "MP-P3"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Typed load assignments and load sets",
+      "Cases, combinations, spectra and P-Delta options",
+      "Loads follow geometry edits",
+      "Text exchange for the known records"
+    ],
+    "relatedFiles": [
+      "src/Domain/Loads",
+      "src/Domain/Cases",
+      "src/Application/Commands/Loads",
+      "tests/Verification/LoadChecks.cs"
+    ],
+    "requiredTests": [
+      "LoadChecks"
+    ],
+    "acceptanceCriteria": "Every field survives a file. Edits act only on their own pattern and kind. ETABS opens the export with the same cases.",
+    "knownLimitations": "No forms. Analysis rejects assigned loads. The ETABS check has not been run."
+  },
+  {
+    "id": "MP-P6",
+    "phase": 6,
+    "title": "Forms and viewer",
+    "dependencies": [
+      "MP-P3",
+      "MP-P4",
+      "MP-P5"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Form framework, registry, units and one undo step per commit",
+      "Define, Edit, Draw, Select and Assign forms",
+      "Model lock and multiple selection",
+      "Colour-by, grid lines and support symbols"
+    ],
+    "relatedFiles": [
+      "src/Presentation/Desktop/Framework",
+      "src/Presentation/Desktop/Views",
+      "src/Rendering/Viewport",
+      "docs/Architecture/ADR-013-Forms.md"
+    ],
+    "requiredTests": [
+      "FormChecks",
+      "DefinitionFormChecks",
+      "EditFormChecks"
+    ],
+    "acceptanceCriteria": "Every form edits through commands with undo, rejects bad input, follows display units and is reachable by keyboard in both themes.",
+    "knownLimitations": "No information, template, snap or lateral load forms. Mouse selection with Ctrl was not exercised."
+  },
+  {
+    "id": "MP-P7",
+    "phase": 7,
+    "title": "Analytical compiler and meshing",
+    "dependencies": [
+      "MP-P5"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Four-node shell element",
+      "Conforming automatic quad mesh for the whole model",
+      "Reordered sparse factor for meshed models",
+      "Mesh settings form and mesh report"
+    ],
+    "relatedFiles": [
+      "src/Meshing",
+      "src/Analysis/Elements/Quad4Shell.cs",
+      "src/Analysis/Numerics/FrontalFactor.cs",
+      "docs/Architecture/ADR-014-Meshing.md",
+      "docs/Verification/Meshing.md"
+    ],
+    "requiredTests": [
+      "QuadChecks",
+      "MeshChecks",
+      "FactorChecks"
+    ],
+    "acceptanceCriteria": "Load transfer does not depend on the mesh. Published benchmarks stay in their bands. Meshes are conforming and deterministic, and agree with gmsh.",
+    "knownLimitations": "One element size for the whole model. The gmsh comparison has not been run. ADR-014 lists two departures for the owner."
+  },
+  {
+    "id": "Review-Solver",
+    "title": "Split the solver and open the element catalog",
+    "dependencies": [
+      "MP-P7"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Assembly, procedures and recovery",
+      "Element capability interfaces",
+      "Element catalog",
+      "Continuous integration"
+    ],
+    "relatedFiles": [
+      "src/Analysis/AnalysisCases",
+      "src/Analysis/Elements",
+      ".github/workflows/ci.yml"
+    ],
+    "requiredTests": [
+      "ElementCatalogChecks",
+      "LayerRules"
+    ],
+    "acceptanceCriteria": "A new element needs no change in the solver. Outputs stay the same.",
+    "knownLimitations": "The workflow has run on a local clone only."
+  },
+  {
+    "id": "Review-OneModel",
+    "title": "Merge trusses into the one model",
+    "dependencies": [
+      "Review-Solver"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Truss sections",
+      "One editor, file and solver path",
+      "Old truss files open read only"
+    ],
+    "relatedFiles": [
+      "docs/Architecture/ADR-015-OneModel.md"
+    ],
+    "requiredTests": [
+      "TrussChecks"
+    ],
+    "acceptanceCriteria": "One document, history, compiler and solver for every structure.",
+    "knownLimitations": "ADR-015 lists them."
+  },
+  {
+    "id": "Review-Results",
+    "title": "Immutable results tied to object identities",
+    "dependencies": [
+      "Review-OneModel"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Immutable result collections",
+      "Object IDs on frame and shell results"
+    ],
+    "relatedFiles": [
+      "src/Analysis/Results"
+    ],
+    "requiredTests": [
+      "LayerRules",
+      "MeshChecks"
+    ],
+    "acceptanceCriteria": "Nobody can change a result. A result names its object by ID.",
+    "knownLimitations": "A prepared file still names its objects by label and story. They are matched once when it is read."
+  },
+  {
+    "id": "Review-Names",
+    "title": "Separate keys and names of definitions",
+    "dependencies": [
+      "Review-Results"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Name table",
+      "Rename without touching references",
+      "Forms by key"
+    ],
+    "relatedFiles": [
+      "docs/Architecture/ADR-016-KeysAndNames.md"
+    ],
+    "requiredTests": [
+      "DefinitionChecks",
+      "DefinitionFormChecks"
+    ],
+    "acceptanceCriteria": "A rename changes one table. No reference changes.",
+    "knownLimitations": "ADR-016 lists them."
+  },
+  {
+    "id": "Review-MVVM",
+    "title": "Split the editor into ViewModels",
+    "dependencies": [
+      "Review-Names"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Document, explorer, selection, properties, drawing, analysis and files ViewModels",
+      "Recovery copy after a crash",
+      "Save question when closing"
+    ],
+    "relatedFiles": [
+      "docs/Architecture/ADR-017-EditorViewModels.md",
+      "src/Presentation/Desktop/ViewModels"
+    ],
+    "requiredTests": [
+      "EditorViewModelChecks",
+      "LayerRules"
+    ],
+    "acceptanceCriteria": "The editor window holds no model work. Every workflow runs in tests without a window.",
+    "knownLimitations": "BuildingWindow and MemberPanel still build their controls in code."
+  },
+  {
+    "id": "Review-Loads",
+    "title": "Analyse assigned loads",
+    "dependencies": [
+      "Review-Results"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Frame, area, load set and diaphragm loads",
+      "Floor distribution by section",
+      "Prescribed movements",
+      "Mass from loads",
+      "Turned shell axes"
+    ],
+    "relatedFiles": [
+      "src/Meshing/LoadCompiler.cs",
+      "src/Analysis/Elements/FrameSpan.cs",
+      "docs/Architecture/ADR-018-LoadPath.md"
+    ],
+    "requiredTests": [
+      "AppliedLoadChecks"
+    ],
+    "acceptanceCriteria": "Reactions equal the independent resultant of the object loads within 1e-8 relative.",
+    "knownLimitations": "ADR-018 lists them. No comparison with ETABS."
   }
 ]
