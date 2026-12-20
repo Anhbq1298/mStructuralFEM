@@ -1,18 +1,18 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
  <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Fields.xaml"/></ResourceDictionary.MergedDictionaries>
  <Style x:Key="PanelTitle" TargetType="TextBlock">
-  <Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/>
+  <Setter Property="FontSize" Value="{DynamicResource HeadingSize}"/><Setter Property="FontWeight" Value="SemiBold"/>
   <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,0,0,6"/>
  </Style>
  <DataTemplate DataType="{x:Type d:PropertyFormViewModel}">
   <StackPanel>
    <TextBlock Text="{Binding Title}" Style="{StaticResource PanelTitle}"/>
-   <TextBlock Text="{Binding Blocked}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,4" AutomationProperties.LiveSetting="Polite"/>
+   <TextBlock Text="{Binding Blocked}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}" Margin="0,0,0,4" AutomationProperties.LiveSetting="Polite"/>
    <ItemsControl ItemsSource="{Binding Groups}" IsTabStop="False" IsEnabled="{Binding IsEditable}">
     <ItemsControl.ItemTemplate><DataTemplate>
      <StackPanel>
       <TextBlock Text="{Binding Title}" Style="{StaticResource Section}"/>
-      <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,0,0,6">
+      <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}" Opacity="0.8" Margin="0,0,0,6">
        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
         <DataTrigger Binding="{Binding Note}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
        </Style.Triggers></Style></TextBlock.Style>
@@ -23,8 +23,8 @@
    </ItemsControl>
    <TextBlock Text="{Binding Message}" Style="{StaticResource FieldError}" AutomationProperties.LiveSetting="Assertive"/>
    <DockPanel Margin="0,10,0,0">
-    <Button DockPanel.Dock="Right" Content="Reset" Command="{Binding ResetCommand}" MinHeight="32" Margin="8,0,0,0" AutomationProperties.AutomationId="Property.Reset"/>
-    <Button Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" MinHeight="32" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="Property.Apply"/>
+    <Button DockPanel.Dock="Right" Content="Reset" Command="{Binding ResetCommand}" MinHeight="{DynamicResource InputHeight}" Margin="8,0,0,0" AutomationProperties.AutomationId="Property.Reset"/>
+    <Button Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" MinHeight="{DynamicResource InputHeight}" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="Property.Apply"/>
    </DockPanel>
   </StackPanel>
  </DataTemplate>
@@ -47,7 +47,7 @@
         <TextBlock Text="{Binding Title}" Opacity="0.78" TextWrapping="Wrap"/>
         <TextBlock x:Name="Value" Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/></Grid>
        <DataTemplate.Triggers><DataTrigger Binding="{Binding Title}" Value="{x:Null}">
-        <Setter TargetName="Key" Property="Width" Value="0"/><Setter TargetName="Value" Property="FontSize" Value="12"/></DataTrigger></DataTemplate.Triggers>
+        <Setter TargetName="Key" Property="Width" Value="0"/><Setter TargetName="Value" Property="FontSize" Value="{DynamicResource CaptionSize}"/></DataTrigger></DataTemplate.Triggers>
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
     </StackPanel>

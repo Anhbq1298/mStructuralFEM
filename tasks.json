@@ -1084,5 +1084,31 @@
     ],
     "acceptanceCriteria": "Preserve ordered picks, one history entry per batch and snapshot provenance. Cancel obsolete work. Check both themes and the regression files.",
     "knownLimitations": "Manual keyboard matrix, isolated UI-thread and result-filter profiling remain open. BuildingWindow still owns WPF selection events."
+  },
+  {
+    "id": "UI-Workstation",
+    "title": "Precision engineering workstation theme",
+    "dependencies": [
+      "Review-MVVM-Followup"
+    ],
+    "status": "in_progress",
+    "implemented": [
+      "Shared WPF dictionaries for Fluent control templates, light and dark palettes, typography, spacing and feature dimensions",
+      "Live Light, Dark and System selection, collapsible left or right explorer, selection and snapped plan status",
+      "Architecture check for feature resources and rendering checks for controls, keyboard navigation and row pitch"
+    ],
+    "relatedFiles": [
+      "docs/DesignSystem/Tokens.md",
+      "src/Presentation/Desktop/Themes",
+      "src/Presentation/Desktop/PhysicalEditor.xaml"
+    ],
+    "requiredTests": [
+      "EngineeringViewsShareWorkstationTokens",
+      "BlankExercise",
+      "FormsExercise",
+      "TablesExercise"
+    ],
+    "acceptanceCriteria": "Use 28 DIP single-line controls and 26 DIP result rows at standard scaling. Verify legibility in both themes and on mixed-DPI monitors.",
+    "knownLimitations": "Higher-resolution raster captures do not validate Windows per-monitor DPI transitions. Explorer docking supports left and right within the editor. Existing code-built windows still own some layout dimensions."
   }
 ]

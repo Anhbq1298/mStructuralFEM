@@ -2,10 +2,10 @@
  <StackPanel>
   <ContentControl Content="{Binding Name}" Focusable="False"/>
   <ContentControl Content="{Binding Kind}" Focusable="False"/>
-  <DockPanel Margin="0,4,0,4"><TextBlock DockPanel.Dock="Right" Text="Scale factor" Width="140"/><TextBlock Text="Name"/></DockPanel>
+  <DockPanel Margin="{StaticResource RowGap}"><TextBlock DockPanel.Dock="Right" Text="Scale factor" Width="{StaticResource ValueWidth}"/><TextBlock Text="Name"/></DockPanel>
   <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
    <ItemsControl.ItemTemplate><DataTemplate>
-    <DockPanel Margin="0,2"><ContentControl DockPanel.Dock="Right" Width="140" Content="{Binding Amount}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False"/>
+    <DockPanel Margin="{StaticResource RowInset}"><ContentControl DockPanel.Dock="Right" Width="{StaticResource ValueWidth}" Content="{Binding Amount}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False"/>
      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel>
    </DataTemplate></ItemsControl.ItemTemplate>
   </ItemsControl>

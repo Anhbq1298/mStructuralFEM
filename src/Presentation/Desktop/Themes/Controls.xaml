@@ -1,0 +1,70 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="FontFamily" Value="{DynamicResource BodyFont}"/>
+  <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
+  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+  <Setter Property="MinHeight" Value="{DynamicResource InputHeight}"/>
+  <Setter Property="Padding" Value="{DynamicResource InputPadding}"/>
+ </Style>
+ <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+  <Setter Property="FontFamily" Value="{DynamicResource BodyFont}"/>
+  <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
+  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+  <Setter Property="MinHeight" Value="{DynamicResource InputHeight}"/>
+  <Setter Property="Padding" Value="{DynamicResource InputPadding}"/>
+  <Setter Property="Background" Value="{DynamicResource Pane}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource Rule}"/>
+ </Style>
+ <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+  <Setter Property="FontFamily" Value="{DynamicResource BodyFont}"/>
+  <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
+  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+  <Setter Property="MinHeight" Value="{DynamicResource InputHeight}"/>
+  <Setter Property="Padding" Value="{DynamicResource InputPadding}"/>
+  <Setter Property="Background" Value="{DynamicResource Pane}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource Rule}"/>
+ </Style>
+ <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+  <Setter Property="FontFamily" Value="{DynamicResource BodyFont}"/>
+  <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
+  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+ </Style>
+ <Style x:Key="EngineeringRow" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+  <Setter Property="Background" Value="{DynamicResource Pane}"/>
+  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+  <Setter Property="Margin" Value="0"/>
+  <Setter Property="Height" Value="{DynamicResource TableRowHeight}"/>
+  <Setter Property="MinHeight" Value="{DynamicResource TableRowHeight}"/>
+  <Setter Property="FontSize" Value="{DynamicResource CaptionSize}"/>
+ </Style>
+ <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+  <Setter Property="FontFamily" Value="{DynamicResource BodyFont}"/>
+  <Setter Property="FontSize" Value="{DynamicResource CaptionSize}"/>
+  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+  <Setter Property="Background" Value="{DynamicResource Pane}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource Rule}"/>
+  <Setter Property="MinRowHeight" Value="{DynamicResource TableRowHeight}"/>
+  <Setter Property="RowStyle" Value="{StaticResource EngineeringRow}"/>
+  <Setter Property="RowBackground" Value="{DynamicResource Pane}"/>
+  <Setter Property="RowHeight" Value="{DynamicResource TableRowHeight}"/>
+  <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Rule}"/>
+ </Style>
+ <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+  <Setter Property="FontFamily" Value="{DynamicResource BodyFont}"/>
+  <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
+  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+  <Setter Property="Background" Value="{DynamicResource Pane}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource Rule}"/>
+ </Style>
+ <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+  <Setter Property="FontFamily" Value="{DynamicResource BodyFont}"/>
+  <Setter Property="FontSize" Value="{DynamicResource CaptionSize}"/>
+  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+ </Style>
+ <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+  <Setter Property="FontFamily" Value="{DynamicResource BodyFont}"/>
+  <Setter Property="FontSize" Value="{DynamicResource BodySize}"/>
+  <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+ </Style>
+</ResourceDictionary>

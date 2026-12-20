@@ -5,6 +5,6 @@
   <ContentControl Content="{Binding Direction}" Focusable="False"/>
   <ContentControl Content="{Binding Value}" Focusable="False"/>
   <TextBlock Text="On the selected objects now" Style="{DynamicResource Section}"/>
-  <TextBlock Text="{Binding Current}" TextWrapping="Wrap" FontSize="12"/>
+  <TextBlock Text="{Binding Current}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}"/>
  </StackPanel>
 </UserControl>

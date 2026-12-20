@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:sys="clr-namespace:System;assembly=mscorlib">
+ <SolidColorBrush x:Key="Chrome" Color="#F5F6F8"/>
+ <SolidColorBrush x:Key="Pane" Color="#FFFFFF"/>
+ <SolidColorBrush x:Key="Rule" Color="#CCD3DC"/>
+ <SolidColorBrush x:Key="Ink" Color="#203043"/>
+ <SolidColorBrush x:Key="Hover" Color="#E5EEF7"/>
+ <SolidColorBrush x:Key="Chosen" Color="#CFE3F7"/>
+ <SolidColorBrush x:Key="FocusLine" Color="#28689F"/>
+ <SolidColorBrush x:Key="Problem" Color="#B42323"/>
+ <SolidColorBrush x:Key="Member" Color="#526F8F"/>
+ <SolidColorBrush x:Key="Selected" Color="#176BAD"/>
+ <SolidColorBrush x:Key="Load" Color="#BF4545"/>
+ <SolidColorBrush x:Key="Support" Color="#16755E"/>
+</ResourceDictionary>

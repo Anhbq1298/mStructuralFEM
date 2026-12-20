@@ -1,5 +1,5 @@
 <Window x:Class="Structural.Hosts.Desktop.ReportWindow" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Width="560" Height="480" WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="13" Background="{DynamicResource Pane}">
- <TextBox x:Name="Body" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Padding="12" VerticalScrollBarVisibility="Auto"
+ Width="{StaticResource ReportWidth}" Height="{StaticResource ReportHeight}" WindowStartupLocation="CenterOwner" Style="{DynamicResource WorkstationWindow}" Background="{DynamicResource Pane}">
+ <TextBox x:Name="Body" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Padding="{StaticResource PanelPadding}" VerticalScrollBarVisibility="Auto"
   Background="{DynamicResource Pane}" Foreground="{DynamicResource Ink}"/>
 </Window>

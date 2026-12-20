@@ -29,7 +29,7 @@ public sealed partial class PhysicalViewport
         ymin = Math.Floor(ymin / step) * step - step * 3;
         int nx = (int)Math.Ceiling((xmax - xmin) / step) + 3;
         int ny = (int)Math.Ceiling((ymax - ymin) / step) + 3;
-        var pen = new Pen(Dark ? Brushes.SkyBlue : Brushes.CornflowerBlue, 0.9);
+        var pen = new Pen((Brush)FindResource("FocusLine"), 0.9);
         dc.PushOpacity(Dark ? .25 : .38);
         for (int i = 0; i <= nx; i++)
         {
@@ -50,7 +50,7 @@ public sealed partial class PhysicalViewport
         double pitch = Camera.PixelsPerMetre * Camera.GridStep;
         if (!double.IsFinite(pitch) || pitch <= 0) return;
         while (pitch < 12) pitch *= 2;
-        var line = new Pen(Dark ? ink : Brushes.SteelBlue, 1);
+        var line = new Pen(Dark ? ink : (Brush)FindResource("FocusLine"), 1);
         dc.PushOpacity(Dark ? 0.12 : 0.19);
         for (double x = origin.X % pitch; x < ActualWidth; x += pitch)
         {

@@ -34,6 +34,10 @@ DefinitionRequest carries only the definition kind and keys. The host resolves i
 
 See [editor measurements and checks](../Verification/EditorMVVM.md).
 
+## Workstation presentation
+
+The WPF host owns [workstation resources](../DesignSystem/Tokens.md), theme persistence and panel docking. The viewport consumes semantic brushes and uses its existing camera for the snapped coordinate readout. The host observes the existing unit and selection services. These changes leave engineering commands, file formats and analysis requests unchanged.
+
 ## Evidence
 `EditorRuleChecks` covers the shared rules, the lock and a recovery write that is paused during Save and Close. `EditorViewModelChecks` runs drawing, editing, selection, analysis, files, closing and recovery without a window. The exercises in `Testing` repeat the main workflows with real controls in both themes.
 

@@ -33,6 +33,16 @@ public sealed partial class PhysicalEditor : Window
         AutomationProperties.SetAutomationId(viewport, "Editor.Viewport");
         ConfigurePalette(dark);
         Drawing.Child = viewport;
+        editor.Chosen.Changed += ShowSelectionStatus;
+        editor.Units.Changed += ShowSelectionStatus;
+        viewport.MouseMove += (_, e) =>
+        {
+            if (!viewport.Camera.Plan || !viewport.Camera.GridEnabled) return;
+            var xy = viewport.Camera.Snap(e.GetPosition(viewport), viewport.RenderSize);
+            PlanPosition.Text = $"X {xy.X:0.###}   Y {xy.Y:0.###} m   Snap {viewport.Camera.GridStep:0.###} m";
+        };
+        viewport.MouseLeave += (_, _) => PlanPosition.Text = "";
+        ShowSelectionStatus();
         dialogs = new(this, editor.Context, () => Resources);
         ConfigureMenus();
         editor.Refreshed += ShowModel;
@@ -46,6 +56,8 @@ public sealed partial class PhysicalEditor : Window
         Closing += ConfirmClose;
         Closed += (_, _) =>
         {
+            editor.Chosen.Changed -= ShowSelectionStatus;
+            editor.Units.Changed -= ShowSelectionStatus;
             viewport.Detach();
             editor.Drawing.PropertyChanged -= DrawingChanged;
             editor.Properties.PropertyChanged -= PropertiesChanged;
@@ -133,9 +145,13 @@ public sealed partial class PhysicalEditor : Window
         if (row != null) editor.Choose(row.Item.Id);
     }
 
+    private void ShowSelectionStatus() =>
+        SelectionStatus.Text = $"{editor.Chosen.Ids.Length} selected   /   {editor.Units.Current.Title}";
+
     internal void Project(bool plan)
     {
         if (!plan) editor.Drawing.Stop();
+        PlanPosition.Text = "";
         viewport.Camera.Plan = plan;
         if (plan && viewport.Camera.GridEnabled) viewport.Camera.FitGrid(editor.Document.Model, viewport.RenderSize);
         else viewport.Camera.Fit();
@@ -222,20 +238,12 @@ public sealed partial class PhysicalEditor : Window
         for (int i = 0; i < views.Count; i++) Mark(views[i], viewport.Camera.Plan == (i == 0));
     }
 
-    private void ConfigurePalette(bool dark)
+    internal void ConfigurePalette(bool dark)
     {
-        if (dark) ApplyDarkPalette();
+        viewport.SetTheme(dark);
+        MarkTools();
         // The tree draws its selection with system colours, which do not follow the theme.
-        foreach (var key in new[] { SystemColors.HighlightBrushKey, SystemColors.InactiveSelectionHighlightBrushKey }) ModelTree.Resources[key] = Resources["Chosen"];
-        foreach (var key in new[] { SystemColors.HighlightTextBrushKey, SystemColors.InactiveSelectionHighlightTextBrushKey }) ModelTree.Resources[key] = Resources["Ink"];
-    }
-
-    private void ApplyDarkPalette()
-    {
-        foreach (var (key, color) in new[] { ("Chrome", "#292F39"), ("Pane", "#20242C"), ("Rule", "#444D5B"), ("Ink", "#DDE8F8"),
-            ("Hover", "#38485C"), ("Chosen", "#244C76"), ("FocusLine", "#75B9FF"), ("Problem", "#FF9C9C") })
-        {
-            Resources[key] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
-        }
+        foreach (var key in new[] { SystemColors.HighlightBrushKey, SystemColors.InactiveSelectionHighlightBrushKey }) ModelTree.Resources[key] = FindResource("Chosen");
+        foreach (var key in new[] { SystemColors.HighlightTextBrushKey, SystemColors.InactiveSelectionHighlightTextBrushKey }) ModelTree.Resources[key] = FindResource("Ink");
     }
 }

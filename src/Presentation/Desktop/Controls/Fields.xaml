@@ -2,7 +2,7 @@
  <BooleanToVisibilityConverter x:Key="Shown"/>
  <Style x:Key="FieldError" TargetType="TextBlock">
   <Setter Property="Foreground" Value="{DynamicResource Problem}"/>
-  <Setter Property="FontSize" Value="11"/>
+  <Setter Property="FontSize" Value="{DynamicResource CaptionSize}"/>
   <Setter Property="TextWrapping" Value="Wrap"/>
   <Setter Property="Margin" Value="0,2,0,0"/>
   <Style.Triggers>
@@ -11,13 +11,14 @@
   </Style.Triggers>
  </Style>
  <Style x:Key="Caption" TargetType="TextBlock">
-  <Setter Property="FontSize" Value="12"/>
+  <Setter Property="FontSize" Value="{DynamicResource CaptionSize}"/>
   <Setter Property="Margin" Value="0,0,0,3"/>
   <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
  </Style>
  <Style x:Key="Section" TargetType="TextBlock">
+  <Setter Property="FontSize" Value="{DynamicResource HeadingSize}"/>
   <Setter Property="FontWeight" Value="SemiBold"/>
-  <Setter Property="Margin" Value="0,8,0,6"/>
+  <Setter Property="Margin" Value="{DynamicResource SectionGap}"/>
  </Style>
  <Style x:Key="MixedNote" TargetType="TextBlock">
   <Setter Property="Text" Value="Mixed"/>
@@ -42,7 +43,7 @@
    AutomationProperties.Name="{Binding Label}"/>
  </DataTemplate>
  <DataTemplate DataType="{x:Type d:NumericField}">
-  <StackPanel Margin="0,0,0,8" IsEnabled="{Binding IsEnabled}">
+  <StackPanel Margin="{DynamicResource FieldGap}" IsEnabled="{Binding IsEnabled}">
    <DockPanel>
     <TextBlock DockPanel.Dock="Right" Text="{Binding Unit}" Style="{StaticResource Caption}" Opacity="0.75"/>
     <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}"/>
@@ -55,14 +56,14 @@
   </StackPanel>
  </DataTemplate>
  <DataTemplate DataType="{x:Type d:TextField}">
-  <StackPanel Margin="0,0,0,8" IsEnabled="{Binding IsEnabled}">
+  <StackPanel Margin="{DynamicResource FieldGap}" IsEnabled="{Binding IsEnabled}">
    <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}"/>
    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label}"/>
    <TextBlock Text="{Binding Error}" Style="{StaticResource FieldError}"/>
   </StackPanel>
  </DataTemplate>
  <DataTemplate DataType="{x:Type d:ChoiceField}">
-  <StackPanel Margin="0,0,0,8" IsEnabled="{Binding IsEnabled}">
+  <StackPanel Margin="{DynamicResource FieldGap}" IsEnabled="{Binding IsEnabled}">
    <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}"/>
    <Grid>
     <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" DisplayMemberPath="Text"

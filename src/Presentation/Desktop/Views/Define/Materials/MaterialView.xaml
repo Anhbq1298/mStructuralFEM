@@ -3,12 +3,12 @@
   <ContentControl Content="{Binding Name}" Focusable="False"/>
   <ContentControl Content="{Binding Kind}" Focusable="False"/>
   <UniformGrid Columns="2">
-   <ContentControl Content="{Binding E}" Focusable="False" Margin="0,0,10,0"/>
-   <ContentControl Content="{Binding Nu}" Focusable="False" Margin="0,0,10,0"/>
-   <ContentControl Content="{Binding Weight}" Focusable="False" Margin="0,0,10,0"/>
-   <ContentControl Content="{Binding Fc}" Focusable="False" Margin="0,0,10,0"/>
-   <ContentControl Content="{Binding Fy}" Focusable="False" Margin="0,0,10,0"/>
-   <ContentControl Content="{Binding Fu}" Focusable="False" Margin="0,0,10,0"/>
+   <ContentControl Content="{Binding E}" Focusable="False" Margin="{StaticResource ColumnGap}"/>
+   <ContentControl Content="{Binding Nu}" Focusable="False" Margin="{StaticResource ColumnGap}"/>
+   <ContentControl Content="{Binding Weight}" Focusable="False" Margin="{StaticResource ColumnGap}"/>
+   <ContentControl Content="{Binding Fc}" Focusable="False" Margin="{StaticResource ColumnGap}"/>
+   <ContentControl Content="{Binding Fy}" Focusable="False" Margin="{StaticResource ColumnGap}"/>
+   <ContentControl Content="{Binding Fu}" Focusable="False" Margin="{StaticResource ColumnGap}"/>
   </UniformGrid>
   <ContentControl Content="{Binding Color}" Focusable="False"/>
  </StackPanel>

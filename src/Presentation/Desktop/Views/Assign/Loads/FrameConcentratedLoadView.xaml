@@ -3,23 +3,23 @@
   <ContentControl Content="{Binding Pattern}" Focusable="False"/>
   <ContentControl Content="{Binding Mode}" Focusable="False"/>
   <UniformGrid Columns="2">
-   <ContentControl Content="{Binding Direction}" Focusable="False" Margin="0,0,5,0"/>
-   <ContentControl Content="{Binding Kind}" Focusable="False" Margin="5,0,0,0"/>
+   <ContentControl Content="{Binding Direction}" Focusable="False" Margin="{StaticResource LabelGap}"/>
+   <ContentControl Content="{Binding Kind}" Focusable="False" Margin="{StaticResource SuffixGap}"/>
   </UniformGrid>
   <ContentControl Content="{Binding Distances}" Focusable="False"/>
-  <UniformGrid Columns="2" Margin="0,4,0,2">
+  <UniformGrid Columns="2" Margin="{StaticResource RowGap}">
    <TextBlock><Run Text="Distance"/><Run Text="{Binding Rows[0].Distance.Unit, Mode=OneWay, StringFormat=' {0}'}"/></TextBlock>
-   <TextBlock Margin="5,0,0,0"><Run Text="Load"/><Run Text="{Binding Rows[0].Value.Unit, Mode=OneWay, StringFormat=' {0}'}"/></TextBlock>
+   <TextBlock Margin="{StaticResource SuffixGap}"><Run Text="Load"/><Run Text="{Binding Rows[0].Value.Unit, Mode=OneWay, StringFormat=' {0}'}"/></TextBlock>
   </UniformGrid>
   <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
    <ItemsControl.ItemTemplate><DataTemplate>
-    <UniformGrid Columns="2" Margin="0,2">
-     <ContentControl Content="{Binding Distance}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False" Margin="0,0,5,0"/>
-     <ContentControl Content="{Binding Value}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False" Margin="5,0,0,0"/>
+    <UniformGrid Columns="2" Margin="{StaticResource RowInset}">
+     <ContentControl Content="{Binding Distance}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False" Margin="{StaticResource LabelGap}"/>
+     <ContentControl Content="{Binding Value}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False" Margin="{StaticResource SuffixGap}"/>
     </UniformGrid>
    </DataTemplate></ItemsControl.ItemTemplate>
   </ItemsControl>
   <TextBlock Text="On the selected objects now" Style="{DynamicResource Section}"/>
-  <TextBlock Text="{Binding Current}" TextWrapping="Wrap" FontSize="12"/>
+  <TextBlock Text="{Binding Current}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}"/>
  </StackPanel>
 </UserControl>

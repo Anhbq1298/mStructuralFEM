@@ -45,12 +45,13 @@ internal sealed class MenuBuilder(Window window, OperationViewModel operation)
     }
 
     /// <summary>One item of the group is checked at a time.</summary>
-    public void Choice<T>(ItemsControl parent, string title, IEnumerable<(string Title, T Value)> values, T initial, Action<T> update)
+    public void Choice<T>(ItemsControl parent, string title, IEnumerable<(string Title, T Value)> values, T initial, Action<T> update, Func<T>? current = null)
     {
         var menu = Submenu(parent, title);
         foreach (var (text, value) in values)
         {
             var item = new MenuItem { Header = text, IsCheckable = true, IsChecked = Equals(value, initial) };
+            if (current != null) menu.SubmenuOpened += (_, _) => item.IsChecked = Equals(current(), value);
             item.Click += (_, _) =>
             {
                 update(value);

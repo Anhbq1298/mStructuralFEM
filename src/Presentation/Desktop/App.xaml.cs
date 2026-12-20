@@ -13,6 +13,12 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
         ThemePreference.Apply();
+        // Resolve BasedOn against the installed Fluent styles before adding our overrides.
+        Resources.MergedDictionaries.Add(new()
+        {
+            Source = new Uri("pack://application:,,,/mStructural.Desktop;component/Themes/Controls.xaml")
+        });
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += PreferencesChanged;
         var solver = new BuildingAnalysis();
         if (UiTestHarness.FileName is { } file)
         {
@@ -24,6 +30,21 @@ public partial class App : System.Windows.Application
         MainWindow = editor;
         editor.Show();
         if (recovery.Abandoned().Count > 0) editor.Dialogs.Open(Recovery(editor, solver, recovery));
+    }
+
+    private void PreferencesChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+    {
+        if (UiTestHarness.Active) return;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (ThemePreference.Mode == "System") ThemePreference.Apply();
+        });
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= PreferencesChanged;
+        base.OnExit(e);
     }
 
     internal static FormDescriptor Recovery(PhysicalEditor editor, IBuildingSolver solver, RecoveryStore store) =>

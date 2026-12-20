@@ -35,7 +35,7 @@ public sealed partial class PhysicalEditor
     }
 
     private static TextBlock Glyph(string text, double size = 16) =>
-        new() { FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = size, Text = text };
+        new() { FontFamily = (FontFamily)System.Windows.Application.Current.FindResource("IconFont"), FontSize = size, Text = text };
 
     private System.Windows.Shapes.Path Shape(string data, double size, bool filled = false)
     {
@@ -161,8 +161,8 @@ public sealed partial class PhysicalEditor
                 if (mode == 0) SelectAgain();
                 viewport.Focus();
             });
-            var button = Tool(Rail, label, command, Shape(ToolShapes[i], 23, i == 0));
-            button.Height = 34;
+            var button = Tool(Rail, label, command, Shape(ToolShapes[i], 20, i == 0));
+            button.SetResourceReference(HeightProperty, "ToolbarHeight");
             button.Margin = new(0, 1, 0, 1);
             button.Padding = new(4);
             if (i != 0) button.SetBinding(IsEnabledProperty, "Drawing.CanDraw");
@@ -252,23 +252,42 @@ public sealed partial class PhysicalEditor
     private void OptionsMenu(MenuBuilder menu, MenuItem options)
     {
         menu.Choice(options, "Display Units for Forms", UnitDisplayService.Sets.Select(s => (s.Title, s)), editor.Units.Current, set => editor.Units.Current = set);
-        menu.Toggle(options, "Dark Theme", ThemePreference.Dark, value =>
-        {
-            ThemePreference.Change(value);
-            editor.Operation.Status = "The theme applies to windows opened from now on.";
-        });
+        menu.Choice(options, "Theme", new[] { ("Light", "Light"), ("Dark", "Dark"), ("System", "System") },
+            ThemePreference.Mode, ThemePreference.Change, () => ThemePreference.Mode);
         menu.Toggle(options, "Show Grid", true, value =>
         {
             viewport.ShowGrid = value;
             viewport.InvalidateVisual();
         });
-        menu.Toggle(options, "Show Model Explorer", true, value =>
-        {
-            ExplorerWidth.MinWidth = value ? 248 : 0;
-            ExplorerWidth.Width = new GridLength(value ? 288 : 0);
-            ExplorerPane.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
-            Splitter.Visibility = ExplorerPane.Visibility;
-        });
+        menu.Toggle(options, "Show Model Explorer", true, ShowExplorer);
+        menu.Choice(options, "Dock Model Explorer", new[] { ("Left", false), ("Right", true) }, false, DockExplorer);
+    }
+
+    private GridLength explorerSize;
+
+    internal void ShowExplorer(bool visible)
+    {
+        if (visible == (ExplorerPane.Visibility == Visibility.Visible)) return;
+        if (!visible) explorerSize = ExplorerWidth.Width;
+        ExplorerWidth.MinWidth = visible ? (double)FindResource("ExplorerMinimum") : 0;
+        ExplorerWidth.Width = visible ? explorerSize : new GridLength(0);
+        Body.ColumnDefinitions[2].Width = visible ? (GridLength)FindResource("SplitterWidth") : new GridLength(0);
+        ExplorerPane.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        Splitter.Visibility = ExplorerPane.Visibility;
+    }
+
+    internal void DockExplorer(bool right)
+    {
+        var columns = Body.ColumnDefinitions;
+        int target = right ? 3 : 1;
+        if (Grid.GetColumn(ExplorerPane) == target) return;
+        var scene = columns[Grid.GetColumn(ScenePane)];
+        columns.Remove(ExplorerWidth);
+        columns.Remove(scene);
+        columns.Insert(1, right ? scene : ExplorerWidth);
+        columns.Add(right ? ExplorerWidth : scene);
+        Grid.SetColumn(ExplorerPane, target);
+        Grid.SetColumn(ScenePane, right ? 1 : 3);
     }
 
     private void CaptureDrawing()

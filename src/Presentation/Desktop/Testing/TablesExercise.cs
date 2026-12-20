@@ -46,6 +46,17 @@ internal sealed class TablesExercise(PhysicalEditor window, string file) : Edito
             await tables.Loading;
             await Task.Delay(150);
             Require(shown.Grid.Items.Count > 0 && shown.Grid.Columns.Count == tables.Headers.Count, kind + " is empty.");
+            Require(shown.Grid.ItemContainerGenerator.ContainerFromIndex(0) is DataGridRow row &&
+                Math.Abs(row.ActualHeight - 26) < 0.01, "Expected a 26 DIP result row.");
+            var realized = (DataGridRow)shown.Grid.ItemContainerGenerator.ContainerFromIndex(0);
+            Require(Equals(realized.Background, shown.FindResource("Pane")), "Result row lost its theme surface.");
+            if (shown.Grid.Items.Count > 1)
+            {
+                var first = (DataGridRow)shown.Grid.ItemContainerGenerator.ContainerFromIndex(0);
+                var second = (DataGridRow)shown.Grid.ItemContainerGenerator.ContainerFromIndex(1);
+                var pitch = second.TranslatePoint(default, first).Y;
+                Require(Math.Abs(pitch - 26) < 0.01, $"Result row spacing is {pitch} DIP. Margin {first.Margin}, desired {first.DesiredSize}, height {first.Height}, minimum {shown.Grid.MinRowHeight}.");
+            }
             UiTestHarness.CaptureWindow(shown, Path.ChangeExtension(File, kind.Split(' ')[0] + ".png"));
         }
         shown.Close();

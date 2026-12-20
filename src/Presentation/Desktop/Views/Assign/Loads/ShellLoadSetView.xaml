@@ -1,6 +1,6 @@
 <UserControl x:Class="Structural.Hosts.Desktop.ShellLoadSetView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
  <StackPanel>
   <ContentControl Content="{Binding LoadSet}" Focusable="False"/>
-  <TextBlock Text="{Binding Contents}" TextWrapping="Wrap" FontSize="12"/>
+  <TextBlock Text="{Binding Contents}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}"/>
  </StackPanel>
 </UserControl>

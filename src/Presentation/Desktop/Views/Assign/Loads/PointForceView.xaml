@@ -11,6 +11,6 @@
    <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="Margin" Value="0,0,10,0"/></Style></ItemsControl.ItemContainerStyle>
   </ItemsControl>
   <TextBlock Text="On the selected objects now" Style="{DynamicResource Section}"/>
-  <TextBlock Text="{Binding Current}" TextWrapping="Wrap" FontSize="12"/>
+  <TextBlock Text="{Binding Current}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}"/>
  </StackPanel>
 </UserControl>

@@ -50,8 +50,13 @@ internal sealed class FormsExercise(PhysicalEditor window, string file) : Editor
     {
         var dialog = Window.Dialogs.Create(form);
         dialog.Show();
-        dialog.Activate();
-        await Task.Delay(120);
+        // Windows can still be activating the owner after the preceding dialog closes.
+        for (int attempt = 0; attempt < 10; attempt++)
+        {
+            dialog.Activate();
+            await Task.Delay(120);
+            if (dialog.IsKeyboardFocusWithin) break;
+        }
         var first = Keyboard.FocusedElement as FrameworkElement;
         Require(first != null && dialog.IsKeyboardFocusWithin, form.Id + " did not take focus.");
         var seen = new HashSet<object> { first! };

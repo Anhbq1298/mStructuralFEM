@@ -1,9 +1,9 @@
 <UserControl x:Class="Structural.Hosts.Desktop.ExtrudeJointsView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
  <StackPanel>
   <UniformGrid Columns="3">
-   <ContentControl Content="{Binding DX}" Focusable="False" Margin="0,0,10,0"/>
-   <ContentControl Content="{Binding DY}" Focusable="False" Margin="0,0,10,0"/>
-   <ContentControl Content="{Binding DZ}" Focusable="False" Margin="0,0,10,0"/>
+   <ContentControl Content="{Binding DX}" Focusable="False" Margin="{StaticResource ColumnGap}"/>
+   <ContentControl Content="{Binding DY}" Focusable="False" Margin="{StaticResource ColumnGap}"/>
+   <ContentControl Content="{Binding DZ}" Focusable="False" Margin="{StaticResource ColumnGap}"/>
   </UniformGrid>
   <ContentControl Content="{Binding Section}" Focusable="False"/>
  </StackPanel>

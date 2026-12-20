@@ -13,14 +13,15 @@ public sealed partial class BuildingWindow : Window
     readonly Study study;
     readonly StudyResultsViewModel results;
     readonly DataGrid modes = new() { AutoGenerateColumns = true, IsReadOnly = true, CanUserSortColumns = false, SelectionMode = DataGridSelectionMode.Single, HeadersVisibility = DataGridHeadersVisibility.Column };
-    readonly TextBlock caption = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new(16) };
+    readonly TextBlock caption = new() { Style = (Style)System.Windows.Application.Current.FindResource("SectionHeading"), Margin = new(16) };
     public BuildingWindow(Study analysis, string name)
     {
+        SetResourceReference(StyleProperty, "WorkstationWindow");
         study = analysis;
         results = new(study);
         members = new(study);
-        SetResourceReference(BackgroundProperty, "ApplicationBackgroundBrush");
-        SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
+        SetResourceReference(BackgroundProperty, "Chrome");
+        SetResourceReference(ForegroundProperty, "Ink");
         var r = study.Result;
         Width = 1160;
         Height = 710;
@@ -35,7 +36,7 @@ public sealed partial class BuildingWindow : Window
             DockPanel.SetDock(item, side);
             root.Children.Add(item);
         }
-        Place(new TextBlock { Text = name + "    /    " + (study.StoryPDelta ? "Mass-based P-Delta" : study.LoadPDelta ? "P-Delta from loads" : "Linear elastic"), FontSize = 21, FontWeight = FontWeights.SemiBold }, Dock.Top);
+        Place(new TextBlock { Text = name + "    /    " + (study.StoryPDelta ? "Mass-based P-Delta" : study.LoadPDelta ? "P-Delta from loads" : "Linear elastic"), Style = (Style)FindResource("SectionHeading") }, Dock.Top);
         Place(new TextBlock { Text = $"{study.Model.Nodes.Length} joints     ·     {study.Model.Frames.Length} frames     ·     {(study.Model.Quads.IsDefaultOrEmpty ? $"{study.Model.Panels.Length} triangles" : $"{study.Model.Quads.Length} quads")}     ·     {r.MassKg.Sum():N2} kg     ·     Base FZ   {r.Base[2] / 1000:N3} kN", Margin = new(0, 6, 0, 18) }, Dock.Top);
         if (study.Model.Input is { } prepared)
             Place(new TextBlock { Text = $"Resolved model   /   {prepared.Objects.Length:N0} physical objects    /    {prepared.Equations.Count(x => x >= 0):N0} equations    /    Diagonal correction {prepared.DiagonalRatio:G3}", Margin = new(0, 0, 0, 8) }, Dock.Top);
@@ -75,7 +76,7 @@ public sealed partial class BuildingWindow : Window
             var area = new DockPanel();
             Grid.SetRow(area, index);
             tables.Children.Add(area);
-            var label = new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new(0, 8, 0, 10) };
+            var label = new TextBlock { Text = title, Style = (Style)FindResource("SectionHeading"), Margin = new(0, 8, 0, 10) };
             DockPanel.SetDock(label, Dock.Top);
             area.Children.Add(label);
             grid.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -101,6 +102,8 @@ public sealed partial class BuildingWindow : Window
         modes.SelectionChanged += (_, _) => Draw();
         modes.SelectedIndex = 0;
     }
+    internal void RefreshPalette() => Draw();
+
     void Draw()
     {
         if (plot.ActualWidth < 2 || plot.ActualHeight < 2)

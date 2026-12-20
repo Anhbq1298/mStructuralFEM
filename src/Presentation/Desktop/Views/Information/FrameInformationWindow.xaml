@@ -1,28 +1,28 @@
 <Window x:Class="Structural.Hosts.Desktop.FrameInformationWindow" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="{Binding Title}" Width="755" Height="605" MinWidth="555" MinHeight="365" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
- FontFamily="Segoe UI" FontSize="13" Background="{DynamicResource Pane}" Foreground="{DynamicResource Ink}">
+ Title="{Binding Title}" Width="{StaticResource InfoWidth}" Height="{StaticResource InfoHeight}" MinWidth="{StaticResource InfoMinWidth}" MinHeight="{StaticResource InfoMinHeight}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ Style="{DynamicResource WorkstationWindow}" Background="{DynamicResource Pane}" Foreground="{DynamicResource Ink}">
  <Window.Resources>
   <DataTemplate x:Key="Rows">
    <DataGrid ItemsSource="{Binding}" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserSortColumns="False" HeadersVisibility="Column"
-    RowHeight="26" FontSize="12" GridLinesVisibility="Horizontal">
+    FontSize="{DynamicResource CaptionSize}" GridLinesVisibility="Horizontal">
     <DataGrid.Columns>
-     <DataGridTextColumn Header="Property" Binding="{Binding Key}" Width="190"/>
-     <DataGridTextColumn Header="Value" Binding="{Binding Value}" MinWidth="430" Width="*"/>
+     <DataGridTextColumn Header="Property" Binding="{Binding Key}" Width="{StaticResource PropertyColumn}"/>
+     <DataGridTextColumn Header="Value" Binding="{Binding Value}" MinWidth="{StaticResource PropertyValueMinimum}" Width="*"/>
     </DataGrid.Columns>
    </DataGrid>
   </DataTemplate>
  </Window.Resources>
- <DockPanel Margin="16">
-  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,13">
-   <TextBlock Text="Object ID" FontWeight="SemiBold"/>
-   <TextBlock Text="{Binding Identity}" TextWrapping="Wrap" Margin="0,7,0,4"/>
+ <DockPanel Margin="{StaticResource WindowInset}">
+  <StackPanel DockPanel.Dock="Top" Margin="{StaticResource TitleGap}">
+   <TextBlock Text="Object ID" FontWeight="{DynamicResource EmphasisWeight}"/>
+   <TextBlock Text="{Binding Identity}" TextWrapping="Wrap" Margin="{StaticResource SectionGap}"/>
    <TextBlock Text="{Binding Provenance}" TextWrapping="Wrap" Opacity="0.75"/>
   </StackPanel>
-  <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-   <Button x:Name="EditKey" Content="_Edit in Properties" Click="EditClick" Margin="0,0,8,0"/>
-   <Button Content="Close" IsCancel="True" MinWidth="90"/>
+  <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="{StaticResource GroupGap}">
+   <Button x:Name="EditKey" Content="_Edit in Properties" Click="EditClick" Margin="{StaticResource ColumnGap}"/>
+   <Button Content="Close" IsCancel="True" MinWidth="{StaticResource ActionMinimum}"/>
   </StackPanel>
-  <TextBlock DockPanel.Dock="Bottom" Text="{Binding Note}" TextWrapping="Wrap" Margin="2,10,0,0"/>
+  <TextBlock DockPanel.Dock="Bottom" Text="{Binding Note}" TextWrapping="Wrap" Margin="{StaticResource GroupGap}"/>
   <TabControl ItemContainerStyle="{DynamicResource SideTab}" SelectedIndex="1">
    <TabItem Header="Geometry" Content="{Binding Geometry}" ContentTemplate="{StaticResource Rows}"/>
    <TabItem Header="Assignments" Content="{Binding Assignments}" ContentTemplate="{StaticResource Rows}"/>

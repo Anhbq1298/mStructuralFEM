@@ -25,7 +25,9 @@ public sealed partial class BuildingWindow
         area.RowDefinitions.Add(new() { Height = GridLength.Auto }); area.RowDefinitions.Add(new());
         memberTab.Content = area;
         Column(groups, "Family", "Family"); Column(groups, "Category", "CategoryName", 1.5); Column(groups, "Objects", "Objects"); Column(groups, "Elements", "Elements"); Column(groups, "Review", "Review");
-        groups.RowHeight = 29; groups.ItemsSource = members.Categories; groups.CanUserSortColumns = false; area.Children.Add(groups);
+        groups.ItemsSource = members.Categories;
+        groups.CanUserSortColumns = false;
+        area.Children.Add(groups);
         var filter = new TextBox { Margin = new(0, 8, 0, 8), ToolTip = "Filter by label, story or section" };
         System.Windows.Automation.AutomationProperties.SetName(filter, "Filter by label, story or section");
         var bar = new DockPanel(); bar.Children.Add(new TextBlock { Text = "Label, story or section    ", VerticalAlignment = VerticalAlignment.Center }); bar.Children.Add(filter);

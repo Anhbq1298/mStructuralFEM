@@ -20,7 +20,9 @@ A truss is a model whose frame sections carry axial force only. In Define > Sect
 
 File > Examples > Space truss opens a pyramid of four bars. For a 2 m test bar of 0.002 m² and 200 GPa, lock XYZ at the origin and YZ at the far end, assign 10000 N along X to the gravity pattern and run Gravity. Expect UX = 0.00005 m.
 
-Old .mstruct files open as such models and save as .mstructural. Options > Dark Theme applies to windows opened afterwards and is remembered.
+Old .mstruct files open as such models and save as .mstructural. Choose **Options > Theme** to switch between Light, Dark and System. Open windows follow the choice and the application remembers it. System follows the Windows app color preference.
+
+Use **Options > Dock Model Explorer** to move the explorer and properties to either side. Drag the divider to resize them. **Options > Show Model Explorer** hides or restores the panel at its previous width. The status bar shows selection count and form units. On a plan with a grid, the pointer readout shows snapped X and Y and the snap step in metres.
 
 The CLI still accepts a .mstruct path and a .json output path. Joint vectors are flattened XYZ triples in listed ID order. Axial values follow bar IDs. Failure returns 1. Use --sample sample.mstructural to write the example.
 

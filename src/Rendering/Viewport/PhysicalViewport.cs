@@ -34,7 +34,14 @@ public sealed partial class PhysicalViewport : FrameworkElement
     public void ShowInspection(ObjectId? id) => Selected = id;
     public SelectionService Selection { get; }
     private Rect? window;
-    public bool Dark { get; }
+    public bool Dark { get; private set; }
+
+    public void SetTheme(bool dark)
+    {
+        Dark = dark;
+        InvalidateVisual();
+    }
+
     public Action<ObjectId>? Inspect { get; set; }
     public StoryId? Level { get => Display.Level; set => Display.Level = value; }
     public bool ShowJoints { get => Display.ShowJoints; set => Display.ShowJoints = value; }
@@ -197,8 +204,8 @@ public sealed partial class PhysicalViewport : FrameworkElement
     {
         hits.Clear();
         Brush Resource(string key) => (Brush)FindResource(key);
-        var foreground = Resource(Dark ? "EditorLight" : "EditorInk");
-        var accent = Resource(Dark ? "EditorHighlight" : "Accent");
+        var foreground = Resource("Ink");
+        var accent = Resource("Selected");
         colors ??= new(Model, ColorBy);
         // One pen and one fill for each colour. Widths are screen pixels and do not grow with zoom.
         var inks = new Dictionary<Color, (Brush Brush, Pen Line, Pen Edge, Pen Dashed)>();
@@ -215,7 +222,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
         var highlights = new List<Geometry>();
         var chosen = Selection.Ids.ToHashSet();
         var selected = new Pen(accent, 2.4) { DashStyle = new([4, 2], 0) };
-        var surface = Dark ? Resource("Night") : Brushes.White;
+        var surface = Resource("Pane");
         dc.DrawRectangle(surface, null, new Rect(RenderSize));
         var points = Camera.Project(Model, RenderSize, out var project);
         if (!Camera.Plan && ShowGrid) DrawBasePlane(dc, project);

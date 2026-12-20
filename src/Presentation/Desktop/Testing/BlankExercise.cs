@@ -12,6 +12,24 @@ internal sealed class BlankExercise(PhysicalEditor window, string file) : Editor
         await Idle();
         var viewport = Window.Viewport;
         var tools = Window.DrawingButtons;
+        Require(Math.Abs(Window.DrawMode.ActualHeight - 28) < 0.01, "Expected a 28 DIP drawing input.");
+        double initial = viewport.ActualWidth;
+        Window.DockExplorer(true);
+        Window.UpdateLayout();
+        Require(Grid.GetColumn(Window.ExplorerPane) == 3 && viewport.ActualWidth == initial, "Docking changed the viewport width.");
+        Window.ShowExplorer(false);
+        Window.UpdateLayout();
+        Require(viewport.ActualWidth > initial, "Collapsing the explorer did not release space.");
+        Window.ShowExplorer(true);
+        Window.DockExplorer(false);
+        Window.UpdateLayout();
+        Require(viewport.ActualWidth == initial, "Explorer width was lost.");
+        ThemePreference.Change("System");
+        Require(ThemePreference.Mode == "System", "System mode was not retained.");
+        ThemePreference.Change(UiTestHarness.Dark ? "Light" : "Dark");
+        Require(viewport.Dark != UiTestHarness.Dark, "The live viewport did not follow the palette.");
+        ThemePreference.Change(UiTestHarness.Dark ? "Dark" : "Light");
+        Require(viewport.Dark == UiTestHarness.Dark, "The viewport did not restore its palette.");
         Require(Model.Points.IsEmpty && viewport.Camera.Plan && !Editor.Analysis.RunCommand.CanExecute(null) && Window.DrawMode.Focus() &&
             Window.DrawMode.MoveFocus(new(FocusNavigationDirection.Next)) && Window.ActiveLevel.IsKeyboardFocusWithin, "Blank startup or keyboard traversal failed.");
         Require(tools[0].Focus() && tools[0].MoveFocus(new(FocusNavigationDirection.Next)) && tools[1].IsKeyboardFocused, "Drawing toolbar keyboard traversal failed.");

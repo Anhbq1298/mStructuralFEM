@@ -56,7 +56,7 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
 
     public string Heading => Name + (IsDirty ? "  *" : "");
     public string Title => "mStructural   /   " + Heading;
-    public string Counts => $"Physical model    /    {Model.Points.Length} points    \u00B7    {Model.Frames.Length} frames    \u00B7    {Model.Areas.Length} areas    /    SI";
+    public string Counts => $"{Model.Points.Length} points  /  {Model.Frames.Length} frames  /  {Model.Areas.Length} areas";
 
     /// <summary>Shows the new model and selects the given object, or keeps the selection.</summary>
     public Func<ObjectId?, CancellationToken, Task> Refresh { get; set; } = (_, _) => Task.CompletedTask;

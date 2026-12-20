@@ -11,6 +11,6 @@
   <ContentControl Content="{Binding X}" Focusable="False"/>
   <ContentControl Content="{Binding Y}" Focusable="False"/>
   <TextBlock Text="On this diaphragm now" Style="{DynamicResource Section}"/>
-  <TextBlock Text="{Binding Current}" TextWrapping="Wrap" FontSize="12"/>
+  <TextBlock Text="{Binding Current}" TextWrapping="Wrap" FontSize="{DynamicResource CaptionSize}"/>
  </StackPanel>
 </UserControl>

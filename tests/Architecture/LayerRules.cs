@@ -9,6 +9,35 @@ namespace Architecture;
 
 public class LayerRules
 {
+    [Fact]
+    public void EngineeringViewsShareWorkstationTokens()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(root.FullName, ".agents")))
+            root = root.Parent ?? throw new DirectoryNotFoundException();
+        var desktop = Path.Combine(root.FullName, "src", "Presentation", "Desktop");
+        var keys = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Key";
+        Dictionary<string, string> Palette(string name) =>
+            XDocument.Load(Path.Combine(desktop, "Themes", name + ".xaml")).Root!.Elements()
+                .ToDictionary(e => e.Attribute(keys)!.Value, e => e.Attribute("Color")!.Value);
+        var light = Palette("Light");
+        var dark = Palette("Dark");
+        Assert.Equal(light.Keys.Order(), dark.Keys.Order());
+        Assert.Equal(("#F5F6F8", "#FFFFFF"), (light["Chrome"], light["Pane"]));
+        Assert.Equal(("#181A1E", "#22252A"), (dark["Chrome"], dark["Pane"]));
+        foreach (var color in light.Values.Concat(dark.Values))
+            Assert.Matches("^#[0-9A-F]{6}$", color);
+
+        var local = from file in Directory.EnumerateFiles(Path.Combine(desktop, "Views"), "*.xaml", SearchOption.AllDirectories)
+                    from element in XDocument.Load(file).Descendants()
+                    from attribute in element.Attributes()
+                    where attribute.Name.LocalName is "FontSize" or "FontFamily" or "FontWeight" or "Padding" or "Margin"
+                        or "Width" or "Height" or "MinWidth" or "MinHeight" or "Foreground" or "Background" or "RowHeight"
+                    where !attribute.Value.StartsWith('{') && attribute.Value is not ("Auto" or "*" or "Transparent")
+                    select $"{Path.GetFileName(file)} {attribute}";
+        Assert.Empty(local);
+    }
+
     private const string Prefix = "mStructural.";
     private static readonly Dictionary<string, (string Directory, string Namespace, string[] Dependencies)> Projects = new()
     {

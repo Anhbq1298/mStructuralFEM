@@ -1,19 +1,19 @@
 <UserControl x:Class="Structural.Hosts.Desktop.StoriesView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <StackPanel>
-  <DockPanel Margin="0,0,0,6"><Button DockPanel.Dock="Right" Content="Add story on top" Command="{Binding AddCommand}"/>
-   <TextBlock Text="Stories, from the top" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
-  <Grid Margin="0,0,0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/><ColumnDefinition Width="100"/><ColumnDefinition Width="150"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-   <TextBlock Text="Name"/><TextBlock Grid.Column="1" Text="{Binding HeightTitle}" Margin="8,0,0,0"/><TextBlock Grid.Column="3" Text="Similar to" Margin="8,0,0,0"/></Grid>
+  <DockPanel Margin="{StaticResource FieldGap}"><Button DockPanel.Dock="Right" Content="Add story on top" Command="{Binding AddCommand}"/>
+   <TextBlock Text="Stories, from the top" FontWeight="{DynamicResource EmphasisWeight}" VerticalAlignment="Center"/></DockPanel>
+  <Grid Margin="{StaticResource CaptionGap}"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="{StaticResource LabelColumn}"/><ColumnDefinition Width="{StaticResource NumberColumn}"/><ColumnDefinition Width="{StaticResource ChoiceColumn}"/><ColumnDefinition Width="{StaticResource ShortColumn}"/></Grid.ColumnDefinitions>
+   <TextBlock Text="Name"/><TextBlock Grid.Column="1" Text="{Binding HeightTitle}" Margin="{StaticResource ActionGap}"/><TextBlock Grid.Column="3" Text="Similar to" Margin="{StaticResource ActionGap}"/></Grid>
   <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
    <ItemsControl.ItemTemplate><DataTemplate>
-    <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/><ColumnDefinition Width="100"/><ColumnDefinition Width="150"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+    <Grid Margin="{StaticResource RowInset}"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="{StaticResource LabelColumn}"/><ColumnDefinition Width="{StaticResource NumberColumn}"/><ColumnDefinition Width="{StaticResource ChoiceColumn}"/><ColumnDefinition Width="{StaticResource ShortColumn}"/></Grid.ColumnDefinitions>
      <TextBox Text="{Binding Name.Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Story name"/>
-     <ContentControl Grid.Column="1" Content="{Binding Height}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False" Margin="8,0,0,0"/>
-     <ContentControl Grid.Column="2" Content="{Binding Master}" Focusable="False" Margin="8,0,0,0"/>
-     <ComboBox Grid.Column="3" Margin="8,0,0,0" ItemsSource="{Binding Similar.Options}" SelectedItem="{Binding Similar.Selected}" DisplayMemberPath="Text" AutomationProperties.Name="Similar to"/>
-     <Button Grid.Column="4" Margin="8,0,0,0" Content="Remove" IsEnabled="{Binding Height.IsEnabled}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/></Grid>
+     <ContentControl Grid.Column="1" Content="{Binding Height}" ContentTemplate="{DynamicResource NumberOnly}" Focusable="False" Margin="{StaticResource ActionGap}"/>
+     <ContentControl Grid.Column="2" Content="{Binding Master}" Focusable="False" Margin="{StaticResource ActionGap}"/>
+     <ComboBox Grid.Column="3" Margin="{StaticResource ActionGap}" ItemsSource="{Binding Similar.Options}" SelectedItem="{Binding Similar.Selected}" DisplayMemberPath="Text" AutomationProperties.Name="Similar to"/>
+     <Button Grid.Column="4" Margin="{StaticResource ActionGap}" Content="Remove" IsEnabled="{Binding Height.IsEnabled}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/></Grid>
    </DataTemplate></ItemsControl.ItemTemplate>
   </ItemsControl>
-  <ContentControl Content="{Binding Base}" Focusable="False" Margin="0,6,0,0"/>
+  <ContentControl Content="{Binding Base}" Focusable="False" Margin="{StaticResource GroupGap}"/>
  </StackPanel>
 </UserControl>

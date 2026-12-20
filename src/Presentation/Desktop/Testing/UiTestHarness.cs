@@ -63,8 +63,12 @@ internal static class UiTestHarness
     internal static void CaptureWindow(Window window, string file)
     {
         var dpi = VisualTreeHelper.GetDpi(window);
-        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(window.ActualWidth * dpi.DpiScaleX),
-            (int)Math.Ceiling(window.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY,
+        // Additional raster scales exercise vector output without changing Windows display settings.
+        double scale = file.Contains("Dpi144") ? 1.5 : file.Contains("Dpi192") ? 2 : 0;
+        double x = scale > 0 ? scale : dpi.DpiScaleX;
+        double y = scale > 0 ? scale : dpi.DpiScaleY;
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(window.ActualWidth * x),
+            (int)Math.Ceiling(window.ActualHeight * y), 96 * x, 96 * y,
             PixelFormats.Pbgra32);
         bitmap.Render(window);
         var encoder = new PngBitmapEncoder();

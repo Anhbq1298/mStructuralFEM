@@ -1,17 +1,17 @@
 <UserControl x:Class="Structural.Hosts.Desktop.DefinitionManagerView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
- <DockPanel Height="330">
-  <TextBox DockPanel.Dock="Top" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" ToolTip="Search by name or type" AutomationProperties.Name="Search"/>
-  <StackPanel DockPanel.Dock="Right" Width="112" Margin="10,0,0,0">
+ <DockPanel Height="{StaticResource ManagerHeight}">
+  <TextBox DockPanel.Dock="Top" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Margin="{StaticResource FieldGap}" ToolTip="Search by name or type" AutomationProperties.Name="Search"/>
+  <StackPanel DockPanel.Dock="Right" Width="{StaticResource ManagerActionsWidth}" Margin="{StaticResource ActionGap}">
    <Button Content="A_dd..." Command="{Binding AddCommand}" HorizontalAlignment="Stretch"/>
-   <Button Content="Add _Copy..." Command="{Binding CopyCommand}" HorizontalAlignment="Stretch" Margin="0,6,0,0"/>
-   <Button Content="_Modify..." Command="{Binding ModifyCommand}" HorizontalAlignment="Stretch" Margin="0,6,0,0"/>
-   <Button Content="D_elete" Command="{Binding DeleteCommand}" HorizontalAlignment="Stretch" Margin="0,6,0,0"/>
+   <Button Content="Add _Copy..." Command="{Binding CopyCommand}" HorizontalAlignment="Stretch" Margin="{StaticResource GroupGap}"/>
+   <Button Content="_Modify..." Command="{Binding ModifyCommand}" HorizontalAlignment="Stretch" Margin="{StaticResource GroupGap}"/>
+   <Button Content="D_elete" Command="{Binding DeleteCommand}" HorizontalAlignment="Stretch" Margin="{StaticResource GroupGap}"/>
   </StackPanel>
   <ListBox x:Name="List" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Definitions"
    ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="ListDoubleClick" KeyDown="ListKeyDown">
    <ListBox.ItemTemplate><DataTemplate>
-    <StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-     <TextBlock Text="{Binding Detail}" FontSize="12" Opacity="0.8" TextTrimming="CharacterEllipsis"/></StackPanel>
+    <StackPanel><TextBlock Text="{Binding Name}" FontWeight="{DynamicResource EmphasisWeight}" TextTrimming="CharacterEllipsis"/>
+     <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource CaptionSize}" Opacity="0.8" TextTrimming="CharacterEllipsis"/></StackPanel>
    </DataTemplate></ListBox.ItemTemplate>
   </ListBox>
  </DockPanel>
