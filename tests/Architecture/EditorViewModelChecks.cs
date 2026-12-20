@@ -256,11 +256,12 @@ public sealed class EditorViewModelChecks : IDisposable
         tables.Filter = editor.Document.Model.Frames[0].Label;
         Assert.InRange(tables.Rows.Count, 1, every - 1);
         windows.File = Path.Combine(folder, "forces.csv");
-        await tables.ExportCommand.ExecuteAsync(null);
+        var writing = tables.ExportCommand.ExecuteAsync(null);
+        editor.Units.Current = UnitDisplayService.Sets[1];
+        await writing;
         var lines = File.ReadAllLines(windows.File);
         Assert.Equal(every + 1, lines.Length);
         Assert.StartsWith("Story,Frame,Element,Station (m),Step,P (kN)", lines[0]);
-        editor.Units.Current = UnitDisplayService.Sets[1];
         Assert.Contains("P (N)", tables.Headers);
 
         // The modal case has only its own table.
@@ -275,6 +276,18 @@ public sealed class EditorViewModelChecks : IDisposable
         Assert.Null(await editor.Document.Submit([new DefineLoadPattern(new(new("NEW"), LoadPatternType.Live, 0))]));
         Assert.NotEqual("", tables.Stale);
         Assert.Equal(3, tables.Rows.Count);
+        tables.Source = tables.Sources[0];
+        release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        tables.BuildShape = async (source, _) =>
+        {
+            await release.Task;
+            return await build(source, CancellationToken.None);
+        };
+        var closing = tables.ShapeCommand.ExecuteAsync(null);
+        tables.Dispose();
+        release.SetResult();
+        await closing;
+        Assert.Single(windows.Studies);
     }
 
     [Fact]
@@ -324,6 +337,32 @@ public sealed class EditorViewModelChecks : IDisposable
         Assert.Equal(6, windows.Opened.Last().Session.Document.Definitions.Stories.Length);
         editor.Inspect(editor.Document.Model.Frames[0].Id);
         Assert.Single(windows.Frames);
+    }
+
+    [Fact]
+    public async Task FailedSaveRetainsDestinationAndDirtyHistory()
+    {
+        var session = new Session(BlankModel.Create());
+        using var editor = EditorFactory.Create(new(session, "A", "A.mstructural"),
+            new BuildingAnalysis(), windows, store: new FailingModelStore());
+        await editor.Load();
+        Assert.Null(await editor.Document.Submit([new DefineGroup(new("G"))]));
+        await editor.Document.SaveTo("B.mstructural");
+        Assert.Contains("Test write failed", editor.Operation.Status);
+        Assert.Equal("A.mstructural", editor.Document.Destination);
+        Assert.True(editor.Document.IsDirty);
+        Assert.True(session.History.CanUndo);
+    }
+
+    [Fact]
+    public void CleanupFailureStillReleasesRecoveryOwnership()
+    {
+        var copy = new RecoveryStore(folder).Begin();
+        var held = Assert.Single(Directory.GetFiles(folder, "*.lock"));
+        // A directory in place of the description makes File.Delete fail on Windows.
+        Directory.CreateDirectory(Path.ChangeExtension(held, ".json"));
+        Assert.Throws<UnauthorizedAccessException>(copy.Dispose);
+        Assert.False(File.Exists(held));
     }
 
     [Fact]

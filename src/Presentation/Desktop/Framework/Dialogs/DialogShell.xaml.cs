@@ -35,7 +35,11 @@ internal sealed partial class DialogShell : Window
         Body.Content = form.View();
         model.CloseRequested += Close;
         Closed += (_, _) => model.Dispose();
-        Loaded += (_, _) => Body.MoveFocus(new(FocusNavigationDirection.First));
+        Loaded += (_, _) =>
+        {
+            if (!Body.MoveFocus(new(FocusNavigationDirection.First)) || !IsKeyboardFocusWithin)
+                HelpKey.Focus();
+        };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.F1) return;

@@ -70,11 +70,14 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
     public Task<string?> Submit(ImmutableArray<IModelCommand> batch) => Submit((_, _) => batch);
 
     /// <summary>The batch is made from the current model inside the same operation.</summary>
-    public async Task<string?> Submit(Func<PhysicalModel, CancellationToken, ImmutableArray<IModelCommand>> make)
+    public async Task<string?> Submit(Func<PhysicalModel, CancellationToken, ImmutableArray<IModelCommand>> make) =>
+        (await Apply(make)).Message;
+
+    public async Task<EditOutcome> Apply(Func<PhysicalModel, CancellationToken, ImmutableArray<IModelCommand>> make)
     {
-        if (operation.IsBusy) return "Wait until the current operation ends.";
-        if (NeedsRefresh) return RefreshWarning;
-        string? error = "Cancelled";
+        if (operation.IsBusy) return new(EditOutcome.State.Rejected, "Wait until the current operation ends.");
+        if (NeedsRefresh) return new(EditOutcome.State.Rejected, RefreshWarning);
+        var outcome = new EditOutcome(EditOutcome.State.Cancelled, "Cancelled");
         await operation.Run(async token =>
         {
             ObjectId? drawn;
@@ -84,13 +87,14 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
             }
             catch (Exception failure) when (failure is not OperationCanceledException)
             {
-                error = failure.Message;
+                outcome = new(EditOutcome.State.Rejected, failure.Message);
                 throw;
             }
             await Present(drawn);
-            error = NeedsRefresh ? RefreshWarning : null;
+            outcome = NeedsRefresh ? new(EditOutcome.State.RefreshFailed, RefreshWarning)
+                : new(EditOutcome.State.Committed);
         });
-        return error;
+        return outcome;
     }
 
     private async Task Present(ObjectId? preferred)
@@ -134,8 +138,15 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
         Destination = file;
         // Set before waiting, so that the timer starts no new copy of a saved model.
         saved = model.Version;
-        if (recovery != null) await recovery.Clear();
         operation.Status = "Saved " + file;
+        try
+        {
+            if (recovery != null) await recovery.Clear();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            operation.Status += ". The recovery copy was not removed. " + error.Message;
+        }
     });
 
     /// <summary>Writes the recovery copy when there is something new to keep. Runs beside other work, because a model never changes.

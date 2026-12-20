@@ -133,9 +133,11 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
                 Say(Unchanged);
                 return true;
             }
-            if (await Context.Submit(commands) is { } error)
+            var outcome = await Context.Apply(commands);
+            if (outcome.Result != EditOutcome.State.Committed)
             {
-                Say(error, true);
+                if (outcome.Result == EditOutcome.State.RefreshFailed) Committed();
+                Say(outcome.Message!, true);
                 return false;
             }
             string done = Done;

@@ -65,6 +65,14 @@ internal sealed class FormContext : IDisposable
     /// <summary>Runs the commands as one undo step. Returns the error, or null.</summary>
     public Task<string?> Submit(ImmutableArray<IModelCommand> commands) => submit(commands);
 
+    public async Task<EditOutcome> Apply(ImmutableArray<IModelCommand> commands)
+    {
+        if (disposed) return new(EditOutcome.State.Rejected, "The document is closed.");
+        if (document != null) return await document.Apply((_, _) => commands);
+        return await submit(commands) is { } error ? new(EditOutcome.State.Rejected, error)
+            : new(EditOutcome.State.Committed);
+    }
+
     private Task<string?> Direct(ImmutableArray<IModelCommand> commands)
     {
         try

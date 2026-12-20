@@ -157,8 +157,10 @@ public class LayerRules
         Assert.Contains("Structural.Hosts.Desktop.BuildingWindow", views);
         Assert.Empty(ViewModelReferences.Find(desktop.Location, views.Append("Structural.Hosts.Desktop.FormDescriptor").ToHashSet()));
         // The rule itself: a factory in a lambda is found, in a ViewModel and in a base class.
-        string[] found = ViewModelReferences.Find(typeof(LayerRules).Assembly.Location, ViewNames(typeof(LayerRules).Assembly));
-        Assert.Equal([$"{nameof(LeakyViewModel)} names {nameof(SampleView)}", $"{nameof(LeakyViewModelBase)} names {nameof(SampleView)}"], found);
+        var forbidden = ViewNames(typeof(LayerRules).Assembly);
+        forbidden.Add("Structural.Hosts.Desktop.FormDescriptor");
+        string[] found = ViewModelReferences.Find(typeof(LayerRules).Assembly.Location, forbidden);
+        Assert.Equal([$"{nameof(DescriptorViewModel)} names FormDescriptor", $"{nameof(LeakyViewModel)} names {nameof(SampleView)}", $"{nameof(LeakyViewModelBase)} names {nameof(SampleView)}"], found);
     }
 
     private static HashSet<string> ViewNames(Assembly assembly) =>

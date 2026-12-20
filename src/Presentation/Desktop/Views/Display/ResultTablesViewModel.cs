@@ -77,8 +77,9 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
         set
         {
             if (disposed || value == null || !SetProperty(ref source, value)) return;
-            shaping?.Cancel();
+            var previous = shaping;
             shaping = null;
+            previous?.Cancel();
             ShowKinds();
         }
     }
@@ -123,8 +124,9 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
 
     private async Task Load()
     {
-        loading?.Cancel();
+        var previous = loading;
         loading = null;
+        previous?.Cancel();
         table = null;
         all = [];
         Headers = [];
@@ -184,12 +186,13 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
     /// <summary>Writes the whole table, without the filter, in the display units.</summary>
     private async Task Export()
     {
-        if (disposed || table is not { } made || windows.AskSave("CSV text|*.csv", ".csv") is not { } file) return;
+        if (disposed || table is not { } made) return;
+        var fixedUnits = new UnitDisplayService { Current = units.Current };
+        if (windows.AskSave("CSV text|*.csv", ".csv") is not { } file) return;
         try
         {
             // The columns are named before the work leaves this thread, so a unit change cannot mix units.
-            var headers = made.Columns.ToDictionary(c => c, c => ResultUnits.Header(c, units));
-            var fixedUnits = new UnitDisplayService { Current = units.Current };
+            var headers = made.Columns.ToDictionary(c => c, c => ResultUnits.Header(c, fixedUnits));
             await Task.Run(() => File.WriteAllText(file, CsvTable.Write(made, c => headers[c], (v, c) => ResultUnits.Value(v, c, fixedUnits)), new System.Text.UTF8Encoding(true)));
             if (!disposed && table == made) Message = "Saved " + file;
         }
@@ -205,7 +208,7 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
         shaping?.Cancel();
         using var current = shaping = new();
         var from = Chosen;
-        var title = $"{snapshotName} ? {source!.Text} ? snapshot {version.Value.ToString("N")[..8]}";
+        var title = $"{snapshotName} \u00B7 {source!.Text} \u00B7 snapshot {version.Value.ToString("N")[..8]}";
         try
         {
             var study = await BuildShape(from, current.Token);

@@ -94,6 +94,18 @@ public sealed class FormChecks
     {
         var context = Open(Beams);
         using var form = new FrameDistributedLoadViewModel(context);
+        var initial = context.Model;
+        form.Kind.Selected = form.Kind.Options[1];
+        form.Distances.Selected = form.Distances.Options[1];
+        form.Uniform.Text = "8";
+        form.Reset();
+        Assert.Same(initial, context.Model);
+        Assert.Equal("kN/m", form.Uniform.Unit);
+        Assert.Null(form.Uniform.Value);
+        Assert.Equal("kN/m", form.Rows[0].Value.Unit);
+        form.Rows[0].Distance.Text = "1.1";
+        Assert.NotNull(form.Rows[0].Distance.Error);
+        form.Reset();
         form.Pattern.Selected = form.Pattern.Options.First(o => Equals(o.Value, Dead));
         form.Uniform.Text = "12";
         Assert.Equal("kN/m", form.Uniform.Unit);
