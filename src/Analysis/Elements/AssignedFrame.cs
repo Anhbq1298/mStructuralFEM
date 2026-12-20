@@ -15,6 +15,28 @@ public static class AssignedFrame
             (1 - grid / 3) * f.Depth / 2, (1 - grid % 3) * f.Width / 2);
     }
 
+    /// <summary>Local movement of the ends of the flexible part from the global movement of the nodes.</summary>
+    internal static double[,] EndMotion(Frame f, V3[] axes)
+    {
+        var map = new double[Size, Size];
+        for (int node = 0; node < 2; node++)
+        {
+            int start = node * NodeSize;
+            var arm = Arm(f, node == 1);
+            for (int d = 0; d < 3; d++)
+            {
+                var spin = new V3(axes[0][d], axes[1][d], axes[2][d]).Cross(arm);
+                for (int row = 0; row < 3; row++)
+                {
+                    map[start + row, start + d] = axes[row][d];
+                    map[start + row + 3, start + d + 3] = axes[row][d];
+                    map[start + row, start + d + 3] = spin[row];
+                }
+            }
+        }
+        return map;
+    }
+
     public static double[,] Matrix(V3 span, Frame f)
     {
         var settings = f.Assignments ?? new();
@@ -34,22 +56,7 @@ public static class AssignedFrame
         }
         Elements.ValidateFrame(f.Material, f.Width, f.Depth, factors);
         var axes = Elements.Axes(span, factors.Angle);
-        var map = new double[Size, Size];
-        for (int node = 0; node < 2; node++)
-        {
-            int start = node * NodeSize;
-            var arm = Arm(f, node == 1);
-            for (int d = 0; d < 3; d++)
-            {
-                var spin = new V3(axes[0][d], axes[1][d], axes[2][d]).Cross(arm);
-                for (int row = 0; row < 3; row++)
-                {
-                    map[start + row, start + d] = axes[row][d];
-                    map[start + row + 3, start + d + 3] = axes[row][d];
-                    map[start + row, start + d + 3] = spin[row];
-                }
-            }
-        }
+        var map = EndMotion(f, axes);
         var k = new double[Size, Size];
         void Energy(double stiffness, double[] vector)
         {

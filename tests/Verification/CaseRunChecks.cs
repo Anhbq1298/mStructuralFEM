@@ -116,13 +116,26 @@ public sealed class CaseRunChecks
         Assert.Contains("does not define", (await Assert.ThrowsAsync<NotSupportedException>(() => session.AnalyzeAsync(solver, Push))).Message);
 
         session.Execute(new DefinePDelta(new(PDeltaMethod.IterativeLoads, 1e-4, [new(session.Document.GravityPattern, 1)])));
-        Assert.Contains("iterative", (await Assert.ThrowsAsync<NotSupportedException>(() => session.AnalyzeAsync(solver, Push))).Message);
+        var loaded = (await session.AnalyzeAsync(solver, Push))!.Study;
+        Assert.True(loaded.LoadPDelta);
+        // The base shear stays, and the preload itself adds no load to the case.
+        Assert.Equal(-20000, loaded.Result.Base[0], 1e-5);
+        Assert.Equal(0, loaded.Result.Base[2], 1e-5);
+        double iterative = loaded.Result.U.Max();
+        // The automatic mesh resolves its own weight and mass, and has shells that carry load.
+        session.Execute(new DefineMesh(new(10)));
+        var meshed = (await session.AnalyzeAsync(solver, Push))!.Study;
+        Assert.NotEmpty(meshed.Model.Quads);
+        Assert.Equal(-20000, meshed.Result.Base[0], 1e-5);
+        session.Undo();
 
         session.Execute(new DefinePDelta(new(PDeltaMethod.None, 1e-4, [])));
         double plain = (await session.AnalyzeAsync(solver, Push))!.Study.Result.U.Max();
         session.Execute(new DefinePDelta(new(PDeltaMethod.NonIterativeMass, 1e-4, [])));
         var study = (await session.AnalyzeAsync(solver, Push))!.Study;
         Assert.True(study.StoryPDelta);
+        // Both methods see nearly the same small effect.
+        Assert.InRange((iterative / plain - 1) / (study.Result.U.Max() / plain - 1), 0.5, 2);
         double softened = study.Result.U.Max();
         // The frame is stiff and light, so the story weight softens it only a little.
         Assert.InRange(softened / plain, 1.00001, 1.01);

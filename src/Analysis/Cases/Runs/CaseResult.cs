@@ -8,4 +8,6 @@ namespace Structural.Analysis.AnalysisCases;
 public sealed record CaseResult(string Name, BuildingResult Result, Tangent Stiffness)
 {
     public bool IsStatic => Result.Modes.IsEmpty;
+
+    public Study Study(Building model) => new(model, Result, Stiffness == Tangent.StoryMass) { LoadPDelta = Stiffness == Tangent.Preload };
 }

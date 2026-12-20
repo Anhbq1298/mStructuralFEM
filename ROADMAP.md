@@ -19,7 +19,7 @@ The refactor follows [todo/MASTER_PROMPT.md](todo/MASTER_PROMPT.md). Only these 
 | MP-P7 Compiler and meshing | Partial. Quad element, automatic mesh, reordered factor, settings form and report done. [ADR-014](docs/Architecture/ADR-014-Meshing.md) has two points for the owner. Settings per object, refinement, equal-displacement constraints and the gmsh comparison open |
 | MP-P8 Linear solver | Partial. Solver split, element contract, compiled loads and linear static cases on one factor done. Directional shell modifiers, ill-conditioning report and PARDISO decision open |
 | MP-P9 Results | Partial. Reaction, displacement, drift, frame, shell and modal tables with CSV done. Story forces, diagrams, contours and the ETABS comparison open |
-| MP-P10 Modal, P-Delta, buckling and spectrum | Partial. Eigen modal cases and P-Delta based on mass run. The rest open |
+| MP-P10 Modal, P-Delta, buckling and spectrum | Partial. Eigen modal cases and both P-Delta presets run. Buckling, spectrum and Ritz cases and the ETABS check open |
 | MP-P11 and MP-P12 | Planned |
 
 ## Review of 2026-12

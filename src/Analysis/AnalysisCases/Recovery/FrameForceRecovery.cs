@@ -25,11 +25,12 @@ internal static class FrameForceRecovery
     }
 
     /// <summary>Internal forces along each physical frame, positive as a cut with its normal along local 1.</summary>
-    public static ImmutableArray<FrameStation> Stations(StructuralSystem system, ImmutableArray<FrameAction> actions, AppliedLoads applied, CancellationToken token)
+    public static ImmutableArray<FrameStation> Stations(StructuralSystem system, ImmutableArray<FrameAction> actions, AppliedLoads applied, double[] displacement, CancellationToken token)
     {
         var model = system.Building;
         var lines = ElementOwners.Of(model).Frames;
-        IFrameResultElement[] frames = [.. system.Parts.Select(p => p.Element).OfType<IFrameResultElement>()];
+        ElementPart[] parts = [.. system.Parts.Where(p => p.Element is IFrameResultElement)];
+        IFrameResultElement[] frames = [.. parts.Select(p => (IFrameResultElement)p.Element)];
         // Every case lists the same stations, so that combinations can add them row by row.
         var points = model.Patterns.SelectMany(p => p.Frames).Concat(model.OwnSpans).Concat(model.WeightSpans)
             .ToLookup(l => l.Frame, l => l.IsPoint ? l.From : (double?)null);
@@ -73,7 +74,9 @@ internal static class FrameForceRecovery
             {
                 token.ThrowIfCancellationRequested();
                 var (push, turn) = loads.Count == 0 ? default : ((IFrameLoadElement)frames[index]).Before(distance, after, loads);
-                var cut = Orient(moment - (arm with { X = distance }).Cross(force) - turn);
+                // The axial force of the preload acts off the axis where the frame has moved.
+                var shifted = parts[index] is { Initial.F11: not 0 and var axial, Element: IBentFrame bent } ? bent.Offset(distance, displacement).Cross(new(axial, 0, 0)) : default;
+                var cut = Orient(moment - (arm with { X = distance }).Cross(force) - turn - shifted);
                 var result = Orient(force - push);
                 stations.Add(new(owner, f.Id, start + (reversed ? -distance : distance),
                     result.X, result.Y, result.Z, cut.X, cut.Y, cut.Z)

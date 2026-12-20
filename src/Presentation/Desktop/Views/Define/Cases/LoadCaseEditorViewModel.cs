@@ -55,5 +55,5 @@ internal sealed class LoadCaseEditorViewModel : DefinitionViewModelBase
     protected override IModelCommand Define() => new DefineLoadCase(new(Key, new(Stiffness.Get<StiffnessSource>()),
         IsModal ? [] :
         [.. Rows.Where(r => r.Amount.Value != null).Select(r => new PatternCaseLoad(new(r.Key), r.Amount.Value!.Value))], IsModal ? modal with { MaximumModes = (int)Modes.Value!, MinimumModes = Math.Min(modal.MinimumModes, (int)Modes.Value!) } : new LinearStaticOptions()));
-    public override string Help => "A linear static case sums load patterns with scale factors. A blank pattern is left out. A modal case finds the lowest periods of the mass source and has no loads. P-Delta stiffness runs when the P-Delta options use the method based on mass.";
+    public override string Help => "A linear static case sums load patterns with scale factors. A blank pattern is left out. A modal case finds the lowest periods of the mass source and has no loads. P-Delta stiffness follows the method in the P-Delta options.";
 }

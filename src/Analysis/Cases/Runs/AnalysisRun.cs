@@ -51,7 +51,7 @@ public sealed record AnalysisRun(Building Model, ImmutableArray<CaseResult> Case
         if (!source.IsCombination)
         {
             var item = Case(source.Name);
-            return new(Model, item.Result, item.Stiffness == Tangent.StoryMass);
+            return item.Study(Model);
         }
         var bounds = Respond(source, token);
         if (!ReferenceEquals(bounds.Lower, bounds.Upper)) throw new NotSupportedException($"MS1603 Combination {source.Name} has largest and smallest values, not one shape.");

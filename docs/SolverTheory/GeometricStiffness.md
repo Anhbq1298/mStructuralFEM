@@ -1,4 +1,7 @@
-﻿# Story drift approximation
+# Story drift approximation
 At each occupied elevation compute the weighted mean of each horizontal displacement using nodal self weight. Let a be the difference of adjacent story averaging rows and P the weight at and above the upper level. Subtract (P/h) aᵀa from elastic stiffness for each direction and story, retaining support terms for reactions. The reference gravity load is fixed. This is a single linearized system. No Newton iteration or member-level geometric stiffness is implied. Reject nonpositive pivots.
 
 For optional stability use rows B = sqrt(P/h) a. Power iteration on B K⁻¹ Bᵀ with the elastic K estimates the reciprocal of the first critical load multiplier. Recover the global shape by a sparse backsolve. This captures story sway only. It cannot predict individual member buckling. A one-story oscillator checks the shift in squared frequency g/h and the critical factor ω² h/g.
+
+# Stiffness from axial forces
+An element with axial force N, positive in tension, adds N ∫ v′² dx / 2 to the energy in each plane. With end rotations a and b measured from the chord slope c over the length L, this gives N L (c² + (2a² − ab + 2b²) / 15) / 2. A rigid end of length e that turns by r adds N e r² / 2. A truss and a released plane keep the c² term only. A shell adds ∫ Nᵢⱼ u,ᵢ · u,ⱼ dA / 2 with its mean membrane force. The forces come from a solution of the preload with the same stiffness, repeated until they stop changing. See [ADR-019](../Architecture/ADR-019-CasesAndPreload.md).

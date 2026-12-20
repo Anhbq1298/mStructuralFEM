@@ -46,6 +46,7 @@ See [definitions](../../src/Domain/Properties), [analytical records](../../src/D
 - [ADR-016 Keys and names of definitions](ADR-016-KeysAndNames.md)
 - [ADR-017 ViewModels of the editor](ADR-017-EditorViewModels.md)
 - [ADR-018 From assigned loads to the solver](ADR-018-LoadPath.md)
+- [ADR-019 Case runs and stiffness under load](ADR-019-CasesAndPreload.md)
 - [ADR-014 Automatic mesh, quad shell and reordered factor](ADR-014-Meshing.md)
 - [ADR-011 Module boundaries and result provenance](ADR-011-Modules.md)
 - [ADR-010 C# layout and shared editing API](ADR-010-CSharpLayout.md)

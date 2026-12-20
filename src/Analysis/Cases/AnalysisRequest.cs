@@ -7,6 +7,9 @@ namespace Structural.Analysis.AnalysisCases;
 public sealed record AnalysisRequest(int Modes = 0, Tangent Stiffness = Tangent.Elastic,
     StabilityCheck Stability = StabilityCheck.None, double Gravity = 1, ImmutableArray<JointLoad> Loads = default)
 {
+    /// <summary>Required by the Preload stiffness.</summary>
+    public Preload? Preload { get; init; }
+
     /// <summary>Loads between the nodes of frame elements.</summary>
     public ImmutableArray<FrameLoad> Frames { get; init; } = [];
 

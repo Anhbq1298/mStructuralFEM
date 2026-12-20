@@ -4,9 +4,10 @@ namespace Structural.Analysis.Elements;
 
 /// <summary>Two-node space frame with end offsets, releases and modifiers.</summary>
 public sealed class FrameElement(Frame record, V3 span, IElementFormulation<Frame> formulation)
-    : IElement, IWeightedElement, IFrameLoadElement, IFrameResultElement
+    : IElement, IWeightedElement, IFrameLoadElement, IFrameResultElement, IGeometricElement, IBentFrame
 {
     private readonly FrameSpan loads = new(record, span);
+    private readonly Lazy<FrameGeometry> geometry = new(() => new(record, span));
 
     public Frame Record => record;
     public string Id => record.Id;
@@ -18,6 +19,17 @@ public sealed class FrameElement(Frame record, V3 span, IElementFormulation<Fram
     public double[] NodalLoads(IReadOnlyList<FrameLoad> applied) => loads.NodalLoads(applied);
 
     public (V3 Force, V3 Moment) Before(double distance, bool after, IReadOnlyList<FrameLoad> applied) => loads.Before(distance, after, applied);
+
+    /// <summary>The mean of the axial forces at the two ends.</summary>
+    public InitialForce InitialForce(double[,] stiffness, double[] displacement, IReadOnlyList<FrameLoad> applied)
+    {
+        var local = EndForces(stiffness, displacement, applied);
+        return new((local[6] - local[0]) / 2);
+    }
+
+    public double[,] GeometricStiffness(InitialForce force) => geometry.Value.Matrix(force.F11);
+
+    public V3 Offset(double distance, double[] displacement) => geometry.Value.Offset(distance, ElementDofs.Gather(this, displacement));
 
     public double[] EndForces(double[,] stiffness, double[] displacement, IReadOnlyList<FrameLoad> applied)
     {

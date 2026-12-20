@@ -33,5 +33,5 @@ internal sealed class PDeltaViewModel : DialogViewModelBase
     protected override ImmutableArray<IModelCommand> Commands() => [new DefinePDelta(new(Method.Get<PDeltaMethod>(), Tolerance.Value ?? 1e-4,
         Iterative ? [.. Rows.Where(r => r.Amount.Value != null).Select(r => new PatternCaseLoad(new(r.Key), r.Amount.Value!.Value))] : []))];
 
-    public override string Help => "Settings shared by the cases that use preset P-Delta. The iterative method needs the gravity loads that cause the effect. These settings can be stored but are not analysed yet. The P-Delta run in the toolbar uses story masses.";
+    public override string Help => "Settings shared by the cases that use preset P-Delta. The iterative method needs the gravity loads that cause the effect. It updates the axial forces and the stiffness until they agree, and stops if the loads exceed a buckling load. The P-Delta run in the toolbar uses story masses.";
 }

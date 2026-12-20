@@ -25,14 +25,19 @@ public static class CaseFactory
     }
 
     /// <summary>Turns a case of the model into an analysis. Definitions use the same names as the compiled model.</summary>
-    public static IAnalysisCase Create(Building model, Definitions definitions, LoadCaseDefinition definition) => definition.Options switch
+    public static IAnalysisCase Create(Building model, Definitions definitions, LoadCaseDefinition definition, Preload? preload = null) => definition.Options switch
     {
-        LinearStaticOptions => Static(model, definition, definitions.PDelta),
-        ModalOptions modal => Modal(definition, modal, definitions.PDelta),
+        LinearStaticOptions => Static(model, definition, definitions.PDelta, preload),
+        ModalOptions modal => Modal(definition, modal, definitions.PDelta, preload),
         _ => throw new NotSupportedException($"MS1603 Case {definition.Name} cannot run yet. Linear static and modal cases can.")
     };
 
-    private static ModalCase Modal(LoadCaseDefinition definition, ModalOptions options, PDeltaOptions? preset)
+    /// <summary>The preload of the P-Delta preset, or null when the preset does not use loads. One instance serves every case of a run.</summary>
+    public static Preload? PresetPreload(Building model, Definitions definitions) => definitions.PDelta is not { Method: PDeltaMethod.IterativeLoads } preset ? null
+        : preset.Loads.IsEmpty ? throw new InvalidDataException("MS1603 Iterative P-Delta needs at least one load pattern.")
+        : new(Sum(model, "P-Delta", [.. preset.Loads]).Request(), preset.Tolerance, string.Join(" + ", preset.Loads.Select(l => $"{l.Factor:0.###} {l.Pattern.Value}")));
+
+    private static ModalCase Modal(LoadCaseDefinition definition, ModalOptions options, PDeltaOptions? preset, Preload? preload)
     {
         string? problem = options switch
         {
@@ -43,32 +48,37 @@ public static class CaseFactory
             _ => null
         };
         if (problem != null) throw new NotSupportedException($"MS1603 Case {definition.Name} {problem}, which cannot run yet.");
-        return new(definition.Name, options.MaximumModes) { Gravity = 0, Stiffness = Stiffness(definition, preset) };
+        return new(definition.Name, options.MaximumModes) { Gravity = 0, Stiffness = Stiffness(definition, preset, preload), Preload = preload };
     }
 
-    private static Tangent Stiffness(LoadCaseDefinition definition, PDeltaOptions? preset) => (definition.Stiffness.Source, preset?.Method) switch
+    private static Tangent Stiffness(LoadCaseDefinition definition, PDeltaOptions? preset, Preload? preload) => (definition.Stiffness.Source, preset?.Method) switch
     {
         (StiffnessSource.Unstressed, _) or (StiffnessSource.PresetPDelta, PDeltaMethod.None) => Tangent.Elastic,
         (StiffnessSource.PresetPDelta, PDeltaMethod.NonIterativeMass) => Tangent.StoryMass,
         (StiffnessSource.PresetPDelta, null) => throw new NotSupportedException($"MS1603 Case {definition.Name} uses P-Delta settings that the model does not define."),
-        (StiffnessSource.PresetPDelta, _) => throw new NotSupportedException($"MS1603 Case {definition.Name} uses iterative P-Delta, which cannot run yet. The method based on mass can."),
+        (StiffnessSource.PresetPDelta, _) => preload != null ? Tangent.Preload : throw new NotSupportedException($"MS1603 Case {definition.Name} uses iterative P-Delta and needs its preload."),
         _ => throw new NotSupportedException($"MS1603 Case {definition.Name} starts from the end of another case, which cannot run yet.")
     };
 
     /// <summary>Turns a linear static case of the model into a request. Self-weight and assigned loads of its patterns are added up.</summary>
-    public static IAnalysisCase Static(Building model, LoadCaseDefinition definition, PDeltaOptions? preset = null)
+    public static IAnalysisCase Static(Building model, LoadCaseDefinition definition, PDeltaOptions? preset = null, Preload? preload = null)
     {
         if (definition.Options is not LinearStaticOptions || definition.Loads.Any(l => l is not PatternCaseLoad))
         {
             throw new NotSupportedException($"MS1603 Case {definition.Name} cannot run yet. Linear static cases with load patterns can.");
         }
-        var stiffness = Stiffness(definition, preset);
+        return Sum(model, definition.Name, [.. definition.Loads.Cast<PatternCaseLoad>()]) with { Stiffness = Stiffness(definition, preset, preload), Preload = preload };
+    }
+
+    /// <summary>Adds up the self-weight and the loads of patterns.</summary>
+    private static LinearStaticCase Sum(Building model, string name, ImmutableArray<PatternCaseLoad> terms)
+    {
         var patterns = (model.Patterns.IsDefault ? [] : model.Patterns).ToDictionary(p => p.Pattern);
         double weight = 0;
         var loads = new SortedDictionary<int, double[]>();
         var frames = ImmutableArray.CreateBuilder<FrameLoad>();
         var movements = ImmutableArray.CreateBuilder<JointMovement>();
-        foreach (var term in definition.Loads.Cast<PatternCaseLoad>())
+        foreach (var term in terms)
         {
             if (!patterns.TryGetValue(term.Pattern, out var pattern)) throw new InvalidDataException($"MS1603 The model has no loads for pattern {term.Pattern.Value}.");
             weight += term.Factor * pattern.SelfWeight;
@@ -84,10 +94,9 @@ public static class CaseFactory
         // The weights of the model already carry the multiplier of the gravity pattern.
         double own = model.Patterns.IsDefaultOrEmpty ? 1 : model.Patterns[0].SelfWeight;
         if (own == 0 && weight != 0) throw new NotSupportedException("MS1603 Give the gravity pattern a self-weight multiplier to use self-weight in other patterns.");
-        return new LinearStaticCase(definition.Name, weight == 0 ? 0 : weight / own,
+        return new(name, weight == 0 ? 0 : weight / own,
             [.. loads.Select(x => new JointLoad(x.Key, x.Value[0], x.Value[1], x.Value[2], x.Value[3], x.Value[4], x.Value[5]))])
         {
-            Stiffness = stiffness,
             Frames = frames.ToImmutable(),
             Movements = movements.ToImmutable()
         };

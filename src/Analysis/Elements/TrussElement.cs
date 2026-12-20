@@ -3,14 +3,15 @@ using Structural.Core.Domain;
 namespace Structural.Analysis.Elements;
 
 /// <summary>Two-node bar with axial stiffness only. Its joints get no rotational stiffness from it.</summary>
-public sealed class TrussElement : IElement, IWeightedElement, IFrameResultElement
+public sealed class TrussElement : IElement, IWeightedElement, IFrameResultElement, IGeometricElement
 {
     private readonly double stiffness;
+    private readonly double length;
     private readonly double[] direction;
 
     public TrussElement(Frame record, V3 span)
     {
-        double length = span.Length();
+        length = span.Length();
         double area = record.Width * record.Depth;
         stiffness = record.Material.E * area * (record.Factors?.Axial ?? 1) / length;
         if (!double.IsFinite(stiffness) || stiffness <= 0) throw new ArithmeticException("Invalid stiffness.");
@@ -31,6 +32,21 @@ public sealed class TrussElement : IElement, IWeightedElement, IFrameResultEleme
         var k = new double[6, 6];
         for (int p = 0; p < 6; p++)
         for (int q = p; q < 6; q++) k[q, p] = k[p, q] = stiffness * direction[p] * direction[q];
+        return k;
+    }
+
+    public InitialForce InitialForce(double[,] stiffness, double[] displacement, IReadOnlyList<FrameLoad> applied) => new(Axial(displacement));
+
+    /// <summary>A string resists movement across its axis.</summary>
+    public double[,] GeometricStiffness(InitialForce force)
+    {
+        var k = new double[6, 6];
+        for (int p = 0; p < 6; p++)
+        for (int q = 0; q < 6; q++)
+        {
+            double across = (p % 3 == q % 3 ? 1 : 0) - direction[p % 3] * direction[q % 3];
+            k[p, q] = force.F11 / length * (p / 3 == q / 3 ? across : -across);
+        }
         return k;
     }
 

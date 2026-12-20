@@ -993,6 +993,31 @@
       "DefinitionFormChecks"
     ],
     "acceptanceCriteria": "Combinations equal hand sums. One run equals separate runs. A case that cannot run is named with its reason.",
-    "knownLimitations": "No story forces, diagrams or contours. Spectrum, buckling, nonlinear, Ritz and iterative P-Delta cases do not run. No comparison with ETABS."
+    "knownLimitations": "No story forces, diagrams or contours. Spectrum, buckling, nonlinear and Ritz cases do not run. No comparison with ETABS."
+  },
+  {
+    "id": "MP-P10-Preload",
+    "title": "P-Delta preset from loads",
+    "dependencies": [
+      "MP-P9-Tables"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Geometric stiffness of frames, trusses and shells",
+      "Iteration of axial forces and stiffness",
+      "One shared factor for static and modal cases",
+      "Frame moments on the moved axis"
+    ],
+    "relatedFiles": [
+      "src/Analysis/Elements/FrameGeometry.cs",
+      "src/Analysis/AnalysisCases/Procedures/PreloadProcedure.cs",
+      "docs/Architecture/ADR-019-CasesAndPreload.md"
+    ],
+    "requiredTests": [
+      "PreloadChecks",
+      "CaseRunChecks"
+    ],
+    "acceptanceCriteria": "Beam-column formulas within 3e-4. The Euler load separates stable from unstable within 0.5%.",
+    "knownLimitations": "ADR-019 lists them. No comparison with ETABS."
   }
 ]

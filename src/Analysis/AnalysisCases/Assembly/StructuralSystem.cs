@@ -20,6 +20,24 @@ internal sealed class StructuralSystem(Building building, ElementPart[] parts, D
     /// <summary>Downward weight of each node in N, for one g.</summary>
     public double[] Weights => weights;
 
+    /// <summary>This elastic system with the geometric stiffness of one initial force per element.</summary>
+    public StructuralSystem Under(InitialForce[] forces, CancellationToken token)
+    {
+        if (correction.Any(c => c != 0)) throw new NotSupportedException("MS1603 A model with a diagonal correction has no P-Delta from loads.");
+        ElementPart[] changed = [.. parts.Select((p, i) => p.Under(forces[i]))];
+        var k = new Sparse(dofs.Size);
+        foreach (var part in changed)
+        {
+            token.ThrowIfCancellationRequested();
+            dofs.Assemble(k, part.Dofs, part.Stiffness);
+        }
+        return new(building, changed, dofs, k, mass, inertia, weights, correction);
+    }
+
+    /// <summary>Models without an automatic mesh keep the given order, so their stored results do not change.</summary>
+    public ILinearFactor Factorize(CancellationToken token) =>
+        building.Quads.IsDefaultOrEmpty ? stiffness.Factorize(token) : stiffness.FactorizeReduced(0, token);
+
     public V3 Position(int node) => building.Nodes[node].Position;
 
     /// <summary>Nodal forces that hold the given displacements, without geometric terms.</summary>

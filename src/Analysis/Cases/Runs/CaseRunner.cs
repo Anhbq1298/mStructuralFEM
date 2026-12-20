@@ -17,13 +17,14 @@ public static class CaseRunner
             if (cases.IsEmpty) throw new KeyNotFoundException($"Unknown load case {only}.");
         }
         if (cases.IsEmpty) throw new InvalidDataException("MS1603 Define a load case first.");
+        var preload = cases.Any(c => c.Stiffness.Source == StiffnessSource.PresetPDelta) ? CaseFactory.PresetPreload(model, definitions) : null;
         var ready = ImmutableArray.CreateBuilder<(string Name, AnalysisRequest Request)>();
         var skipped = ImmutableArray.CreateBuilder<SkippedCase>();
         foreach (var item in cases)
         {
             try
             {
-                ready.Add((item.Name, CaseFactory.Create(model, definitions, item).Request()));
+                ready.Add((item.Name, CaseFactory.Create(model, definitions, item, preload).Request()));
             }
             catch (NotSupportedException error) when (only == null)
             {

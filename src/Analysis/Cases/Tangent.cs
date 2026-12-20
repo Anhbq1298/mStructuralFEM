@@ -3,4 +3,4 @@ using Structural.Core.Domain;
 
 namespace Structural.Analysis.AnalysisCases;
 
-public enum Tangent { Elastic, StoryMass }
+public enum Tangent { Elastic, StoryMass, Preload }

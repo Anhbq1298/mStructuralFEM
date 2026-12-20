@@ -141,7 +141,7 @@ public sealed class Session
     {
         var run = CaseRunner.Run(mesh, snapshot.WithNames().Definitions, solver, only, token);
         var first = run.Cases[0];
-        return new(snapshot.Version, new(mesh, first.Result, first.Stiffness == Tangent.StoryMass)) { Run = run, CaseName = first.Name, HasStaticStations = first.IsStatic };
+        return new(snapshot.Version, first.Study(mesh)) { Run = run, CaseName = first.Name, HasStaticStations = first.IsStatic };
     }, token);
 
     private Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, Func<Building, IAnalysisCase> choose, CancellationToken token) => Analyze((snapshot, mesh) =>

@@ -21,20 +21,22 @@ public sealed class BuildingAnalysis(ElementCatalog catalog) : IBuildingSolver
 
     public BuildingResult Solve(Building building, AnalysisRequest request, CancellationToken token = default) => SolveAll(building, [request], token)[0];
 
-    /// <summary>One assembly and one factor of the elastic stiffness serve every request.</summary>
+    /// <summary>One assembly and one factor of the elastic stiffness serve every request. Requests that share a preload share its factor too.</summary>
     public ImmutableArray<BuildingResult> SolveAll(Building building, ImmutableArray<AnalysisRequest> requests, CancellationToken token = default)
     {
         foreach (var request in requests) Check(request);
         token.ThrowIfCancellationRequested();
         var system = SystemAssembler.Build(building, catalog, token);
-        // Models without an automatic mesh keep the given order, so their stored results do not change.
-        ILinearFactor elastic = building.Quads.IsDefaultOrEmpty ? system.Stiffness.Factorize(token) : system.Stiffness.FactorizeReduced(0, token);
-        return [.. requests.Select(r => Solve(system, elastic, r, token))];
+        var elastic = system.Factorize(token);
+        var loaded = requests.Where(r => r.Stiffness == Tangent.Preload).Select(r => r.Preload!).Distinct()
+            .ToDictionary(p => p, p => PreloadProcedure.Solve(system, elastic, p, token));
+        return [.. requests.Select(r => r.Stiffness == Tangent.Preload ? Solve(loaded[r.Preload!].System, loaded[r.Preload!].Factor, r, token) : Solve(system, elastic, r, token))];
     }
 
     private static void Check(AnalysisRequest request)
     {
-        if (!Enum.IsDefined(request.Stiffness) || !Enum.IsDefined(request.Stability) || !double.IsFinite(request.Gravity) || request.Modes < 0)
+        if (!Enum.IsDefined(request.Stiffness) || !Enum.IsDefined(request.Stability) || !double.IsFinite(request.Gravity) || request.Modes < 0 ||
+            request.Stiffness == Tangent.Preload && (request.Preload == null || request.Stability != StabilityCheck.None || !(request.Preload.Tolerance > 0)))
         {
             throw new InvalidDataException("MS1603 Invalid analysis request.");
         }
@@ -64,7 +66,7 @@ public sealed class BuildingAnalysis(ElementCatalog catalog) : IBuildingSolver
             sway ? SwayStability.Solve(system.Dofs, drifts, elastic, token) : null)
         {
             Inertia = [.. system.Inertia],
-            Store = new(FrameForceRecovery.Stations(system, actions, applied, token), ShellForceRecovery.Forces(system, solution.Displacement, token))
+            Store = new(FrameForceRecovery.Stations(system, actions, applied, solution.Displacement, token), ShellForceRecovery.Forces(system, solution.Displacement, token))
         };
     }
 }

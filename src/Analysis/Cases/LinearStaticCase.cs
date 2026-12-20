@@ -7,12 +7,15 @@ namespace Structural.Analysis.AnalysisCases;
 public sealed record LinearStaticCase(string Name, double Gravity = 1,
     ImmutableArray<JointLoad> Loads = default) : IAnalysisCase
 {
-    /// <summary>Elastic, or softened by the story weight for the P-Delta preset based on mass.</summary>
+    /// <summary>Elastic, or the stiffness of the P-Delta preset.</summary>
     public Tangent Stiffness { get; init; }
+
+    /// <summary>Loads behind the Preload stiffness.</summary>
+    public Preload? Preload { get; init; }
 
     public ImmutableArray<FrameLoad> Frames { get; init; } = [];
 
     public ImmutableArray<JointMovement> Movements { get; init; } = [];
 
-    public AnalysisRequest Request() => new(Stiffness: Stiffness, Gravity: Gravity, Loads: Loads) { Frames = Frames, Movements = Movements };
+    public AnalysisRequest Request() => new(Stiffness: Stiffness, Gravity: Gravity, Loads: Loads) { Preload = Preload, Frames = Frames, Movements = Movements };
 }
