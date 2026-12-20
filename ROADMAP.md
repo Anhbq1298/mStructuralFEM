@@ -33,6 +33,7 @@ An architecture review came before phase MP-P8. Its work is recorded as Review t
 | Immutable results with object IDs | Done |
 | Keys separate from names | Done. [ADR-016](docs/Architecture/ADR-016-KeysAndNames.md) |
 | Editor split into ViewModels | Done. [ADR-017](docs/Architecture/ADR-017-EditorViewModels.md) |
+| Shared rules of forms, results and files | Done. [ADR-017](docs/Architecture/ADR-017-EditorViewModels.md) |
 | Analysis of assigned loads | Done for linear static cases. [ADR-018](docs/Architecture/ADR-018-LoadPath.md) |
 | Comparison with ETABS 22 | Open. Needs the program |
 

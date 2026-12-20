@@ -21,6 +21,7 @@ public sealed partial class PhysicalEditor : Window
     private readonly List<Button> views = [];
     private DrawMemberViewModel? picking;
     private bool closing;
+    private bool asking;
 
     internal PhysicalEditor(EditorStart start, IBuildingSolver solver, RecoveryStore? recovery = null)
     {
@@ -75,12 +76,22 @@ public sealed partial class PhysicalEditor : Window
             e.Cancel = true;
             return;
         }
-        if (!editor.Document.IsDirty) return;
-        // Saving takes time, so this close is refused and repeated when the answer is known.
+        if (!editor.Document.HasPendingWork) return;
+        // Saving and ending the recovery copy take time, so this close is refused and repeated when they are done.
         e.Cancel = true;
-        await Dispatcher.Yield();
-        if (!await editor.Document.MayClose()) return;
-        closing = true;
+        if (asking) return;
+        asking = true;
+        try
+        {
+            await Dispatcher.Yield();
+            if (!await editor.Document.MayClose()) return;
+            await editor.Document.EndRecovery();
+            closing = true;
+        }
+        finally
+        {
+            asking = false;
+        }
         Close();
     }
 

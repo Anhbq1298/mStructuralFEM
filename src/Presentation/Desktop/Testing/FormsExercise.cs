@@ -28,7 +28,7 @@ internal sealed class FormsExercise(PhysicalEditor window, string file) : Editor
         {
             store.Begin().Leave(Model, "Tower.mstructural");
             var recovery = App.Recovery(Window, new Structural.Analysis.AnalysisCases.BuildingAnalysis(), store);
-            foreach (var form in FormRegistry.All.Concat(DefinitionFamilies.Every.Select(f => f.Editor(null, null))).Append(Editor.Files.NewModel).Append(recovery)) await Visit(form);
+            foreach (var form in FormRegistry.All.Concat(DefinitionFamilies.Every.Select(f => f.Editor(null, null))).Append(FormRegistry.NewModel(_ => { })).Append(recovery)) await Visit(form);
         }
         finally
         {

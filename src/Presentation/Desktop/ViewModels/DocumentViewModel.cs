@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Structural.Application.Commands;
-using Structural.Application.Interop;
+using Structural.Application.Files;
 using Structural.Application.Sessions;
 using Structural.Application.StructuralAPI;
 using Structural.Core.Diagnostics;
@@ -16,22 +16,23 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
 {
     private readonly OperationViewModel operation;
     private readonly IEditorWindows windows;
-    private readonly RecoveryCopy? recovery;
+    private readonly ModelDocuments files;
+    private readonly RecoveryWriter? recovery;
     private DocVersion saved;
-    private DocVersion kept;
 
-    public DocumentViewModel(EditorStart start, OperationViewModel operation, IEditorWindows windows, RecoveryCopy? recovery = null)
+    public DocumentViewModel(EditorStart start, OperationViewModel operation, IEditorWindows windows, ModelDocuments files, IRecoveryCopy? recovery = null)
     {
         this.operation = operation;
         this.windows = windows;
-        this.recovery = recovery;
+        this.files = files;
+        this.recovery = recovery == null ? null : new(recovery);
         Session = start.Session;
         Api = new(Session);
         Name = start.Name;
         Destination = start.Destination;
         saved = start.Unsaved ? default : Session.Document.Version;
-        UndoCommand = new AsyncRelayCommand(() => Navigate(false), () => operation.IsIdle && Session.History.CanUndo);
-        RedoCommand = new AsyncRelayCommand(() => Navigate(true), () => operation.IsIdle && Session.History.CanRedo);
+        UndoCommand = new AsyncRelayCommand(() => Navigate(false), () => operation.IsIdle && !Session.Locked && Session.History.CanUndo);
+        RedoCommand = new AsyncRelayCommand(() => Navigate(true), () => operation.IsIdle && !Session.Locked && Session.History.CanRedo);
         SaveCommand = new AsyncRelayCommand(Save, () => operation.IsIdle);
         SaveAsCommand = new AsyncRelayCommand(SaveAs, () => operation.IsIdle);
         operation.Changed += Announce;
@@ -44,6 +45,10 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
     public string Name { get; private set; }
     public string? Destination { get; private set; }
     public bool IsDirty => saved != Model.Version;
+
+    /// <summary>Unsaved changes or a running recovery write must be dealt with before the window closes.</summary>
+    public bool HasPendingWork => IsDirty || recovery?.IsWriting == true;
+
     public string Heading => Name + (IsDirty ? "  *" : "");
     public string Title => "mStructural   /   " + Heading;
     public string Counts => $"Physical model    /    {Model.Points.Length} points    \u00B7    {Model.Frames.Length} frames    \u00B7    {Model.Areas.Length} areas    /    SI";
@@ -105,28 +110,41 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
     public Task SaveTo(string file) => operation.Run(async token =>
     {
         var model = Model;
-        await Task.Run(() => NativeBuilding.SavePhysical(file, model, token), token);
+        Name = await Task.Run(() => files.Save(file, model, token), token);
         Destination = file;
-        Name = Path.GetFileName(file);
+        // Set before waiting, so that the timer starts no new copy of a saved model.
         saved = model.Version;
-        recovery?.Clear();
-        kept = default;
+        if (recovery != null) await recovery.Clear();
         operation.Status = "Saved " + file;
     });
 
-    /// <summary>Writes the recovery copy when there is something new to keep. Runs beside other work, because a model never changes.</summary>
-    public async Task Autosave()
+    /// <summary>Writes the recovery copy when there is something new to keep. Runs beside other work, because a model never changes.
+    /// True when the copy holds the model as it was at the call.</summary>
+    public async Task<bool> Autosave()
     {
-        var model = Model;
-        if (recovery == null || !IsDirty || kept == model.Version) return;
+        if (recovery == null || !IsDirty) return false;
         try
         {
-            await Task.Run(() => recovery.Save(model, Name, Destination));
-            kept = model.Version;
+            return await recovery.Save(Model, Name, Destination);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             operation.Status = "The recovery copy was not written. " + error.Message;
+            return false;
+        }
+    }
+
+    /// <summary>Stops a running recovery write and removes the copy. Await it before the window closes.</summary>
+    public async Task EndRecovery()
+    {
+        if (recovery == null) return;
+        try
+        {
+            await recovery.End();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            operation.Status = "The recovery copy was not removed. " + error.Message;
         }
     }
 

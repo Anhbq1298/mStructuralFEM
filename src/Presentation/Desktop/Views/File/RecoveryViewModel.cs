@@ -59,7 +59,11 @@ internal sealed class RecoveryViewModel : DialogViewModelBase
             var model = await Task.Run(() => store.Read(entry));
             var document = open(new(new Session(model) { LockAfterAnalysis = true }, entry.Name, entry.Source, true));
             // The new window keeps its own copy before this one goes.
-            await document.Autosave();
+            if (!await document.Autosave())
+            {
+                Say($"Opened {entry.Name}. Its old copy stays, because a new one could not be written.", true);
+                return;
+            }
             store.Discard(entry);
             Say($"Opened {entry.Name}.");
             Refresh();

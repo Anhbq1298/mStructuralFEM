@@ -1,7 +1,10 @@
 # Native development router
 
 Use mStructural.sln only. Never touch archive/, legacy or web distributions, or restricted samples.
-Read README.md, ROADMAP.md, tasks.json and docs/Architecture/INDEX.md before editing.
+Before the first architecture change in a session, read README.md, ROADMAP.md and docs/Architecture/INDEX.md in full.
+For one feature or fix, read the module AGENTS.md, the related tasks.json entry with its dependencies, the relevant part of INDEX.md and every ADR that affects the change. Select a task by id instead of loading the whole file:
+`(Get-Content -Raw tasks.json | ConvertFrom-Json) | Where-Object id -eq 'Review-MVVM'`
+While fixing, keep only failing tests, their stack traces and the current diff in view. The full checks under Completion still apply.
 Follow relevant ADRs and the nearest project AGENTS.md. Inspect existing tests first.
 Read only applicable .agents/skills/<area>/SKILL.md and its linked references.
 

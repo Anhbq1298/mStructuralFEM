@@ -65,6 +65,8 @@ public sealed class CommandRegistry
         Register<AssignPointDisplacement>();
         Register<AssignFrameConcentratedLoad>();
         Register<AssignFrameDistributedLoad>();
+        Register<AssignFrameLoadPoints>();
+        Register<AssignFrameLoadProfile>();
         Register<AssignAreaUniformLoad>();
         Register<AssignAreaLoadSet>();
         Register<AssignDiaphragmLoad>();

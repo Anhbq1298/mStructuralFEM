@@ -9,7 +9,8 @@ public abstract record LoadCommand(ImmutableArray<ObjectId> Members, LoadEditMod
 {
     public override ObjectId Target => Members.IsDefaultOrEmpty ? default : Members[0];
 
-    protected abstract IObjectLoad Make(ObjectId id, ObjectId target);
+    /// <summary>The new loads of all members. Not used when deleting.</summary>
+    private protected abstract IEnumerable<IObjectLoad> Build(GeometryEdit edit);
 
     /// <summary>True when the existing load has the pattern and kind of this command.</summary>
     protected abstract bool Matches(IObjectLoad load);
@@ -28,7 +29,7 @@ public abstract record LoadCommand(ImmutableArray<ObjectId> Members, LoadEditMod
         }
         if (Mode != LoadEditMode.Delete)
         {
-            var added = Members.Select(target => Make(edit.NextId(), target)).ToArray();
+            var added = Build(edit).ToArray();
             bool first = true;
             loads = loads.ObjectLoads().Any() ? loads.Rewrite(l =>
             {

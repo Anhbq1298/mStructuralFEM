@@ -1,5 +1,6 @@
 using Structural.Analysis.AnalysisCases;
 using Structural.Application.Commands;
+using Structural.Application.Files;
 using Structural.Application.Interop;
 using Structural.Application.Sessions;
 using Structural.Core.Diagnostics;
@@ -21,7 +22,7 @@ public sealed class EditorViewModelChecks : IDisposable
 
     private static PhysicalModel Sample() => ModelFiles.Read(Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k"));
 
-    private async Task<EditorViewModel> Open(PhysicalModel model, RecoveryCopy? recovery = null, string? destination = null)
+    private async Task<EditorViewModel> Open(PhysicalModel model, IRecoveryCopy? recovery = null, string? destination = null)
     {
         var editor = new EditorViewModel(new(new Session(model) { LockAfterAnalysis = true }, "Model", destination), new BuildingAnalysis(), windows, recovery);
         await editor.Load();
@@ -326,7 +327,7 @@ public sealed class EditorViewModelChecks : IDisposable
         File.WriteAllText(Path.Combine(folder, "Recovery", "broken.json"), "{");
         Assert.Equal("Tower", Assert.Single(store.Abandoned()).Name);
         DocumentViewModel? opened = null;
-        using var form = new RecoveryViewModel(editor.Context, store, start => opened = new(start, new OperationViewModel(), windows, store.Begin()));
+        using var form = new RecoveryViewModel(editor.Context, store, start => opened = new(start, new OperationViewModel(), windows, new(new ModelStore()), store.Begin()));
         await form.RestoreCommand.ExecuteAsync(null);
         Assert.True(opened!.IsDirty);
         Assert.Equal("C:/Tower.mstructural", opened.Destination);

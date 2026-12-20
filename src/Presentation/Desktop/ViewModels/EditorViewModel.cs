@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Structural.Analysis.AnalysisCases;
+using Structural.Application.Files;
 using Structural.Application.Interop;
+using Structural.Application.Queries;
 using Structural.Core.Diagnostics;
 using Structural.Core.Domain;
 using Structural.Hosts.Viewport;
@@ -10,15 +12,18 @@ namespace Structural.Hosts.Desktop;
 /// <summary>Creates the ViewModels of one editor and passes a new model or selection on to them. It holds no other logic.</summary>
 internal sealed class EditorViewModel : IDisposable
 {
-    public EditorViewModel(EditorStart start, IBuildingSolver solver, IEditorWindows windows, RecoveryCopy? recovery = null)
+    public EditorViewModel(EditorStart start, IBuildingSolver solver, IEditorWindows windows, IRecoveryCopy? recovery = null)
     {
+        var files = new ModelDocuments(new ModelStore());
         Windows = windows;
         Operation = new();
         Chosen = new(Messages);
-        Document = new(start, Operation, windows, recovery) { Refresh = Refresh };
+        Document = new(start, Operation, windows, files, recovery) { Refresh = Refresh };
         Context = new(start.Session, Chosen, Units, Document.Submit);
+        // A run ends on a worker thread. The context reports the lock on the thread of this window.
+        Context.LockChanged += Document.Announce;
         Explorer = new(Choose);
-        Selection = new(Document, Operation, Chosen);
+        Selection = new(Document, Operation, Context);
         Properties = new(Context, Operation);
         Drawing = new(Document, Operation);
         Drawing.Refresh();
@@ -27,7 +32,7 @@ internal sealed class EditorViewModel : IDisposable
             if (Selection.Current == null && Properties.Content is null or PropertyNotes) Properties.ShowGuidance(Drawing.Hint);
         };
         Analysis = new(Document, Operation, Context, solver, windows);
-        Files = new(Document, Analysis, Operation, solver, windows);
+        Files = new(Document, Analysis, Operation, files, new StudyQuery(new BuildingReader(), solver), windows);
         Messages.Register<EditorViewModel, SelectionChanged>(this, static (editor, message) => editor.Select(message.Id));
     }
 
@@ -100,6 +105,7 @@ internal sealed class EditorViewModel : IDisposable
             Explorer.Show(null);
             Explorer.Open(ExplorerTab.Model);
             Selection.Current = null;
+            Chosen.Set([]);
             if (Drawing.IsActive) Properties.ShowGuidance(Drawing.Hint);
             else Properties.Clear();
         }

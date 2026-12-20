@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Windows;
 using System.Xml.Linq;
 using NetArchTest.Rules;
 using Xunit;
@@ -143,6 +145,39 @@ public class LayerRules
             .ShouldNot().HaveDependencyOnAny("System.Windows.Window", "System.Windows.Controls",
                 "Wpf.Ui.Controls", "Fluent.Ribbon").GetResult();
         Assert.True(result.IsSuccessful, string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
+    /// <summary>Forms are put together in FormRegistry and App. A ViewModel names no view, also not inside a factory it passes on.</summary>
+    [Fact]
+    public void ViewModelsNameNoViews()
+    {
+        var desktop = Assembly.Load(Prefix + "Desktop");
+        var views = ViewNames(desktop);
+        Assert.Contains("Structural.Hosts.Desktop.NewModelView", views);
+        Assert.Contains("Structural.Hosts.Desktop.BuildingWindow", views);
+        Assert.Empty(ViewModelReferences.Find(desktop.Location, views));
+        // The rule itself: a factory in a lambda is found, in a ViewModel and in a base class.
+        string[] found = ViewModelReferences.Find(typeof(LayerRules).Assembly.Location, ViewNames(typeof(LayerRules).Assembly));
+        Assert.Equal([$"{nameof(LeakyViewModel)} names {nameof(SampleView)}", $"{nameof(LeakyViewModelBase)} names {nameof(SampleView)}"], found);
+    }
+
+    private static HashSet<string> ViewNames(Assembly assembly) =>
+        [.. assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(FrameworkElement))).Select(t => t.FullName!)];
+
+    /// <summary>Guides send readers to paths. A moved file must not leave a dead start point behind.</summary>
+    [Fact]
+    public void GuidesNameExistingPaths()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(root.FullName, ".agents"))) root = root.Parent ?? throw new DirectoryNotFoundException("No .agents folder above the tests.");
+        string[] guides = [Path.Combine(root.FullName, "AGENTS.md"),
+            .. new[] { ".agents", "src", "tests" }.SelectMany(folder => Directory.GetFiles(Path.Combine(root.FullName, folder), "*.md", SearchOption.AllDirectories))
+                .Where(file => Path.GetFileName(file) is "AGENTS.md" or "SKILL.md")];
+        Assert.True(guides.Length > 20);
+        var dead = guides.SelectMany(file => Regex.Matches(File.ReadAllText(file), @"(?<![\w/.])(?:src|tests|docs|scripts|benchmarks)/[\w./-]*\w")
+            .Select(match => match.Value).Where(path => !Path.Exists(Path.Combine(root.FullName, path)))
+            .Select(path => $"{Path.GetRelativePath(root.FullName, file)}: {path}"));
+        Assert.Empty(dead);
     }
 
     /// <summary>The editor window lays out controls. Edits, files and analysis go through its ViewModels.</summary>

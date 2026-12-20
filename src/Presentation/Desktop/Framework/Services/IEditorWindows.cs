@@ -1,4 +1,5 @@
 using Structural.Analysis.Results;
+using Structural.Core.Domain;
 
 namespace Structural.Hosts.Desktop;
 
@@ -13,7 +14,8 @@ internal interface IEditorWindows
 
     void Report(string title, string text);
 
-    void Open(FormDescriptor form);
+    /// <summary>Asks for the size of a blank model and passes it on.</summary>
+    void AskNewModel(Action<PhysicalModel> create);
 
     /// <summary>Opens another editor and returns it with the windows that belong to it.</summary>
     (DocumentViewModel Document, IEditorWindows Windows) OpenEditor(EditorStart start);

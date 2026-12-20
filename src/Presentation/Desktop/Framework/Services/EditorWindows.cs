@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using Structural.Analysis.AnalysisCases;
 using Structural.Analysis.Results;
 using Structural.Application.Interop;
+using Structural.Core.Domain;
 
 namespace Structural.Hosts.Desktop;
 
@@ -23,7 +24,7 @@ internal sealed class EditorWindows(PhysicalEditor owner, IBuildingSolver? solve
 
     public void Report(string title, string text) => new ReportWindow(owner, title, text).ShowDialog();
 
-    public void Open(FormDescriptor form) => owner.Dialogs.Open(form);
+    public void AskNewModel(Action<PhysicalModel> create) => owner.Dialogs.Open(FormRegistry.NewModel(create));
 
     public (DocumentViewModel Document, IEditorWindows Windows) OpenEditor(EditorStart start)
     {

@@ -22,6 +22,7 @@ public sealed record FrameAssignments(EndReleases Releases = default, EndLengthO
         {
             return "MS1502 Select a cardinal point from 1 to 11. General sections require centroid 10.";
         }
-        return Stations?.Count is < 2 or > 10001 ? "MS1502 Require 2 to 10001 output stations." : null;
+        return Stations is { } stations && !OutputStations.Allows(stations.Count)
+            ? $"MS1502 Require {OutputStations.Minimum} to {OutputStations.Maximum} output stations." : null;
     }
 }

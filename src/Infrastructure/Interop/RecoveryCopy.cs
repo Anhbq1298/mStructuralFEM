@@ -1,10 +1,11 @@
+using Structural.Application.Files;
 using Structural.Core.Domain;
 using System.Text.Json;
 
 namespace Structural.Application.Interop;
 
 /// <summary>The recovery copy of one open document. Dispose removes it, which happens only on a normal close.</summary>
-public sealed class RecoveryCopy : IDisposable
+public sealed class RecoveryCopy : IRecoveryCopy
 {
     private readonly string folder;
     private readonly string key;

@@ -1,3 +1,5 @@
+using Structural.Core.Domain;
+
 namespace Structural.Hosts.Desktop;
 
 /// <summary>The index of all forms. Menus are built from it.</summary>
@@ -68,6 +70,10 @@ internal static class FormRegistry
         new("DiaphragmLoad", "Diaphragm Loads", "Assign", () => new DiaphragmLoadView(), c => new DiaphragmLoadViewModel(c), Width: 420),
         new("MeshSettings", "Automatic Mesh Settings", "Analyze", () => new MeshSettingsView(), c => new MeshSettingsViewModel(c))
     ];
+
+    /// <summary>The form for a blank model. It is not in the list, because File opens it.</summary>
+    public static FormDescriptor NewModel(Action<PhysicalModel> create) =>
+        new("NewModel", "New Model", "", () => new NewModelView(), c => new NewModelViewModel(c, create), true, 340);
 
     private static FormDescriptor Manager(string id, string title, DefinitionFamily family) =>
         new(id, title, "Define", () => new DefinitionManagerView(), c => new DefinitionManagerViewModel(c, family), true, 480);

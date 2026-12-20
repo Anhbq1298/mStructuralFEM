@@ -202,6 +202,67 @@ public sealed class FormChecks
         Assert.Contains("increasing order", form.Blocked);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FormAndCommandPlaceTheSameLoads(bool absolute)
+    {
+        var context = Open(Beams);
+        var before = context.Model;
+        using var line = new FrameDistributedLoadViewModel(context);
+        using var point = new FrameConcentratedLoadViewModel(context);
+        foreach (var form in new FrameLoadViewModelBase[] { line, point })
+        {
+            form.Distances.Selected = form.Distances.Options[absolute ? 1 : 0];
+            (form.Rows[0].Distance.Text, form.Rows[0].Value.Text) = ("0.25", "2");
+            // An empty row between two filled ones is skipped.
+            (form.Rows[2].Distance.Text, form.Rows[2].Value.Text) = ("0.75", "6");
+        }
+        line.Uniform.Text = "1";
+        Assert.True(await line.Commit(), line.Message + line.Blocked);
+        Assert.True(await point.Commit(), point.Message + point.Blocked);
+        var other = new Session(before);
+        System.Collections.Immutable.ImmutableArray<ObjectId> beams = [.. BeamsOf(context).Select(b => b.Id)];
+        var pattern = line.Pattern.Get<LoadPatternId>();
+        other.Execute(new AssignFrameLoadProfile(beams, pattern, LoadEditMode.Replace, LoadDirection.Gravity, 1000, [new(0.25, 2000), new(0.75, 6000)], absolute));
+        other.Execute(new AssignFrameLoadPoints(beams, pattern, LoadEditMode.Replace, LoadDirection.Gravity, [new(0.25, 2000), new(0.75, 6000)], absolute));
+        Assert.Equal(other.Document.Loads!.ObjectLoads(), context.Model.Loads!.ObjectLoads());
+        Assert.Equal((8, 8), (context.Model.Loads!.FrameDistributed.Length, context.Model.Loads.FrameConcentrated.Length));
+        // Each Apply is one undo step.
+        context.Session.Undo();
+        Assert.Empty(context.Model.Loads!.FrameConcentrated);
+        context.Session.Undo();
+        Assert.Same(before, context.Model);
+    }
+
+    [Fact]
+    public async Task StationsStayPerFrameUnlessEdited()
+    {
+        var context = Open(Beams);
+        var beams = BeamsOf(context);
+        context.Session.Execute(new AssignFrameSettings(beams[0].Id, new(Stations: new(5))));
+        using var form = new FrameStationsViewModel(context);
+        Assert.True(form.Mode.IsMixed && form.Count.IsMixed && !form.Count.IsEnabled);
+        Assert.True(await form.Commit());
+        Assert.Equal([5, null, null, null], BeamsOf(context).Select(b => b.Assignments?.Stations?.Count));
+        form.Mode.Selected = form.Mode.Options[1];
+        Assert.Equal("Enter the number of stations.", form.Blocked);
+        foreach (string bad in new[] { "1", "2.5", "10002" })
+        {
+            form.Count.Text = bad;
+            Assert.False(form.CanCommit, bad);
+        }
+        form.Count.Text = "10001";
+        Assert.True(await form.Commit(), form.Message);
+        Assert.All(BeamsOf(context), b => Assert.Equal(10001, b.Assignments!.Stations!.Count));
+        form.Mode.Selected = form.Mode.Options[0];
+        Assert.True(await form.Commit(), form.Message);
+        Assert.All(BeamsOf(context), b => Assert.Null(b.Assignments));
+        context.Session.Undo();
+        Assert.Equal("10001", form.Count.Text);
+        Assert.True(form.Count.IsEnabled);
+    }
+
     [Fact]
     public async Task AddReplaceAndDeleteStayInTheirScope()
     {

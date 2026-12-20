@@ -5,23 +5,32 @@ namespace Structural.Hosts.Desktop;
 
 internal sealed class FrameStationsViewModel : AssignmentViewModelBase<FrameObject>
 {
+    private readonly StationFields stations;
+
     public FrameStationsViewModel(FormContext context) : base(context, "frames")
     {
-        Count = Add(new NumericField("Number of stations", Dimension.None, context.Units,
-            v => v % 1 == 0 && v is >= 2 and <= 10001 ? null : "Enter a whole number from 2 to 10001."));
+        stations = new(context.Units);
+        Mode = Add(stations.Mode);
+        Count = Add(stations.Count);
         Refresh();
     }
 
+    public ChoiceField Mode { get; }
     public NumericField Count { get; }
-    public override string Help => "Points along the frame where forces are reported, ends included. They are not mesh nodes. " +
-        "Maximum spacing is not available yet.";
+    public override string? Blocked => base.Blocked ?? stations.Error;
+    public override string Help => "Points along the frame where forces are reported, ends included. They are not mesh nodes. " + StationFields.Note +
+        " Maximum spacing is not available yet.";
 
-    protected override void LoadFields() => Load(Count, f => (double?)FrameSettings.Of(f).Stations?.Count);
+    protected override void LoadFields()
+    {
+        Load(Mode, StationFields.ModeOf);
+        Load(Count, StationFields.CountOf);
+    }
 
     protected override IEnumerable<IModelCommand> For(FrameObject target)
     {
         var own = FrameSettings.Of(target);
-        return !Count.IsEdited || Count.Value is not { } n || own.Stations?.Count == (int)n ? []
-            : [new AssignFrameSettings(target.Id, own with { Stations = new((int)n) })];
+        var next = stations.For(own.Stations);
+        return next == own.Stations ? [] : [new AssignFrameSettings(target.Id, own with { Stations = next })];
     }
 }

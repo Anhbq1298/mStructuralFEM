@@ -15,6 +15,10 @@ public sealed class ResultTables(AnalysisRun run, ImmutableArray<StoryDefinition
 
     public AnalysisRun Run => run;
 
+    /// <summary>The same tables for one study that was solved outside a session.</summary>
+    public static ResultTables Of(Study study) => new(new(study.Model, [new("Study", study.Result,
+        study.StoryPDelta ? Tangent.StoryMass : study.LoadPDelta ? Tangent.Preload : Tangent.Elastic)], [], []), []);
+
     /// <summary>Tables that have rows for a case or combination.</summary>
     public ImmutableArray<ResultTableKind> Available(ResultSource source)
     {

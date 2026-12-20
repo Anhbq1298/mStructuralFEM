@@ -6,7 +6,7 @@ namespace Structural.Application.Commands;
 
 /// <summary>Sets the one load set of each area. Null removes it. Direct loads stay.</summary>
 public sealed record AssignAreaLoadSet(ImmutableArray<ObjectId> Members, string? LoadSet)
-    : LoadCommand(Members, LoadSet == null ? LoadEditMode.Delete : LoadEditMode.Replace)
+    : ObjectLoadCommand(Members, LoadSet == null ? LoadEditMode.Delete : LoadEditMode.Replace)
 {
     public override string Name => nameof(AssignAreaLoadSet);
     protected override IObjectLoad Make(ObjectId id, ObjectId target) => new AreaLoadSet(id, target, LoadSet!);
