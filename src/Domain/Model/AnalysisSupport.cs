@@ -15,10 +15,6 @@ public static class AnalysisSupport
             if (point.Springs != null) Reject(point, "Joint springs are not analysed yet.");
             if (point.Mass != null) Reject(point, "Added joint mass is not analysed yet.");
         }
-        if (model.Loads is { } loads && (!loads.Diaphragm.IsEmpty || loads.ObjectLoads().Any(l => l is not PointForce)))
-        {
-            bag.Error("MS1203", new("Document", "Loads"), "Only self-weight and joint forces are analysed. Other assigned loads are not analysed yet.");
-        }
         var bars = model.Definitions.FrameSections.Where(s => s.Behavior == FrameBehavior.Truss).Select(s => s.Id).ToHashSet();
         foreach (var bar in model.Frames.Where(f => bars.Contains(f.Section)))
         {
@@ -27,13 +23,26 @@ public static class AnalysisSupport
                 Reject(bar, "A truss member takes no releases, end offsets or insertion point.");
             }
         }
-        if (model.Definitions.MassSource is { Loads.IsDefaultOrEmpty: false } source)
+        if (model.Loads is { } loads)
         {
-            bag.Error("MS1203", new("MassSource", source.Name), "Mass from loads is not analysed yet.");
+            var loaded = loads.FrameConcentrated.Select(l => l.Target).Concat(loads.FrameDistributed.Select(l => l.Target)).ToHashSet();
+            foreach (var bar in model.Frames.Where(f => bars.Contains(f.Section) && loaded.Contains(f.Id)))
+            {
+                Reject(bar, "A truss member takes loads at its joints only.");
+            }
+            var joints = model.Points.ToDictionary(p => p.Id);
+            foreach (var move in loads.PointDisplacements)
+            {
+                double[] values = [move.Translation.X, move.Translation.Y, move.Translation.Z, move.Rotation.X, move.Rotation.Y, move.Rotation.Z];
+                if (values.Where((v, i) => v != 0 && ((int)joints[move.Target].Restraints & (1 << i)) == 0).Any())
+                {
+                    Reject(joints[move.Target], "A prescribed movement needs a restraint in the same direction.");
+                }
+            }
         }
-        foreach (var section in model.Definitions.ShellSections.Where(s => s.Distribution != null && s.Modeling == ShellModelingType.Membrane))
+        if (model.Definitions.MassSource is { Loads.IsDefaultOrEmpty: false } source && model.Imported?.Input != null)
         {
-            bag.Error("MS1203", new("ShellSection", section.Id.Value), "A chosen gravity distribution is not analysed yet.");
+            bag.Error("MS1203", new("MassSource", source.Name), "A prepared model brings its own mass, so loads cannot add to it.");
         }
         if (model.Definitions.Mesh != null && model.Imported != null)
         {
@@ -57,7 +66,6 @@ public static class AnalysisSupport
             {
                 Reject(area, "Shells with more than four corners or a concave outline need the automatic mesh.");
             }
-            if (area.LocalAxisDegrees is not (null or 0)) Reject(area, "Rotated shell axes are not analysed yet.");
         }
         if (!model.Definitions.Diaphragms.IsDefault)
         {

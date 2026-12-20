@@ -16,5 +16,5 @@ internal sealed class DiaphragmViewModel : DefinitionViewModelBase
     public ChoiceField Rigidity { get; }
 
     protected override IModelCommand Define() => new DefineDiaphragm(new(Key, Rigidity.Get<DiaphragmRigidity>()));
-    public override string Help => "Rigid ties the in-plane movement of the assigned joints on each level. Semi-rigid leaves the movement to the floor stiffness. It can be stored but not analysed yet.";
+    public override string Help => "Rigid ties the in-plane movement of the assigned joints on each level. Semi-rigid leaves the movement to the floor stiffness. It needs the automatic mesh and shell floors.";
 }

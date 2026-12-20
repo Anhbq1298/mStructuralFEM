@@ -115,11 +115,11 @@ public sealed class E2kSavedFileChecks
     }
 
     [Fact]
-    public void OneWayMembraneFloorsAreStoredButNotAnalysed()
+    public void OneWayMembraneFloorsAreStored()
     {
         var model = E2kImporter.Import(Saved.Split('\n')).Model;
         Assert.True(model.Validate().IsValid);
-        Assert.Contains(AnalysisSupport.Check(model).Diagnostics, x => x.Message.Contains("gravity distribution"));
+        Assert.Contains(model.Definitions.ShellSections, s => s.Distribution == GravityDistribution.OneWay);
     }
 
     [Fact]

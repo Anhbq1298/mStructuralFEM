@@ -8,24 +8,31 @@ namespace Structural.Analysis.AnalysisCases;
 
 internal static class FrameForceRecovery
 {
-    public static ImmutableArray<FrameAction> EndForces(StructuralSystem system, double[] displacement, double gravity, CancellationToken token)
+    private const int LoadedStations = 9;
+    private const double Near = 1e-9;
+
+    public static ImmutableArray<FrameAction> EndForces(StructuralSystem system, double[] displacement, AppliedLoads loads, CancellationToken token)
     {
         var actions = new List<FrameAction>();
-        foreach (var part in system.Parts)
+        for (int index = 0; index < system.Parts.Count; index++)
         {
+            var part = system.Parts[index];
             if (part.Element is not IFrameResultElement frame) continue;
             token.ThrowIfCancellationRequested();
-            actions.Add(new(part.Element.Id, [.. frame.EndForces(part.Stiffness, displacement, gravity)]));
+            actions.Add(new(part.Element.Id, [.. frame.EndForces(part.Stiffness, displacement, loads.On(index))]));
         }
         return [.. actions];
     }
 
     /// <summary>Internal forces along each physical frame, positive as a cut with its normal along local 1.</summary>
-    public static ImmutableArray<FrameStation> Stations(StructuralSystem system, ImmutableArray<FrameAction> actions, double gravity, CancellationToken token)
+    public static ImmutableArray<FrameStation> Stations(StructuralSystem system, ImmutableArray<FrameAction> actions, AppliedLoads applied, CancellationToken token)
     {
         var model = system.Building;
         var lines = ElementOwners.Of(model).Frames;
         IFrameResultElement[] frames = [.. system.Parts.Select(p => p.Element).OfType<IFrameResultElement>()];
+        // Every case lists the same stations, so that combinations can add them row by row.
+        var points = model.Patterns.SelectMany(p => p.Frames).Concat(model.WeightSpans)
+            .ToLookup(l => l.Frame, l => l.IsPoint ? l.From : (double?)null);
         V3 Pos(int index) => model.Nodes[index].Position;
         var stations = ImmutableArray.CreateBuilder<FrameStation>();
         for (int index = 0; index < frames.Length; index++)
@@ -39,7 +46,7 @@ internal static class FrameForceRecovery
             var direction = (Pos(line?.Joints[1] ?? f.J) - origin).Unit();
             double start = (Pos(f.I) - origin).Dot(direction);
             var settings = f.Assignments ?? new();
-            int count = settings.Stations?.Count ?? 2;
+            int count = settings.Stations?.Count ?? (points.Contains(index) ? LoadedStations : 2);
             double clear = span.Length() - settings.Offsets.I - settings.Offsets.J;
             var local = actions[index].Local;
             var force = new V3(-local[0], -local[1], -local[2]);
@@ -54,18 +61,20 @@ internal static class FrameForceRecovery
                 var global = axes[0] * -value.X - axes[1] * value.Y - axes[2] * value.Z;
                 return new(target[0].Dot(global), target[1].Dot(global), target[2].Dot(global));
             }
-            double distributed = f.FloorLoadNPerM * gravity;
-            for (int j = 0; j < count; j++)
+            var loads = applied.On(index);
+            var places = Enumerable.Range(0, count).Select(step => (Distance: arm.X + clear * step / (count - 1), After: false)).ToList();
+            // A point load gets a station on each side of it.
+            foreach (double at in points[index].OfType<double>().Distinct().Where(x => x > arm.X + Near && x < arm.X + clear - Near))
+            {
+                places.RemoveAll(p => Math.Abs(p.Distance - at) <= Near);
+                places.AddRange([(at, false), (at, true)]);
+            }
+            foreach (var (distance, after) in reversed ? places.OrderDescending() : places.Order())
             {
                 token.ThrowIfCancellationRequested();
-                int step = reversed ? count - 1 - j : j;
-                double distance = arm.X + clear * step / (count - 1);
-                var cut = Orient(moment - (arm with { X = distance }).Cross(force));
-                var result = Orient(force with { Y = force.Y + distributed * distance });
-                if (distributed != 0)
-                {
-                    cut = cut with { Z = cut.Z - distributed * distance * distance / 2 };
-                }
+                var (push, turn) = loads.Count == 0 ? default : ((IFrameLoadElement)frames[index]).Before(distance, after, loads);
+                var cut = Orient(moment - (arm with { X = distance }).Cross(force) - turn);
+                var result = Orient(force - push);
                 stations.Add(new(owner, f.Id, start + (reversed ? -distance : distance),
                     result.X, result.Y, result.Z, cut.X, cut.Y, cut.Z)
                 {

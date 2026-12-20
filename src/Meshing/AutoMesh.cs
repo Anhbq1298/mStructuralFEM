@@ -13,6 +13,7 @@ internal sealed class AutoMesh
     private readonly List<string> stories;
     private readonly Dictionary<(int, int), int[]> inner = [];
     private readonly List<string> notes = [];
+    private readonly List<HeldNode> held = [];
     private EdgeCounts counts = null!;
     private double size;
 
@@ -91,7 +92,7 @@ internal sealed class AutoMesh
         }
         var supports = Supports(model.Areas.Where(Meshed).SelectMany(a => a.Corners.Select((c, i) =>
             Path(net.Chain(joint[c], joint[a.Corners[(i + 1) % a.Corners.Length]]), a.Story.Value))));
-        return new([.. Enumerable.Range(model.Points.Length, positions.Count - model.Points.Length).Select(i => (positions[i], stories[i], supports.GetValueOrDefault(i)))], frames, areas, planes, Report(frames, areas));
+        return new([.. Enumerable.Range(model.Points.Length, positions.Count - model.Points.Length).Select(i => (positions[i], stories[i], supports.GetValueOrDefault(i)))], frames, areas, planes, held, Report(frames, areas));
     }
 
     // A node between two joints of a shell edge is held in the directions in which both are.
@@ -105,7 +106,18 @@ internal sealed class AutoMesh
             {
                 if (edge[i] >= model.Points.Length) continue;
                 var shared = model.Points[edge[last]].Restraints & model.Points[edge[i]].Restraints;
-                for (int n = last + 1; n < i; n++) supports[edge[n]] = supports.GetValueOrDefault(edge[n]) | shared;
+                var (from, to) = (positions[edge[last]], positions[edge[i]]);
+                for (int n = last + 1; n < i; n++)
+                {
+                    // Walls above and below one edge share it.
+                    if (shared != Restraint.Free && !supports.ContainsKey(edge[n]))
+                    {
+                        double t = (positions[edge[n]] - from).Length() / (to - from).Length();
+                        held.Add(new(edge[n], edge[last], 1 - t, shared));
+                        held.Add(new(edge[n], edge[i], t, shared));
+                    }
+                    supports[edge[n]] = supports.GetValueOrDefault(edge[n]) | shared;
+                }
                 last = i;
             }
         }

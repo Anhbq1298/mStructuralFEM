@@ -23,5 +23,5 @@ internal sealed class MassSourceViewModel : DialogViewModelBase
         return [new DefineMassSource(own with { Loads = loads.IsEmpty ? default : loads })];
     }
 
-    public override string Help => "Element mass always counts. A factor on a pattern adds its gravity loads as mass, for example 0.3 of the live load. A pattern with self-weight cannot be added, because element mass already holds it. Mass from loads can be stored but not analysed yet.";
+    public override string Help => "Element mass always counts. A factor on a pattern adds its gravity loads as mass, for example 0.3 of the live load. A pattern with self-weight cannot be added, because element mass already holds it.";
 }

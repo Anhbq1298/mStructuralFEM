@@ -54,5 +54,5 @@ internal sealed class ShellSectionEditorViewModel : DefinitionViewModelBase
             Color = ColorOf(Color)
         });
     }
-    public override string Help => "A membrane floor passes its load to supporting beams and walls. One-way spans along local axis 1. A chosen distribution can be stored but not analysed yet. Modifiers here multiply the modifiers of each shell.";
+    public override string Help => "A membrane floor passes its load to supporting beams and walls. One-way spans along local axis 1. Two-way needs a rectangle with supports on all edges. Direct puts the load on the corners. Modifiers here multiply the modifiers of each shell.";
 }

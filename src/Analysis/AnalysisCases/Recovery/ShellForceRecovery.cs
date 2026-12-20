@@ -16,7 +16,7 @@ internal static class ShellForceRecovery
             if (part.Element is not IShellResultElement shell) continue;
             token.ThrowIfCancellationRequested();
             var owner = results.Count < owners.Length ? owners[results.Count] : null;
-            var f = shell.Forces(displacement);
+            var f = shell.Forces(displacement).Turn(owner?.AxisDegrees ?? 0);
             results.Add(new(new(MemberFamily.Shell, owner?.Label ?? part.Element.Id, owner?.Story ?? system.Building.Nodes[part.Element.Nodes[0]].Story),
                 part.Element.Id, f.F11, f.F22, f.F12, f.M11, f.M22, f.M12, f.V13, f.V23)
             {

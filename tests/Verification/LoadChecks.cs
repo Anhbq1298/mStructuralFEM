@@ -34,82 +34,6 @@ public sealed class LoadChecks
 
     private static FrameObject Beam(PhysicalModel m) => m.Frames.Single(f => f.Label == "B1");
 
-    // Independent resultant: force and moment about the origin by 4-point Gauss integration in global axes.
-    private static (V3 Force, V3 Moment) Resultant(PhysicalModel m)
-    {
-        var p = m.Points.ToDictionary(x => x.Id, x => x.Position);
-        var force = new V3(0, 0, 0);
-        var moment = new V3(0, 0, 0);
-        void Add(V3 f, V3 at)
-        {
-            force += f;
-            moment += at.Cross(f);
-        }
-        double[] x = [0.06943184420297371, 0.33000947820757187, 0.6699905217924281, 0.9305681557970262];
-        double[] w = [0.17392742256872692, 0.3260725774312731, 0.3260725774312731, 0.17392742256872692];
-        foreach (var l in m.Loads!.PointForces)
-        {
-            Add(l.Force, p[l.Target]);
-            moment += l.Moment;
-        }
-        V3 Axis(FrameObject f, LoadDirection d)
-        {
-            var one = (p[f.J] - p[f.I]).Unit();
-            bool column = Math.Abs(one.Z) > 0.999;
-            var up = column ? new V3(1, 0, 0) : new V3(0, 0, 1);
-            var two = (up - one * up.Dot(one)).Unit();
-            var three = one.Cross(two);
-            double a = f.Factors?.Angle ?? 0;
-            return d switch
-            {
-                LoadDirection.GlobalX => new(1, 0, 0),
-                LoadDirection.GlobalY => new(0, 1, 0),
-                LoadDirection.GlobalZ => new(0, 0, 1),
-                LoadDirection.Gravity => new(0, 0, -1),
-                LoadDirection.Local1 => one,
-                LoadDirection.Local2 => two * Math.Cos(a) + three * Math.Sin(a),
-                _ => three * Math.Cos(a) - two * Math.Sin(a)
-            };
-        }
-        foreach (var l in m.Loads.FrameConcentrated)
-        {
-            var f = m.Frames.Single(z => z.Id == l.Target);
-            var v = Axis(f, l.Direction) * l.Value;
-            if (l.Moment) moment += v;
-            else Add(v, p[f.I] + (p[f.J] - p[f.I]) * l.Position);
-        }
-        foreach (var l in m.Loads.FrameDistributed)
-        {
-            var f = m.Frames.Single(z => z.Id == l.Target);
-            var span = p[f.J] - p[f.I];
-            for (int i = 0; i < 4; i++)
-            {
-                double s = l.From + (l.To - l.From) * x[i];
-                var v = Axis(f, l.Direction) * ((l.Start + (l.End - l.Start) * x[i]) * w[i] * (l.To - l.From) * span.Length());
-                if (l.Moment) moment += v;
-                else Add(v, p[f.I] + span * s);
-            }
-        }
-        foreach (var l in m.Loads.AreaUniform)
-        {
-            var a = m.Areas.Single(z => z.Id == l.Target);
-            var c = a.Corners.Select(id => p[id]).ToArray();
-            for (int i = 2; i < c.Length; i++)
-            {
-                var n = (c[i - 1] - c[0]).Cross(c[i] - c[0]);
-                var direction = l.Direction switch
-                {
-                    LoadDirection.Gravity => new V3(0, 0, -1),
-                    LoadDirection.GlobalX => new V3(1, 0, 0),
-                    LoadDirection.GlobalY => new V3(0, 1, 0),
-                    _ => n.Unit()
-                };
-                Add(direction * (l.Value * n.Length() / 2), (c[0] + c[i - 1] + c[i]) * (1d / 3));
-            }
-        }
-        return (force, moment);
-    }
-
     private static void Same((V3 Force, V3 Moment) a, (V3 Force, V3 Moment) b)
     {
         Assert.Equal(0, (a.Force - b.Force).Length(), 1e-8);
@@ -139,23 +63,23 @@ public sealed class LoadChecks
     public void EditingGeometryKeepsTheLoadResultant()
     {
         var model = Loaded();
-        var before = Resultant(model);
+        var before = LoadResultant.Of(model);
         // Trapezoid over 0.7 of 6 m, plus the slab: hand values for the vertical force.
         // Local 3 starts at -Y for a beam along +X and turns down with the section angle.
         Assert.Equal(-(2500 * 0.7 * 6 + 2500 * 24 + 300 + 700 * 6 * Math.Sin(0.3)), before.Force.Z, 1e-8);
         var beam = Beam(model);
         var divided = Run(model, new DivideFrame(beam.Id, 4));
-        Same(before, Resultant(divided));
+        Same(before, LoadResultant.Of(divided));
         Assert.Equal(3, divided.Loads!.FrameConcentrated.Length);
         var parts = divided.Frames.Where(f => divided.Loads.FrameDistributed.Any(l => l.Target == f.Id)).Select(f => f.Id).ToImmutableArray();
         var joined = Run(divided, new JoinFrames(parts));
-        Same(before, Resultant(joined));
+        Same(before, LoadResultant.Of(joined));
         Assert.Equal(3, joined.Loads!.FrameDistributed.Length);
-        Same(before, Resultant(Run(model, new ReverseFrame(beam.Id))));
-        Same(before, Resultant(Run(model, new DivideArea(model.Areas[0].Id, 3, 2))));
+        Same(before, LoadResultant.Of(Run(model, new ReverseFrame(beam.Id))));
+        Same(before, LoadResultant.Of(Run(model, new DivideArea(model.Areas[0].Id, 3, 2))));
         var split = Run(model, new SplitArea(model.Areas[0].Id, new(2, 0, 3), new(3, 4, 3)));
-        Same(before, Resultant(split));
-        Same(before, Resultant(Run(split, new MergeAreas(split.Areas[0].Id, split.Areas[1].Id))));
+        Same(before, LoadResultant.Of(split));
+        Same(before, LoadResultant.Of(Run(split, new MergeAreas(split.Areas[0].Id, split.Areas[1].Id))));
         Assert.Null(Run(Run(model, new DeleteMember(model.Areas[0].Id), new DeleteMember(beam.Id)),
             new AssignPointForce([model.Loads!.PointForces[0].Target], Live, LoadEditMode.Delete)).Loads);
     }
@@ -178,7 +102,7 @@ public sealed class LoadChecks
             Loads = both.Loads!.Rewrite(l => old.Contains(l.Target) ? [] : [l])
         };
         Assert.Equal(model.Loads!.PointForces.Length, copy.Loads!.PointForces.Length);
-        var (force, moment) = Resultant(model);
+        var (force, moment) = LoadResultant.Of(model);
         V3 Turn(V3 v) => mirror ? line * (2 * v.Dot(line)) - v + new V3(0, 0, 2 * v.Z)
             : new(v.X * line.X - v.Y * line.Y, v.X * line.Y + v.Y * line.X, v.Z);
         // Move the moment to the copied origin, which is where the old origin landed.
@@ -186,7 +110,7 @@ public sealed class LoadChecks
         var origin = centre + Turn(centre * -1);
         var expectedForce = Turn(force);
         var expectedMoment = (mirror ? Turn(moment) * -1 : Turn(moment)) + origin.Cross(expectedForce);
-        var (f, m) = Resultant(copy);
+        var (f, m) = LoadResultant.Of(copy);
         Assert.Equal(0, (f - expectedForce).Length(), 1e-7);
         Assert.Equal(0, (m - expectedMoment).Length(), 1e-6);
     }
@@ -214,7 +138,6 @@ public sealed class LoadChecks
         Assert.Contains("is used by", Assert.Throws<InvalidDataException>(() => new Session(model).Execute(new DeleteDefinition(DefinitionKind.LoadPattern, "LIVE"))).Message);
         var renamed = Run(model, new RenameDefinition(DefinitionKind.LoadPattern, "LIVE", "Q"));
         Assert.DoesNotContain("LIVE", JsonSerializer.Serialize(renamed.WithNames()));
-        Assert.Contains("not analysed yet", Assert.Throws<InvalidDataException>(() => Meshing.Build(model)).Message);
     }
 
     private static PhysicalModel Cases()

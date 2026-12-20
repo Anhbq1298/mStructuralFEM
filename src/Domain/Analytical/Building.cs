@@ -18,6 +18,9 @@ public record Building(ImmutableArray<FloorNode> Nodes, ImmutableArray<Frame> Fr
     [System.Text.Json.Serialization.JsonIgnore]
     public ImmutableArray<PatternLoads> Patterns { get; init; } = [];
 
+    /// <summary>Floor weight on frames for one unit of gravity. The nodal weights hold the same loads as if each span were simply supported.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ImmutableArray<FrameLoad> WeightSpans { get; init; } = [];
     /// <summary>Every element in assembly order: frames, triangles, quads and the rest.</summary>
     public IEnumerable<IAnalyticalElement> Elements() => Frames.Cast<IAnalyticalElement>().Concat(Panels).Concat(Quads).Concat(Others);
 

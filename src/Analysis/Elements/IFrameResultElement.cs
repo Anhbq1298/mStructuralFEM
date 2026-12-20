@@ -6,6 +6,6 @@ namespace Structural.Analysis.Elements;
 public interface IFrameResultElement
 {
     Frame Record { get; }
-    /// <summary>Twelve local end forces from the global displacements of the model.</summary>
-    double[] EndForces(double[,] stiffness, double[] displacement, double gravity);
+    /// <summary>Twelve local end forces from the global displacements of the model and the loads between the ends.</summary>
+    double[] EndForces(double[,] stiffness, double[] displacement, IReadOnlyList<FrameLoad> applied);
 }

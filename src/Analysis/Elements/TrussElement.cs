@@ -37,8 +37,9 @@ public sealed class TrussElement : IElement, IWeightedElement, IFrameResultEleme
     /// <summary>Axial force from six global displacements per node. Tension is positive.</summary>
     public double Axial(double[] displacement) => stiffness * direction.Select((d, i) => d * displacement[6 * Nodes[i / 3] + i % 3]).Sum();
 
-    public double[] EndForces(double[,] stiffness, double[] displacement, double gravity)
+    public double[] EndForces(double[,] stiffness, double[] displacement, IReadOnlyList<FrameLoad> applied)
     {
+        if (applied.Count > 0) throw new InvalidDataException($"MS1603 Truss member {Id} takes loads at its joints only.");
         double axial = Axial(displacement);
         return [-axial, 0, 0, 0, 0, 0, axial, 0, 0, 0, 0, 0];
     }

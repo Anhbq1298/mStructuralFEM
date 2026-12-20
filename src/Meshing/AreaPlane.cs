@@ -33,6 +33,30 @@ internal sealed class AreaPlane
     public double Warp { get; }
     public double Area => outline.Select((p, i) => p.Cross(outline[(i + 1) % outline.Length])).Sum() / 2 - openings.Sum(o => Math.Abs(o.Select((p, i) => p.Cross(o[(i + 1) % o.Length])).Sum() / 2));
 
+    /// <summary>Centre of the area without its openings.</summary>
+    public V3 Centre
+    {
+        get
+        {
+            double size = 0, x = 0, y = 0;
+            void Add(P2[] shape, bool hole)
+            {
+                double turn = hole && shape.Select((p, i) => p.Cross(shape[(i + 1) % shape.Length])).Sum() > 0 ? -1 : 1;
+                for (int i = 0; i < shape.Length; i++)
+                {
+                    var (p, q) = (shape[i], shape[(i + 1) % shape.Length]);
+                    double part = turn * p.Cross(q) / 2;
+                    size += part;
+                    x += part * (p.X + q.X) / 3;
+                    y += part * (p.Y + q.Y) / 3;
+                }
+            }
+            Add(outline, false);
+            foreach (var opening in openings) Add(opening, true);
+            return From(new(x / size, y / size));
+        }
+    }
+
     public P2 To(V3 p) => new((p - origin).Dot(along), (p - origin).Dot(across));
     public double Height(V3 p) => (p - origin).Dot(normal);
     public V3 From(P2 p, double height = 0) => origin + along * p.X + across * p.Y + normal * height;

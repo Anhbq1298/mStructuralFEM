@@ -718,7 +718,7 @@
       "GeometryEditChecks"
     ],
     "acceptanceCriteria": "Every command undoes, repeats and saves.",
-    "knownLimitations": "No forms or window selection in the viewport. Areas hold at most four corners."
+    "knownLimitations": "Dividing a column makes joints between stories, which text export rejects."
   },
   {
     "id": "MP-P4",
@@ -942,5 +942,30 @@
     ],
     "acceptanceCriteria": "The editor window holds no model work. Every workflow runs in tests without a window.",
     "knownLimitations": "BuildingWindow and MemberPanel still build their controls in code."
+  },
+  {
+    "id": "Review-Loads",
+    "title": "Analyse assigned loads",
+    "dependencies": [
+      "Review-Results"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Frame, area, load set and diaphragm loads",
+      "Floor distribution by section",
+      "Prescribed movements",
+      "Mass from loads",
+      "Turned shell axes"
+    ],
+    "relatedFiles": [
+      "src/Meshing/LoadCompiler.cs",
+      "src/Analysis/Elements/FrameSpan.cs",
+      "docs/Architecture/ADR-018-LoadPath.md"
+    ],
+    "requiredTests": [
+      "AppliedLoadChecks"
+    ],
+    "acceptanceCriteria": "Reactions equal the independent resultant of the object loads within 1e-8 relative.",
+    "knownLimitations": "ADR-018 lists them. No comparison with ETABS."
   }
 ]

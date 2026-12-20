@@ -229,7 +229,7 @@ public sealed class Phase6Checks(ITestOutputHelper log)
         var mesh = Meshing.Build(model);
         var result = new BuildingAnalysis().Solve(mesh, 0);
         double load = twoWay ? 1200 : 2400;
-        Near("Load per m", load, mesh.Frames[0].FloorLoadNPerM);
+        Near("Load per m", -load, mesh.WeightSpans.Single(l => l.Frame == 0).Start.Z);
         Near("Base gravity", 19200 + (twoWay ? 12 : 8) * 1440, result.Base[2]);
         Near("Mass", result.WeightN / 9.80665, result.MassKg.Sum());
         Near("Hogging", -load * 16 / 12, result.Store.Frames[0].M3);

@@ -23,7 +23,7 @@ Composition stays the rule in the domain. A shallow base type is allowed where t
 
 ## Limits
 - A bar takes no releases, offsets or insertion point, and cannot carry the line load of a floor. These are rejected.
-- Only self-weight and joint forces are analysed. Other assigned loads stop the run with MS1203.
+- Other assigned loads are analysed since [ADR-018](ADR-018-LoadPath.md).
 - Story P-Delta takes its weight from mass, so it refuses vertical joint forces.
 - Mesh lines do not divide a bar.
 - The truss window had autosave and crash recovery. The editor has its own since [ADR-017](ADR-017-EditorViewModels.md).

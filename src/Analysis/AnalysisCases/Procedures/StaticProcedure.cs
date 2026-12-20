@@ -5,11 +5,22 @@ namespace Structural.Analysis.AnalysisCases;
 
 internal static class StaticProcedure
 {
+    /// <param name="movement">Prescribed displacement of each restrained degree of freedom.</param>
     /// <param name="force">Nodal forces that hold a displacement, with every stiffness term the factor has.</param>
-    public static StaticSolution Solve(StructuralSystem system, ILinearFactor factor, double[] applied, Func<double[], double[]> force)
+    public static StaticSolution Solve(StructuralSystem system, ILinearFactor factor, double[] applied, double[] movement, Func<double[], double[]> force)
     {
         var nodes = system.Building.Nodes;
-        var displacement = system.Dofs.Expand(factor.Solve(system.Dofs.Project(applied)));
+        bool moves = movement.Any(m => m != 0);
+        double scale = applied.Sum(Math.Abs);
+        var driving = applied;
+        if (moves)
+        {
+            var held = force(movement);
+            scale += held.Sum(Math.Abs);
+            driving = [.. applied.Select((f, i) => f - held[i])];
+        }
+        var displacement = system.Dofs.Expand(factor.Solve(system.Dofs.Project(driving)));
+        if (moves) displacement = [.. displacement.Select((u, i) => u + movement[i])];
         var reactions = force(displacement);
         for (int i = 0; i < applied.Length; i++)
         {
@@ -28,7 +39,7 @@ internal static class StaticProcedure
             var moment = nodes[j].Position.Cross(new(reactions[6 * j], reactions[6 * j + 1], reactions[6 * j + 2]));
             for (int i = 0; i < 3; i++) total[3 + i] += moment[i];
         }
-        if (!total.All(double.IsFinite) || !(residual <= 1e-8 * Math.Max(1, applied.Sum(Math.Abs))))
+        if (!total.All(double.IsFinite) || !(residual <= 1e-8 * Math.Max(1, scale)))
         {
             throw new ArithmeticException($"Static equilibrium failed {residual}.");
         }

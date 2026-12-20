@@ -42,13 +42,13 @@ public sealed class BuildingAnalysis(ElementCatalog catalog) : IBuildingSolver
             system.AddCorrection(u, force);
             return force;
         }
-        var solution = StaticProcedure.Solve(system, factor, applied, Force);
+        var solution = StaticProcedure.Solve(system, factor, applied.Nodal, applied.Movement, Force);
         var modes = ModalProcedure.Solve(system, factor, request.Modes, Force, token);
-        var actions = FrameForceRecovery.EndForces(system, solution.Displacement, request.Gravity, token);
+        var actions = FrameForceRecovery.EndForces(system, solution.Displacement, applied, token);
         return new(weights.Sum(), [.. system.Mass], [.. solution.Displacement], [.. solution.Reactions], [.. solution.Base], solution.Residual, modes, actions,
             sway ? SwayStability.Solve(system.Dofs, drifts, elastic, token) : null)
         {
-            Store = new(FrameForceRecovery.Stations(system, actions, request.Gravity, token), ShellForceRecovery.Forces(system, solution.Displacement, token))
+            Store = new(FrameForceRecovery.Stations(system, actions, applied, token), ShellForceRecovery.Forces(system, solution.Displacement, token))
         };
     }
 }

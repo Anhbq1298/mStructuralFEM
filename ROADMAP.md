@@ -14,7 +14,7 @@ The refactor follows [todo/MASTER_PROMPT.md](todo/MASTER_PROMPT.md). Only these 
 | MP-P2 Files and I/O | Partial. Version 3 files, E2K export and reported import done. Grids done. Reading checked against one model saved by ETABS 22.7. Pass-through, most load records, API, MCP and pipe hosts open. No exported file has been opened in ETABS 22 |
 | MP-P3 Geometry editing | Partial. Commands, checks, filters, forms and window selection done. Shells of any outline and openings done |
 | MP-P4 Modelling helpers | Partial. Replicate, extrude, grid drawing, template, stack and similar-story queries and forms done. Snaps, the template form and the ETABS comparison open |
-| MP-P5 Loads, cases and combinations | Partial. Data, validation, commands, files and confirmed text records and main forms done. Diaphragm load forms and the ETABS check open. Nothing here is analysed yet |
+| MP-P5 Loads, cases and combinations | Partial. Data, validation, commands, files and confirmed text records and main forms done. Diaphragm load forms and the ETABS check open. Linear static cases run with every assigned load |
 | MP-P6 Forms and viewer | Partial. Define, Edit, Draw, Select and Assign forms, model lock, multiple selection, colour-by and support symbols done. Information forms, template and snap forms, lateral load forms, icons and most previews open |
 | MP-P7 Compiler and meshing | Partial. Quad element, automatic mesh, reordered factor, settings form and report done. [ADR-014](docs/Architecture/ADR-014-Meshing.md) has two points for the owner. Settings per object, refinement, equal-displacement constraints and the gmsh comparison open |
 | MP-P8 to MP-P12 | Planned |
@@ -30,7 +30,7 @@ An architecture review came before phase MP-P8. Its work is recorded as Review t
 | Immutable results with object IDs | Done |
 | Keys separate from names | Done. [ADR-016](docs/Architecture/ADR-016-KeysAndNames.md) |
 | Editor split into ViewModels | Done. [ADR-017](docs/Architecture/ADR-017-EditorViewModels.md) |
-| Analysis of assigned loads | Open |
+| Analysis of assigned loads | Done for linear static cases. [ADR-018](docs/Architecture/ADR-018-LoadPath.md) |
 | Comparison with ETABS 22 | Open. Needs the program |
 
 ## Capabilities
@@ -46,10 +46,10 @@ Partial means that at least one workflow exists and scope remains.
 | Viewport | Partial | Viewport picking and drawing. Extend snapping and selection tools. |
 | Definitions | Partial | Section and material records. Extend editable definitions. |
 | Object edits | Partial | Frame and shell edits. Extend supported assignment types. |
-| Loads and cases | Partial | Case registry, combinations and mass settings. Expand distributed loads and case editing. |
+| Loads and cases | Partial | Case registry, combinations and mass settings. Expand case types. |
 | Files and history | Partial | Versioned files and undo history. Add editable tables. |
 | Meshing | Partial | Meshing and physical links. Extend opening and connectivity support. |
-| Linear analysis | Partial | Sparse linear analysis. Expand load and element coverage. |
+| Linear analysis | Partial | Sparse linear analysis. Add springs and distributed frame weight. |
 | Results | Partial | Reactions, modes, element recovery and static frame force API. Extend contours. |
 | ETABS 22 exchange | Partial | ETABS text inspection and synthetic verification. External solver validation pending. |
 | Dynamics | Partial | Modal and response spectrum previews. Extend benchmarks. |

@@ -189,7 +189,7 @@ public sealed class DefinitionChecks
             Assert.Equal(AreaRole.Opening, reopened.Areas[3].Role);
             Assert.Equal(2e7, reopened.Points.Last().Springs!.KZ);
             var error = Assert.Throws<InvalidDataException>(() => Meshing.Build(reopened));
-            foreach (var text in new[] { "springs", "joint mass", "Directional", "Rotated", "Semi-rigid", "Openings" })
+            foreach (var text in new[] { "springs", "joint mass", "Directional", "Semi-rigid", "Openings" })
             {
                 Assert.Contains(text, error.Message);
             }

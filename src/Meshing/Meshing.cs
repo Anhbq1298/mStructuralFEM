@@ -26,7 +26,7 @@ public static class Meshing
         var shells = definitions.ShellSections.ToDictionary(s => s.Id);
         var gravity = definitions.LoadPatterns.Single(p => p.Id == model.GravityPattern).SelfWeightMultiplier;
         var points = model.Points.ToDictionary(p => p.Id);
-        var plan = FloorRules.Validate(model, points, token);
+        var groups = FloorRules.Validate(model, points, token);
         var mesh = definitions.Mesh is { } settings ? AutoMesh.Build(model, settings, token) : null;
         var indices = model.Points.Select((point, index) => (point.Id, index)).ToDictionary(p => p.Id, p => p.index);
         var nodes = model.Points.Select(p => new FloorNode(p.Label, p.Story.Value, p.Position, (int)p.Assignments.Restraints))
@@ -37,13 +37,17 @@ public static class Meshing
         var links = ImmutableArray.CreateBuilder<PhysicalObject>();
         var mass = new double[nodes.Length];
         var loads = new double[nodes.Length];
+        var passing = model.Areas.Where(a => a.Role == AreaRole.Floor && LoadCompiler.Transfers(model, a, shells[a.Section])).Select(a => a.Id).ToHashSet();
         var owners = new Dictionary<ObjectId, List<int>>();
+        var diaphragms = model.Points.Where(point => groups.ContainsKey(point.Id)).GroupBy(point => groups[point.Id])
+            .Select(group => (Name: group.Key, Nodes: group.Select(point => Node(point.Id)).ToList())).ToList();
+        var relations = new CompiledMesh(model, nodes, frames, panels, quads, owners, mesh, [.. diaphragms.Select(d => d.Nodes)]);
         bool factored = model.Frames.Any(f => (f.MassModifier ?? 1) != 1 || (f.WeightModifier ?? 1) != 1) ||
             model.Areas.Any(a => a.Modifiers.Mass != 1 || a.Modifiers.Weight != 1) ||
             definitions.FrameSections.Any(s => s.Modifiers is { } m && (m.Mass != 1 || m.Weight != 1)) ||
             definitions.ShellSections.Any(s => s.Modifiers is { } m && (m.Mass != 1 || m.Weight != 1));
         bool trusses = model.Frames.Any(IsTruss);
-        bool resolve = mesh != null || trusses || factored || plan.Transferred.Count > 0 || gravity != 1 || materials.Values.Any(m => m.MassDensity != m.WeightDensity / SiUnits.StandardGravity);
+        bool resolve = mesh != null || trusses || factored || passing.Count > 0 || definitions.MassSource is { Loads.IsDefaultOrEmpty: false } || gravity != 1 || materials.Values.Any(m => m.MassDensity != m.WeightDensity / SiUnits.StandardGravity);
 
         int Node(ObjectId id) => indices.TryGetValue(id, out int index) ? index :
             throw new InvalidDataException($"MS1202 Unknown mesh point {id}.");
@@ -84,19 +88,8 @@ public static class Meshing
             {
                 UsesGeneralSection = section is GeneralSection,
                 Behavior = section.Behavior,
-                FloorLoadNPerM = plan.LineLoads.GetValueOrDefault(owner.Id),
                 Assignments = assignments
             });
-            if (plan.LineLoads.TryGetValue(owner.Id, out double lineLoad))
-            {
-                if (section.Behavior == FrameBehavior.Truss)
-                {
-                    throw new InvalidDataException($"MS1205 Truss member {owner.Label} cannot carry the floor load along its length. Use a frame section.");
-                }
-                double endLoad = lineLoad * (nodes[j].Position - nodes[i].Position).Length() / 2;
-                loads[i] -= endLoad;
-                loads[j] -= endLoad;
-            }
             material = Scale(material, (owner.MassModifier ?? 1) * (section.Modifiers?.Mass ?? 1),
                 (owner.WeightModifier ?? 1) * (section.Modifiers?.Weight ?? 1));
             Lump(material, rectangle.Width * rectangle.Depth * (nodes[j].Position - nodes[i].Position).Length(), i, j);
@@ -120,7 +113,7 @@ public static class Meshing
             });
             var normal = (nodes[j].Position - nodes[i].Position).Cross(nodes[k].Position - nodes[i].Position);
             material = Scale(material, modifiers.Mass, modifiers.Weight);
-            if (plan.Transferred.Contains(owner.Id))
+            if (passing.Contains(owner.Id))
             {
                 material = material with { WeightDensity = 0 };
             }
@@ -138,21 +131,12 @@ public static class Meshing
             quads.Add(new(label, corners[0], corners[1], corners[2], corners[3], new(material.E, material.Nu, material.WeightDensity),
                 section.Thickness, modifiers.F11, bending, section.Id.Value, bending > 0));
             material = Scale(material, modifiers.Mass, modifiers.Weight);
-            var shares = QuadShares(corners);
+            var shares = relations.Quad(corners);
             for (int i = 0; i < 4; i++)
             {
                 mass[corners[i]] += shares[i] * section.Thickness * material.MassDensity;
                 loads[corners[i]] -= shares[i] * section.Thickness * material.WeightDensity * gravity;
             }
-        }
-
-        // Area under the bilinear shape function of each corner.
-        double[] QuadShares(int[] corners)
-        {
-            V3 P(int i) => nodes[corners[i % 4]].Position;
-            double Corner(int i) => (P(i + 1) - P(i)).Cross(P(i + 3) - P(i)).Length() / 4;
-            double[] det = [Corner(0), Corner(1), Corner(2), Corner(3)];
-            return [.. Enumerable.Range(0, 4).Select(i => (4 * det[i] + 2 * det[(i + 1) % 4] + det[(i + 2) % 4] + 2 * det[(i + 3) % 4]) / 9)];
         }
 
         if (imported != null)
@@ -221,7 +205,8 @@ public static class Meshing
             links.Add(new(area.Label, area.Story.Value, area.IsWall ? "WALL" : "FLOOR", area.Section.Value,
                 [.. area.Corners.Select(Node)], [.. owners[area.Id]], area.SourceLine)
             {
-                Id = area.Id
+                Id = area.Id,
+                AxisDegrees = area.LocalAxisDegrees ?? 0
             });
         }
         void Membrane(AreaObject area, double size)
@@ -229,15 +214,10 @@ public static class Meshing
             var section = shells[area.Section];
             var modifiers = area.Modifiers.Combine(section.Modifiers);
             var material = Scale(materials[section.Material], modifiers.Mass, modifiers.Weight);
-            if (!plan.Transferred.Contains(area.Id) && material.WeightDensity * gravity != 0)
-            {
-                throw new InvalidDataException($"MS1205 The weight of membrane floor {area.Label} has no supporting beams.");
-            }
             Lump(material with { WeightDensity = 0 }, size * section.Thickness, [.. area.Corners.Select(Node)]);
+            if (passing.Contains(area.Id)) return;
+            foreach (var (corner, share) in relations.Shares(area)) loads[corner] -= share * section.Thickness * material.WeightDensity * gravity;
         }
-
-        var diaphragms = model.Points.Where(point => plan.Groups.ContainsKey(point.Id)).GroupBy(point => plan.Groups[point.Id])
-            .Select(group => (Name: group.Key, Nodes: group.Select(point => Node(point.Id)).ToList())).ToList();
         if (mesh != null) Join();
 
         // Every mesh node on a floor moves with its diaphragm.
@@ -247,13 +227,13 @@ public static class Meshing
             for (int n = 0; n < model.Areas.Length; n++)
             {
                 var area = model.Areas[n];
-                if (area.Role != AreaRole.Floor || !plan.Groups.TryGetValue(area.Corners[0], out var name) || area.Assignments.Diaphragm == null) continue;
+                if (area.Role != AreaRole.Floor || !groups.TryGetValue(area.Corners[0], out var name) || area.Assignments.Diaphragm == null) continue;
                 token.ThrowIfCancellationRequested();
                 var plane = mesh!.Planes[n]!;
                 var own = diaphragms.Single(d => d.Name == name).Nodes;
-                for (int i = 0; i < nodes.Length; i++)
+                foreach (int i in CompiledMesh.On(plane, nodes))
                 {
-                    if (Math.Abs(plane.Height(nodes[i].Position)) > EdgeNet.Tolerance || !plane.Holds(plane.To(nodes[i].Position)) || !taken.Add(i)) continue;
+                    if (!taken.Add(i)) continue;
                     if ((nodes[i].Restraints & 0b100011) != 0)
                     {
                         throw new InvalidDataException($"MS1601 Joint {nodes[i].Point} lies on a rigid floor and is supported in its plane.");
@@ -263,6 +243,17 @@ public static class Meshing
             }
         }
 
+        var compiler = new LoadCompiler(model, relations, token);
+        var spans = ImmutableArray.CreateBuilder<FrameLoad>();
+        foreach (var floor in model.Areas.Where(a => passing.Contains(a.Id)))
+        {
+            var section = shells[floor.Section];
+            double pressure = materials[section.Material].WeightDensity * section.Thickness * gravity * floor.Modifiers.Combine(section.Modifiers).Weight;
+            if (pressure != 0) spans.AddRange(compiler.Weight(floor, pressure, loads));
+        }
+        compiler.Objects();
+        compiler.AddMass(mass, SiUnits.StandardGravity);
+        compiler.Diaphragms(mass);
         var input = imported?.Input is { } prepared ? prepared with { Objects = Identify(model, prepared.Objects) } : null;
         if (resolve && input == null)
         {
@@ -310,22 +301,16 @@ public static class Meshing
                 $"MS1205 Wall {loose.MinBy(x => x.Key).Value.Split('/')[0]} is a membrane without stiffness out of its plane at its mesh nodes. Use a shell section.");
         }
 
-        ImmutableArray<PatternLoads> Patterns()
-        {
-            var forces = (model.Loads?.PointForces ?? []).ToLookup(f => f.Pattern);
-            return [.. definitions.LoadPatterns.OrderByDescending(p => p.Id == model.GravityPattern).Select(p => new PatternLoads(p.Id, p.SelfWeightMultiplier,
-                [.. forces[p.Id].Select(f => new JointLoad(Node(f.Target), f.Force.X, f.Force.Y, f.Force.Z, f.Moment.X, f.Moment.Y, f.Moment.Z))]))];
-        }
-
         var building = new Building(nodes, frames.ToImmutable(), panels.ToImmutable(), input,
             input == null ? links.ToImmutable() : default)
         {
             Diaphragms = [.. diaphragms.Select(d => new RigidDiaphragm(d.Name, [.. d.Nodes]))],
             Quads = quads.ToImmutable(),
-            Patterns = Patterns()
+            Patterns = compiler.Build(),
+            WeightSpans = spans.ToImmutable()
         };
         SnapshotValidation.Validate(building, token).ThrowIfInvalid();
-        return (building, mesh?.Report);
+        return (building, mesh == null ? null : mesh.Report with { Notes = [.. mesh.Report.Notes, .. compiler.Notes] });
     }
 
     // A prepared file names its objects by label and story only. This is the one place where names become identities.
