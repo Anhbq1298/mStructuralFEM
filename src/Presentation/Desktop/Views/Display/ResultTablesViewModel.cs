@@ -26,6 +26,10 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
     private readonly DocumentViewModel document;
     private readonly Structural.Core.Diagnostics.DocVersion version;
     private CancellationTokenSource? loading;
+    private CancellationTokenSource? shaping;
+    private bool disposed;
+    private readonly string snapshotName;
+    internal Func<ResultSource, CancellationToken, Task<Structural.Analysis.Results.Study>> BuildShape { get; set; }
     private ResultTable? table;
     private ResultRow[] all = [];
     private Option? source;
@@ -36,6 +40,9 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
     public ResultTablesViewModel(ResultTables tables, DocumentViewModel document, UnitDisplayService units, IEditorWindows windows)
     {
         this.tables = tables;
+        snapshotName = document.Name;
+        var run = tables.Run;
+        BuildShape = (from, token) => Task.Run(() => run.Shape(from, token), token);
         this.document = document;
         this.units = units;
         this.windows = windows;
@@ -43,8 +50,8 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
         Title = $"Result Tables   /   {document.Name}";
         Sources = [.. tables.Run.Sources.Select(s => new Option(s.IsCombination ? "Combination " + s.Name : s.Name, s))];
         Skipped = string.Join("\n", tables.Run.Skipped.Select(s => s.Reason));
-        ExportCommand = new AsyncRelayCommand(Export, () => table != null);
-        ShapeCommand = new AsyncRelayCommand(Shape, () => source != null);
+        ExportCommand = new AsyncRelayCommand(Export, () => !disposed && table != null);
+        ShapeCommand = new AsyncRelayCommand(Shape, () => !disposed && source != null);
         units.Changed += Render;
         document.PropertyChanged += DocumentChanged;
         source = Sources[0];
@@ -69,7 +76,9 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
         get => source;
         set
         {
-            if (value == null || !SetProperty(ref source, value)) return;
+            if (disposed || value == null || !SetProperty(ref source, value)) return;
+            shaping?.Cancel();
+            shaping = null;
             ShowKinds();
         }
     }
@@ -80,7 +89,7 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
         set
         {
             // The list clears its choice when its items are replaced.
-            if (value == null || !SetProperty(ref kind, value)) return;
+            if (disposed || value == null || !SetProperty(ref kind, value)) return;
             Loading = Load();
         }
     }
@@ -115,7 +124,7 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
     private async Task Load()
     {
         loading?.Cancel();
-        var current = loading = new();
+        loading = null;
         table = null;
         all = [];
         Headers = [];
@@ -128,6 +137,7 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
             return;
         }
         Message = "Reading results\u2026";
+        using var current = loading = new();
         var (wanted, from) = ((ResultTableKind)kind.Value, Chosen);
         try
         {
@@ -144,7 +154,14 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
         {
             if (current == loading) Message = error.Message;
         }
-        ExportCommand.NotifyCanExecuteChanged();
+        finally
+        {
+            if (current == loading)
+            {
+                loading = null;
+                ExportCommand.NotifyCanExecuteChanged();
+            }
+        }
     }
 
     private void Render()
@@ -167,32 +184,41 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
     /// <summary>Writes the whole table, without the filter, in the display units.</summary>
     private async Task Export()
     {
-        if (table is not { } made || windows.AskSave("CSV text|*.csv", ".csv") is not { } file) return;
+        if (disposed || table is not { } made || windows.AskSave("CSV text|*.csv", ".csv") is not { } file) return;
         try
         {
             // The columns are named before the work leaves this thread, so a unit change cannot mix units.
             var headers = made.Columns.ToDictionary(c => c, c => ResultUnits.Header(c, units));
             var fixedUnits = new UnitDisplayService { Current = units.Current };
             await Task.Run(() => File.WriteAllText(file, CsvTable.Write(made, c => headers[c], (v, c) => ResultUnits.Value(v, c, fixedUnits)), new System.Text.UTF8Encoding(true)));
-            Message = "Saved " + file;
+            if (!disposed && table == made) Message = "Saved " + file;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            Message = error.Message;
+            if (!disposed && table == made) Message = error.Message;
         }
     }
 
     private async Task Shape()
     {
+        if (disposed) return;
+        shaping?.Cancel();
+        using var current = shaping = new();
         var from = Chosen;
+        var title = $"{snapshotName} ? {source!.Text} ? snapshot {version.Value.ToString("N")[..8]}";
         try
         {
-            var study = await Task.Run(() => tables.Run.Shape(from));
-            windows.OpenStudy(study, $"{document.Name} \u00B7 {source!.Text}", true);
+            var study = await BuildShape(from, current.Token);
+            if (current == shaping) windows.OpenStudy(study, title, true);
         }
-        catch (NotSupportedException error)
+        catch (OperationCanceledException) when (current.IsCancellationRequested) { }
+        catch (Exception error)
         {
-            Message = error.Message;
+            if (current == shaping) Message = error.Message;
+        }
+        finally
+        {
+            if (current == shaping) shaping = null;
         }
     }
 
@@ -200,7 +226,14 @@ internal sealed class ResultTablesViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        loading?.Cancel();
+        if (disposed) return;
+        disposed = true;
+        var pending = loading;
+        loading = null;
+        var shape = shaping;
+        shaping = null;
+        pending?.Cancel();
+        shape?.Cancel();
         units.Changed -= Render;
         document.PropertyChanged -= DocumentChanged;
     }

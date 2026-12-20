@@ -40,6 +40,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
     }
     public ViewportViewModel Camera { get; } = new();
     public ObjectId? Selected { get; private set; }
+    public void ShowInspection(ObjectId? id) => Selected = id;
     public SelectionService Selection { get; }
     private Rect? window;
     public bool Dark { get; }

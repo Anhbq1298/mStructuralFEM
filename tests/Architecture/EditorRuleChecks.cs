@@ -166,6 +166,25 @@ public sealed class EditorRuleChecks : IDisposable
     }
 
     [Fact]
+    public async Task RefreshRetryDoesNotReplayTheEdit()
+    {
+        using var editor = await Open(Cantilevers());
+        var doc = editor.Document;
+        var refresh = doc.Refresh;
+        doc.Refresh = (_, _) => throw new InvalidOperationException();
+        Assert.Equal(DocumentViewModel.RefreshWarning, await doc.Submit([new DefineGroup(new("Once"))]));
+        var version = doc.Model.Version;
+        Assert.True(doc.IsDirty);
+        Assert.False(editor.Drawing.CanDraw);
+        doc.Refresh = refresh;
+        await doc.RetryCommand.ExecuteAsync(null);
+        Assert.Equal(version, doc.Model.Version);
+        Assert.True(doc.CanEdit);
+        await doc.UndoCommand.ExecuteAsync(null);
+        Assert.False(doc.Session.History.CanUndo);
+    }
+
+    [Fact]
     public async Task DeleteAndHistoryFollowTheSelectionAndTheLock()
     {
         using var editor = await Open(Cantilevers());
@@ -181,6 +200,21 @@ public sealed class EditorRuleChecks : IDisposable
         Assert.Equal(frame.Id, editor.Selection.Current!.Id);
         Assert.False(delete.CanExecute(null));
         Assert.True(told > 0);
+        int changes = 0;
+        editor.Chosen.Changed += () => changes++;
+        Assert.Null(await editor.Document.Submit([new DefineGroup(new("Passive"))]));
+        await editor.Document.UndoCommand.ExecuteAsync(null);
+        await editor.Document.RedoCommand.ExecuteAsync(null);
+        Assert.Empty(editor.Chosen.Ids);
+        Assert.False(delete.CanExecute(null));
+        Assert.Equal(0, changes);
+        var other = editor.Document.Model.Frames[0].Id;
+        editor.Chosen.Set([other]);
+        await editor.Document.UndoCommand.ExecuteAsync(null);
+        Assert.Equal(frame.Id, editor.Selection.Current!.Id);
+        Assert.Equal(other, Assert.Single(editor.Chosen.Ids));
+        Assert.Equal(1, changes);
+        editor.Chosen.Set([]);
         editor.Chosen.Toggle(frame.Id);
         Assert.True(delete.CanExecute(null));
         editor.Chosen.Toggle(frame.Id);
@@ -192,6 +226,8 @@ public sealed class EditorRuleChecks : IDisposable
         await delete.ExecuteAsync(null);
         Assert.Equal((1, 2), (editor.Document.Model.Frames.Length, editor.Document.Model.Points.Length));
         Assert.True(editor.Document.UndoCommand.CanExecute(null));
+        Assert.Empty(editor.Chosen.Ids);
+        editor.Choose(other);
         editor.Analysis.Selected = "Case L";
         await editor.Analysis.Run();
         Assert.True(editor.Analysis.IsLocked && !editor.Chosen.Ids.IsEmpty);

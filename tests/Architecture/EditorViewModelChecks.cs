@@ -171,7 +171,13 @@ public sealed class EditorViewModelChecks : IDisposable
         using var editor = await Open(Sample());
         var dead = editor.Document.Model.Definitions.LoadPatterns[0].Id;
         Assert.Null(await editor.Document.Submit([new DefineLoadCase(new("G", new(), [new PatternCaseLoad(dead, 2)], new LinearStaticOptions()))]));
+        editor.Analysis.Selected = "Case missing";
+        Assert.False(editor.Analysis.RunCommand.CanExecute(null));
+        await editor.Analysis.Run();
+        Assert.Null(editor.Document.Session.Output);
+        editor.Analysis.Selected = "Case G";
         Assert.Null(await editor.Document.Submit([new RenameDefinition(DefinitionKind.LoadCase, "G", "Twice dead")]));
+        Assert.Equal("Case Twice dead", editor.Analysis.Selected);
         Assert.Equal("Case Twice dead", editor.Analysis.Cases[^2]);
         Assert.False(editor.Analysis.ResultsCommand.CanExecute(null));
         editor.Analysis.Selected = "Gravity";
@@ -220,11 +226,23 @@ public sealed class EditorViewModelChecks : IDisposable
         double weight = editor.Document.Session.Output!.Study.Result.Base[2];
         Assert.Equal(weight / 1000, double.Parse(tables.Rows.Single()[fz]), 1e-2);
 
+        var build = tables.BuildShape;
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        tables.BuildShape = async (source, _) =>
+        {
+            await release.Task;
+            return await build(source, CancellationToken.None);
+        };
+        var superseded = tables.ShapeCommand.ExecuteAsync(null);
         tables.Source = tables.Sources[2];
+        release.SetResult();
+        await superseded;
+        Assert.Empty(windows.Studies);
+        tables.BuildShape = build;
         await tables.Loading;
         Assert.Equal(1.35 * weight / 1000, double.Parse(tables.Rows.Single()[fz]), 1e-2);
         await tables.ShapeCommand.ExecuteAsync(null);
-        Assert.Single(windows.Studies);
+        Assert.Contains("Combination ULS", Assert.Single(windows.Studies));
         tables.Source = tables.Sources[3];
         await tables.Loading;
         Assert.Equal(["Max", "Min"], tables.Rows.Select(r => r[0]));

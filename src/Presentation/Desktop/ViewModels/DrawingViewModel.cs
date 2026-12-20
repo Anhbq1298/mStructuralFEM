@@ -19,7 +19,13 @@ internal sealed class DrawingViewModel(DocumentViewModel document, OperationView
     public IReadOnlyList<double> Snaps { get; } = [.05, .1, .25, .5, 1, 2, 5];
     public string[] Levels { get; private set; } = [];
     public bool HasLevels => Levels.Length > 0;
-    public bool CanDraw => !document.IsImported;
+    public bool CanDraw => document.CanEdit;
+
+    public void PermissionsChanged()
+    {
+        if (document.Session.Locked || document.NeedsRefresh || document.IsImported) Stop();
+        OnPropertyChanged(nameof(CanDraw));
+    }
     public bool IsActive => tool > 0;
     public bool NeedsTwoPoints => Tools[tool] is "Frame" or "Floor" or "Wall";
     public bool IsRectangle => Tools[tool] == "Floor";
@@ -114,7 +120,7 @@ internal sealed class DrawingViewModel(DocumentViewModel document, OperationView
     /// <summary>Takes a point of the plan. The second point of a two-point tool completes the object.</summary>
     public Task Pick(V3 xy)
     {
-        if (operation.IsBusy || !IsActive || !HasLevels) return Task.CompletedTask;
+        if (!CanDraw || !IsActive || !HasLevels) return Task.CompletedTask;
         if (NeedsTwoPoints && First == null)
         {
             First = xy;

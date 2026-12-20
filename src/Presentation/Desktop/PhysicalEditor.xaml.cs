@@ -141,6 +141,7 @@ public sealed partial class PhysicalEditor : Window
 
     private void ShowModel()
     {
+        viewport.ShowInspection(editor.Selection.Current?.Id);
         viewport.Model = editor.Document.Model;
         viewport.FrameLengths = editor.Explorer.Lengths;
         viewport.InvalidateVisual();

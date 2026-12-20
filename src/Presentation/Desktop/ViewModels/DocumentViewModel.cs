@@ -31,8 +31,9 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
         Name = start.Name;
         Destination = start.Destination;
         saved = start.Unsaved ? default : Session.Document.Version;
-        UndoCommand = new AsyncRelayCommand(() => Navigate(false), () => operation.IsIdle && !Session.Locked && Session.History.CanUndo);
-        RedoCommand = new AsyncRelayCommand(() => Navigate(true), () => operation.IsIdle && !Session.Locked && Session.History.CanRedo);
+        RetryCommand = new AsyncRelayCommand(() => operation.Run(_ => Present(null)), () => NeedsRefresh && operation.IsIdle);
+        UndoCommand = new AsyncRelayCommand(() => Navigate(false), () => CanEdit && Session.History.CanUndo);
+        RedoCommand = new AsyncRelayCommand(() => Navigate(true), () => CanEdit && Session.History.CanRedo);
         SaveCommand = new AsyncRelayCommand(Save, () => operation.IsIdle);
         SaveAsCommand = new AsyncRelayCommand(SaveAs, () => operation.IsIdle);
         operation.Changed += Announce;
@@ -41,6 +42,10 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
     public Session Session { get; }
     public StructuralModel Api { get; }
     public PhysicalModel Model => Session.Document;
+    public const string RefreshWarning = "Edit applied. The view could not refresh.";
+    public bool NeedsRefresh { get; private set; }
+    public bool CanEdit => operation.IsIdle && !IsImported && !Session.Locked && !NeedsRefresh;
+    public IAsyncRelayCommand RetryCommand { get; }
     public bool IsImported => Model.Imported != null;
     public string Name { get; private set; }
     public string? Destination { get; private set; }
@@ -68,6 +73,7 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
     public async Task<string?> Submit(Func<PhysicalModel, CancellationToken, ImmutableArray<IModelCommand>> make)
     {
         if (operation.IsBusy) return "Wait until the current operation ends.";
+        if (NeedsRefresh) return RefreshWarning;
         string? error = "Cancelled";
         await operation.Run(async token =>
         {
@@ -81,10 +87,24 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
                 error = failure.Message;
                 throw;
             }
-            error = null;
-            await Refresh(drawn, CancellationToken.None);
+            await Present(drawn);
+            error = NeedsRefresh ? RefreshWarning : null;
         });
         return error;
+    }
+
+    private async Task Present(ObjectId? preferred)
+    {
+        try
+        {
+            await Refresh(preferred, CancellationToken.None);
+            NeedsRefresh = false;
+        }
+        catch (Exception)
+        {
+            NeedsRefresh = true;
+            operation.Status = RefreshWarning;
+        }
     }
 
     private ObjectId? Execute(Func<PhysicalModel, CancellationToken, ImmutableArray<IModelCommand>> make, CancellationToken token)
@@ -100,7 +120,7 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
     {
         if (forward) Api.Redo();
         else Api.Undo();
-        return Refresh(null, CancellationToken.None);
+        return Present(null);
     });
 
     public Task Save() => Destination == null ? SaveAs() : SaveTo(Destination);
@@ -166,8 +186,8 @@ internal sealed class DocumentViewModel : ObservableObject, IDisposable
 
     public void Announce()
     {
-        foreach (var property in new[] { nameof(Heading), nameof(Title), nameof(Counts), nameof(IsDirty) }) OnPropertyChanged(property);
-        foreach (var command in new[] { UndoCommand, RedoCommand, SaveCommand, SaveAsCommand }) command.NotifyCanExecuteChanged();
+        foreach (var property in new[] { nameof(NeedsRefresh), nameof(CanEdit), nameof(Heading), nameof(Title), nameof(Counts), nameof(IsDirty) }) OnPropertyChanged(property);
+        foreach (var command in new[] { RetryCommand, UndoCommand, RedoCommand, SaveCommand, SaveAsCommand }) command.NotifyCanExecuteChanged();
     }
 
     public void Dispose() => recovery?.Dispose();

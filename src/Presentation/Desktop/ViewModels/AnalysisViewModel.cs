@@ -10,15 +10,22 @@ namespace Structural.Hosts.Desktop;
 internal sealed class AnalysisViewModel : ObservableObject
 {
     private const string NoResult = "No analysis for this revision";
-    private static readonly string[] GravityStudies = ["Gravity", "Gravity + 6 modes", "P-Delta + 6 modes"];
-    private const string All = "All cases and combinations";
+    private enum Mode { Gravity, Modes, Story, Named, All }
+    private sealed record Choice(Mode Mode, string Label, string? Key = null);
+
+    private static readonly Choice[] Presets =
+    [
+        new(Mode.Gravity, "Gravity"),
+        new(Mode.Modes, "Gravity + 6 modes"),
+        new(Mode.Story, "P-Delta + 6 modes")
+    ];
     private readonly DocumentViewModel document;
     private readonly FormContext context;
     private readonly OperationViewModel operation;
     private readonly IBuildingSolver solver;
     private readonly IEditorWindows windows;
-    private string[] names = [];
-    private string selected = GravityStudies[1];
+    private Choice[] choices = Presets;
+    private Choice? selected = Presets[1];
     private string summary = NoResult;
 
     public AnalysisViewModel(DocumentViewModel document, OperationViewModel operation, FormContext context, IBuildingSolver solver, IEditorWindows windows)
@@ -28,7 +35,7 @@ internal sealed class AnalysisViewModel : ObservableObject
         this.operation = operation;
         this.solver = solver;
         this.windows = windows;
-        RunCommand = new AsyncRelayCommand(Run, () => operation.IsIdle && HasElements);
+        RunCommand = new AsyncRelayCommand(Run, () => operation.IsIdle && HasElements && selected != null && !document.NeedsRefresh);
         ResultsCommand = new RelayCommand(ShowResults, () => operation.IsIdle && HasResults);
         TablesCommand = new RelayCommand(ShowTables, () => operation.IsIdle && HasResults);
         UnlockCommand = new RelayCommand(Unlock, () => IsLocked);
@@ -39,7 +46,7 @@ internal sealed class AnalysisViewModel : ObservableObject
         Refresh();
     }
 
-    public string[] Cases { get; private set; } = GravityStudies;
+    public string[] Cases { get; private set; } = [];
     public IAsyncRelayCommand RunCommand { get; }
     public IRelayCommand ResultsCommand { get; }
     public IRelayCommand TablesCommand { get; }
@@ -49,18 +56,20 @@ internal sealed class AnalysisViewModel : ObservableObject
     public bool IsLocked => document.Session.Locked;
     public bool HasResults => document.Session.Output is { } output && output.Version == document.Model.Version;
     private bool HasElements => document.Model.Frames.Length + document.Model.Areas.Length > 0;
-    public string RunHint => HasElements ? "Run" : "Draw a member or area before analysis.";
+    public string RunHint => selected == null ? "Choose a valid analysis case." : HasElements ? "Run" : "Draw a member or area before analysis.";
 
     /// <summary>The story P-Delta study is chosen. Opening a file as a study uses the same method.</summary>
-    public bool IsStoryPDelta => selected == GravityStudies[2];
+    public bool IsStoryPDelta => selected?.Mode == Mode.Story;
 
     public string? Selected
     {
-        get => selected;
+        get => selected?.Label;
         set
         {
             // The list clears its choice when its items are replaced.
-            if (value != null) SetProperty(ref selected!, value);
+            if (value == null) return;
+            if (SetProperty(ref selected, choices.FirstOrDefault(c => c.Label == value)))
+                ChoiceChanged();
         }
     }
 
@@ -73,28 +82,49 @@ internal sealed class AnalysisViewModel : ObservableObject
     /// <summary>Lists the linear static and modal cases of the model after the gravity studies, and one entry for all of them.</summary>
     public void Refresh()
     {
-        names = document.Model.WithNames().Definitions.Cases is { IsDefault: false } cases
-            ? [.. cases.Where(c => c.Options is LinearStaticOptions or ModalOptions).Select(c => c.Name)] : [];
-        string[] items = [.. GravityStudies, .. names.Select(n => "Case " + n), .. names.Length > 0 ? [All] : Array.Empty<string>()];
-        if (!Cases.SequenceEqual(items))
+        var definitions = document.Model.Definitions;
+        var items = Presets.ToList();
+        if (!definitions.Cases.IsDefault)
         {
-            Cases = items;
-            if (!items.Contains(selected)) selected = GravityStudies[0];
-            OnPropertyChanged(nameof(Cases));
-            OnPropertyChanged(nameof(Selected));
+            foreach (var c in definitions.Cases.Where(c => c.Options is LinearStaticOptions or ModalOptions))
+                items.Add(new(Mode.Named, "Case " + definitions.NameOf(DefinitionKind.LoadCase, c.Name), c.Name));
         }
+        if (items.Count > Presets.Length) items.Add(new(Mode.All, "All cases and combinations"));
+        choices = [.. items];
+        selected = choices.FirstOrDefault(c => c.Mode == selected?.Mode && c.Key == selected?.Key);
+        Cases = [.. choices.Select(c => c.Label)];
+        OnPropertyChanged(nameof(Cases));
+        OnPropertyChanged(nameof(Selected));
+        ChoiceChanged();
         ShowState();
+    }
+
+    private void ChoiceChanged()
+    {
+        OnPropertyChanged(nameof(IsStoryPDelta));
+        OnPropertyChanged(nameof(RunHint));
+        RunCommand.NotifyCanExecuteChanged();
     }
 
     public Task Run() => operation.Run(async token =>
     {
-        operation.Status = "Running preview analysis\u2026";
+        if (selected is not { } choice || document.NeedsRefresh)
+        {
+            operation.Status = document.NeedsRefresh ? DocumentViewModel.RefreshWarning : RunHint;
+            return;
+        }
+        operation.Status = "Running preview analysis?";
         Summary = NoResult;
-        int index = Array.IndexOf(Cases, selected);
         var analyze = document.Api.Analyze;
-        var run = index < GravityStudies.Length ? analyze.RunGravity(solver, index == 0 ? 0 : 6, index == 2, token)
-            : index == GravityStudies.Length + names.Length ? analyze.RunAll(solver, token)
-            : analyze.RunCase(solver, names[index - GravityStudies.Length], token);
+        var run = choice.Mode switch
+        {
+            Mode.Named => analyze.RunCase(solver, document.Model.Definitions.NameOf(DefinitionKind.LoadCase, choice.Key!), token),
+            Mode.All => analyze.RunAll(solver, token),
+            Mode.Gravity => analyze.RunGravity(solver, 0, false, token),
+            Mode.Modes => analyze.RunGravity(solver, 6, false, token),
+            Mode.Story => analyze.RunGravity(solver, 6, true, token),
+            _ => throw new InvalidOperationException("Choose a valid analysis case.")
+        };
         if (await run is not { } output)
         {
             operation.Status = "The model changed or another run started, so these results were dropped. Run again.";

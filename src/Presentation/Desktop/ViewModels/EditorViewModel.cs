@@ -19,13 +19,15 @@ internal sealed class EditorViewModel : IDisposable
         Operation = new();
         Chosen = new(Messages);
         Document = new(start, Operation, windows, files, recovery) { Refresh = Refresh };
-        Context = new(start.Session, Chosen, Units, Document.Submit);
+        Context = new(start.Session, Chosen, Units, Document.Submit, Document);
+        Operation.Changed += Context.Announce;
         // A run ends on a worker thread. The context reports the lock on the thread of this window.
         Context.LockChanged += Document.Announce;
         Explorer = new(Choose);
         Selection = new(Document, Operation, Context);
         Properties = new(Context, Operation);
         Drawing = new(Document, Operation);
+        Context.LockChanged += Drawing.PermissionsChanged;
         Drawing.Refresh();
         Drawing.ToolChanged += () =>
         {
@@ -64,6 +66,7 @@ internal sealed class EditorViewModel : IDisposable
 
     public void BeginDraw(string kind)
     {
+        if (!Drawing.CanDraw) return;
         Drawing.Stop();
         Selection.Current = null;
         Properties.Draw(kind);
@@ -92,14 +95,15 @@ internal sealed class EditorViewModel : IDisposable
     private async Task Refresh(ObjectId? preferred, CancellationToken token)
     {
         var model = Document.Model;
-        ObjectId[] before = [.. Chosen.Ids];
         await Explorer.Refresh(model, Document.Name, token);
         await Properties.LoadSource(model, token);
         Drawing.Refresh();
         Analysis.Refresh();
         Document.Announce();
-        Refreshed?.Invoke();
-        var row = Explorer.Find(preferred ?? Selection.Current?.Id) ?? Explorer.Rows.FirstOrDefault();
+        var before = Chosen.Ids;
+        var row = Explorer.Find(preferred ?? Selection.Current?.Id)
+            ?? before.Select(id => Explorer.Find(id)).FirstOrDefault(item => item != null)
+            ?? Explorer.Rows.FirstOrDefault();
         if (row == null)
         {
             Explorer.Show(null);
@@ -111,9 +115,11 @@ internal sealed class EditorViewModel : IDisposable
         }
         else
         {
-            Messages.Send(new SelectionChanged(row.Item.Id));
-            Selection.Restore(before);
+            Select(row.Item.Id);
+            if (preferred == row.Item.Id) Chosen.Set([row.Item.Id]);
+            else Selection.Restore(before);
         }
+        Refreshed?.Invoke();
         Operation.Status = Drawing.IsActive ? Drawing.Hint
             : Properties.Notice ?? "Select an object to edit. Drag to orbit, Shift-drag to pan, wheel to zoom. Preview results.";
     }
@@ -121,6 +127,9 @@ internal sealed class EditorViewModel : IDisposable
     public void Dispose()
     {
         (Properties.Content as IDisposable)?.Dispose();
+        Operation.Changed -= Context.Announce;
+        Context.Dispose();
+        Messages.UnregisterAll(this);
         Document.Dispose();
     }
 }

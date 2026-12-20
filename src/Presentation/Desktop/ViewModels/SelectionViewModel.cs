@@ -49,12 +49,11 @@ internal sealed class SelectionViewModel : ObservableObject
 
     public bool IsFrame => current is FrameObject;
 
-    /// <summary>Puts a selection of several objects back after the model was replaced.</summary>
+    /// <summary>Keeps surviving picks in order after the model was replaced.</summary>
     public void Restore(IReadOnlyCollection<ObjectId> before)
     {
         var present = document.Model.Objects().Select(o => o.Id).ToHashSet();
-        var kept = before.Where(present.Contains).ToArray();
-        if (kept.Length > 1) service.Set(kept);
+        service.Set(before.Where(present.Contains));
     }
 
     /// <summary>Deletes every selected object in one step. Joints go last.</summary>

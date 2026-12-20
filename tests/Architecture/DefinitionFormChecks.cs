@@ -156,6 +156,10 @@ public sealed class DefinitionFormChecks
     {
         var context = Open();
         var form = new LoadCaseEditorViewModel(context, null, null);
+        form.Kind.Selected = form.Kind.Options[1];
+        form.Reset();
+        Assert.False(form.IsModal);
+        Assert.False(form.Modes.IsEnabled);
         form.Name.Text = "MODAL";
         Assert.NotNull(form.Blocked);
         form.Kind.Selected = form.Kind.Options[1];

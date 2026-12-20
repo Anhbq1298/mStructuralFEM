@@ -165,15 +165,16 @@ public sealed partial class PhysicalEditor
             button.Height = 34;
             button.Margin = new(0, 1, 0, 1);
             button.Padding = new(4);
-            button.IsEnabled = i == 0 || drawing.CanDraw;
-            button.ToolTip = !button.IsEnabled ? "Prepared model is read-only" : i == 0 ? "Select and edit (Esc)" : $"Draw {label.ToLowerInvariant()} on plan";
+            if (i != 0) button.SetBinding(IsEnabledProperty, "Drawing.CanDraw");
+            button.ToolTip = i == 0 ? "Select and edit (Esc)" : $"Draw {label.ToLowerInvariant()} on plan";
             drawingButtons.Add(button);
-            menu.Add(draw, i == 0 ? "Select Object" : "Draw " + label, command, icon: Shape(ToolShapes[i], 15)).IsEnabled = button.IsEnabled;
+            var item = menu.Add(draw, i == 0 ? "Select Object" : "Draw " + label, command, icon: Shape(ToolShapes[i], 15));
+            if (i != 0) item.SetBinding(IsEnabledProperty, "Drawing.CanDraw");
             if (i == 0) Rail.Children.Add(Rule(false));
         }
         Rail.Children.Add(Rule(false));
         var precise = MenuBuilder.Submenu(draw, "By coordinates or point ID");
-        precise.IsEnabled = drawing.CanDraw;
+        precise.SetBinding(IsEnabledProperty, "Drawing.CanDraw");
         var popup = new ContextMenu { Placement = PlacementMode.Right };
         foreach (var kind in new[] { "Point", "Frame", "Floor", "Wall" })
         {
@@ -181,12 +182,14 @@ public sealed partial class PhysicalEditor
             menu.Add(popup, kind + "...", () => editor.BeginDraw(kind));
         }
         var pencil = Tool(Rail, "Draw by coordinates or ID", menu.Command(() => popup.IsOpen = true), Glyph("\uE70F"));
-        pencil.IsEnabled = drawing.CanDraw;
+        pencil.SetBinding(IsEnabledProperty, "Drawing.CanDraw");
+        popup.DataContext = editor;
+        popup.SetBinding(IsEnabledProperty, "Drawing.CanDraw");
         pencil.ContextMenu = popup;
         popup.PlacementTarget = pencil;
         draw.Items.Add(new Separator());
         MenuBuilder.Pending(draw, "Draw Links", "Draw Tendons", "Draw Slab Rebar", "Draw Design Strips");
-        menu.Add(draw, "Snap Options", () => GridSnap.IsDropDownOpen = true).IsEnabled = drawing.CanDraw;
+        menu.Add(draw, "Snap Options", () => GridSnap.IsDropDownOpen = true).SetBinding(IsEnabledProperty, "Drawing.CanDraw");
         menu.Add(draw, "Working Level", () => ActiveLevel.IsDropDownOpen = true);
     }
 

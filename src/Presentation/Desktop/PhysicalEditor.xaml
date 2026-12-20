@@ -76,6 +76,7 @@
   <Menu x:Name="MainMenu" IsEnabled="{Binding Operation.IsIdle}" Background="{DynamicResource Chrome}" Foreground="{DynamicResource Ink}" Padding="4,0" FontSize="12" Margin="0,-6,0,-6"/>
   <Border Grid.Row="1" BorderThickness="0,1" BorderBrush="{DynamicResource Rule}" Padding="4,3">
    <DockPanel>
+    <Button DockPanel.Dock="Right" Content="Retry refresh" Command="{Binding Document.RetryCommand}" Visibility="{Binding Document.NeedsRefresh, Converter={StaticResource Shown}}"/>
     <Button x:Name="Stop" DockPanel.Dock="Right" Content="Cancel" Command="{Binding Operation.CancelCommand}" AutomationProperties.AutomationId="Analysis.Cancel" Visibility="{Binding Operation.IsBusy, Converter={StaticResource Shown}}"/>
     <StackPanel x:Name="AnalysisTools" DockPanel.Dock="Right" Orientation="Horizontal" IsEnabled="{Binding Operation.IsIdle}">
      <ComboBox x:Name="CaseList" MinWidth="123" Margin="4,0" VerticalAlignment="Center" ItemsSource="{Binding Analysis.Cases}" SelectedItem="{Binding Analysis.Selected}"
@@ -83,7 +84,7 @@
     </StackPanel>
     <StackPanel x:Name="Tools" Orientation="Horizontal" DockPanel.Dock="Left" IsEnabled="{Binding Operation.IsIdle}"/>
     <StackPanel x:Name="PlanTools" Orientation="Horizontal" IsEnabled="{Binding Operation.IsIdle}" Visibility="{Binding Drawing.HasLevels, Converter={StaticResource Shown}}">
-     <ComboBox x:Name="DrawMode" Width="102" ItemsSource="{Binding Drawing.Tools}" SelectedIndex="{Binding Drawing.ToolIndex}" Visibility="{Binding Drawing.CanDraw, Converter={StaticResource Shown}}" AutomationProperties.Name="Plan drawing tool"/>
+     <ComboBox x:Name="DrawMode" IsEnabled="{Binding Drawing.CanDraw}" Width="102" ItemsSource="{Binding Drawing.Tools}" SelectedIndex="{Binding Drawing.ToolIndex}" Visibility="{Binding Drawing.CanDraw, Converter={StaticResource Shown}}" AutomationProperties.Name="Plan drawing tool"/>
      <TextBlock Text="Level" VerticalAlignment="Center" Margin="10,0,5,0"/>
      <ComboBox x:Name="ActiveLevel" Width="125" ItemsSource="{Binding Drawing.Levels}" SelectedIndex="{Binding Drawing.LevelIndex}" AutomationProperties.Name="Drawing level"/>
      <TextBlock Text="Snap (m)" Visibility="{Binding Drawing.CanDraw, Converter={StaticResource Shown}}" VerticalAlignment="Center" Margin="10,0,5,0"/>

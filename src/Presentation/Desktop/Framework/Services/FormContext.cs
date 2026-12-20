@@ -8,13 +8,16 @@ using System.Collections.Immutable;
 namespace Structural.Hosts.Desktop;
 
 /// <summary>What a form may use: the current model, the selection, display units and one way to submit edits.</summary>
-internal sealed class FormContext
+internal sealed class FormContext : IDisposable
 {
     private readonly Session session;
+    private readonly Action changed;
+    private readonly DocumentViewModel? document;
+    private bool disposed;
     private readonly Func<ImmutableArray<IModelCommand>, Task<string?>> submit;
 
     public FormContext(Session session, SelectionService selection, UnitDisplayService units,
-        Func<ImmutableArray<IModelCommand>, Task<string?>>? submit = null)
+        Func<ImmutableArray<IModelCommand>, Task<string?>>? submit = null, DocumentViewModel? document = null)
     {
         this.session = session;
         Selection = selection;
@@ -23,11 +26,26 @@ internal sealed class FormContext
         var ui = SynchronizationContext.Current;
         int thread = Environment.CurrentManagedThreadId;
         // An analysis ends on a worker thread, and commands and controls may change only on the UI thread.
-        session.LockChanged += () =>
+        this.document = document;
+        changed = () =>
         {
             if (ui == null || thread == Environment.CurrentManagedThreadId) LockChanged?.Invoke();
-            else ui.Post(_ => LockChanged?.Invoke(), null);
+            else ui.Post(_ => Announce(), null);
         };
+        session.LockChanged += changed;
+    }
+
+    public void Announce()
+    {
+        if (!disposed) LockChanged?.Invoke();
+    }
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        session.LockChanged -= changed;
+        LockChanged = null;
     }
 
     /// <summary>The lock changed. Raised on the thread that made this context.</summary>
@@ -40,7 +58,9 @@ internal sealed class FormContext
 
     /// <summary>Why the model cannot be edited now, or null.</summary>
     public string? LockReason => Model.Imported != null ? "The imported mesh is read-only."
-        : session.Locked ? "The model is locked by its results. Unlock it to edit. The results then become stale." : null;
+        : session.Locked ? "The model is locked by its results. Unlock it to edit. The results then become stale."
+        : document?.NeedsRefresh == true ? DocumentViewModel.RefreshWarning
+        : document?.CanEdit == false ? "Wait until the current operation ends." : null;
 
     /// <summary>Runs the commands as one undo step. Returns the error, or null.</summary>
     public Task<string?> Submit(ImmutableArray<IModelCommand> commands) => submit(commands);

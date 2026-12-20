@@ -55,6 +55,14 @@ internal sealed class DefinitionManagerViewModel : DialogViewModelBase
 
     protected override ImmutableArray<IModelCommand> Commands() => [];
 
+    protected override void Update()
+    {
+        base.Update();
+        AddCommand.NotifyCanExecuteChanged();
+        CopyCommand.NotifyCanExecuteChanged();
+        DeleteCommand.NotifyCanExecuteChanged();
+    }
+
     protected override void UnitsRefreshed() => Refresh();
 
     public void Refresh(string? select = null)

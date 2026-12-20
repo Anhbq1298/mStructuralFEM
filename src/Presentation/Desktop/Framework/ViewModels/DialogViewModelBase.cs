@@ -67,15 +67,21 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
     protected T Add<T>(T field) where T : DraftField
     {
         fields.Add(field);
-        field.Edited += () =>
-        {
-            FieldEdited();
-            Update();
-        };
+        field.Edited += OnEdited;
         return field;
     }
 
-    protected void Remove(DraftField field) => fields.Remove(field);
+    private void OnEdited()
+    {
+        FieldEdited();
+        Update();
+    }
+
+    protected void Remove(DraftField field)
+    {
+        field.Edited -= OnEdited;
+        fields.Remove(field);
+    }
 
     protected virtual void FieldEdited() { }
 
@@ -90,6 +96,7 @@ internal abstract class DialogViewModelBase : ObservableObject, IDisposable
     public virtual void Reset()
     {
         foreach (var field in fields) field.Reset();
+        FieldEdited();
         Say("");
         Update();
     }
