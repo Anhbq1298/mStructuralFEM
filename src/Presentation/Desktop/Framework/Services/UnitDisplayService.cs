@@ -52,6 +52,9 @@ internal sealed class UnitDisplayService
         };
     }
 
+    /// <summary>A stored value in display units.</summary>
+    public double Convert(double si, Dimension d) => Scale(si, d, -1);
+
     public string Format(double si, Dimension d) => Scale(si, d, -1).ToString("G10", CultureInfo.CurrentCulture);
 
     public double? Parse(string text, Dimension d) =>

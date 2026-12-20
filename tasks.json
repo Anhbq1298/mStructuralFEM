@@ -770,7 +770,7 @@
       "LoadChecks"
     ],
     "acceptanceCriteria": "Every field survives a file. Edits act only on their own pattern and kind. ETABS opens the export with the same cases.",
-    "knownLimitations": "No forms. Analysis rejects assigned loads. The ETABS check has not been run."
+    "knownLimitations": "Forms for spectrum, buckling and nonlinear cases and for spectrum functions are open. The ETABS check has not been run."
   },
   {
     "id": "MP-P6",
@@ -967,5 +967,32 @@
     ],
     "acceptanceCriteria": "Reactions equal the independent resultant of the object loads within 1e-8 relative.",
     "knownLimitations": "ADR-018 lists them. No comparison with ETABS."
+  },
+  {
+    "id": "MP-P9-Tables",
+    "title": "Run all cases and read result tables",
+    "dependencies": [
+      "Review-Loads"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Linear static and eigen modal cases on one factor",
+      "Combinations of every kind, also nested",
+      "Reaction, displacement, drift, frame, shell and modal tables with CSV",
+      "Modal type in the load case form and a diaphragm load form",
+      "A batch of commands is checked once, at its end"
+    ],
+    "relatedFiles": [
+      "src/Analysis/Cases/Runs",
+      "src/Application/Results",
+      "src/Presentation/Desktop/Views/Display"
+    ],
+    "requiredTests": [
+      "CaseRunChecks",
+      "EditorViewModelChecks",
+      "DefinitionFormChecks"
+    ],
+    "acceptanceCriteria": "Combinations equal hand sums. One run equals separate runs. A case that cannot run is named with its reason.",
+    "knownLimitations": "No story forces, diagrams or contours. Spectrum, buckling, nonlinear, Ritz and iterative P-Delta cases do not run. No comparison with ETABS."
   }
 ]

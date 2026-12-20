@@ -5,6 +5,8 @@ using Structural.Application.Commands;
 using Structural.Core.Diagnostics;
 using Structural.Core.Domain;
 
+using System.Collections.Immutable;
+
 namespace Structural.Application.Sessions;
 
 public sealed class CommandRegistry
@@ -96,6 +98,19 @@ public sealed class CommandRegistry
 
     public Type Resolve(string name) => commands.TryGetValue(name, out var type) ? type :
         throw new InvalidDataException($"MS1300 Unknown command {name}.");
+
+    /// <summary>Applies a batch and checks the result once. A state inside the batch may be incomplete, such as a diaphragm with its first joint.</summary>
+    public PhysicalModel Apply(PhysicalModel model, ImmutableArray<IModelCommand> commands, CancellationToken token = default)
+    {
+        for (int i = 0; i < commands.Length; i++)
+        {
+            // A command that reads a checked model gets one, and the last command checks the result.
+            bool check = i == commands.Length - 1 || commands[i + 1] is not ModelCommand;
+            if (check || commands[i] is not ModelCommand command || Resolve(command.Name) != command.GetType()) model = Apply(model, commands[i], token);
+            else model = command.ApplyUnchecked(model, token);
+        }
+        return model;
+    }
 
     public PhysicalModel Apply(PhysicalModel model, IModelCommand command, CancellationToken token = default)
     {

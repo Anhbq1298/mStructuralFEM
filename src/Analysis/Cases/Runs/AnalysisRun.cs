@@ -45,6 +45,21 @@ public sealed record AnalysisRun(Building Model, ImmutableArray<CaseResult> Case
         return ResponseReader.Combine(Cases[0].Result, read => Read(source, read, token));
     }
 
+    /// <summary>The response as one state, for drawing. A combination with two ends has no single shape.</summary>
+    public Study Shape(ResultSource source, CancellationToken token = default)
+    {
+        if (!source.IsCombination)
+        {
+            var item = Case(source.Name);
+            return new(Model, item.Result, item.Stiffness == Tangent.StoryMass);
+        }
+        var bounds = Respond(source, token);
+        if (!ReferenceEquals(bounds.Lower, bounds.Upper)) throw new NotSupportedException($"MS1603 Combination {source.Name} has largest and smallest values, not one shape.");
+        var state = bounds.Lower;
+        // A combination is not solved, so it has no residual.
+        return new(Model, new(Read(source, r => [r.WeightN], token).Lower[0], Cases[0].Result.MassKg, state.U, state.Reactions, state.Base, double.NaN, [], []) { Store = state.Results }, false);
+    }
+
     /// <summary>The first case a combination needs and the run does not have, or null.</summary>
     private string? Missing(string combination) => Combination(combination).Terms.Select(t =>
         t.Nested ? Missing(t.Name) : Cases.FirstOrDefault(c => c.Name == t.Name) is not { } found ? $"case {t.Name}, which did not run"

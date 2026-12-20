@@ -37,7 +37,7 @@ internal static class UiTestHarness
         var editor = new PhysicalEditor(new(new Session(model) { LockAfterAnalysis = true }, file.Contains("Truss") ? "Space truss" : "ThreeStory.e2k"), solver);
         EditorExercise exercise = file.Contains("Blank") ? new BlankExercise(editor, file) : file.Contains("Truss") ? new TrussExercise(editor, file)
             : file.Contains("Exchange") ? new ExchangeExercise(editor, file) : file.Contains("Forms") ? new FormsExercise(editor, file)
-            : file.Contains("Mesh") ? new MeshExercise(editor, file) : file.Contains("EditorSource") ? new SourceExercise(editor, file) : new SampleExercise(editor, file);
+            : file.Contains("Tables") ? new TablesExercise(editor, file) : file.Contains("Mesh") ? new MeshExercise(editor, file) : file.Contains("EditorSource") ? new SourceExercise(editor, file) : new SampleExercise(editor, file);
         Run(editor, exercise.Run);
 
         void Run(Window window, Func<Task> exercise)

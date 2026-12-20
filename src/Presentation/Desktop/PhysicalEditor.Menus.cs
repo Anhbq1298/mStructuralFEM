@@ -213,6 +213,7 @@ public sealed partial class PhysicalEditor
         run.SetBinding(ToolTipProperty, "Analysis.RunHint");
         menu.Add(roots["Analyze"], "Run Analysis", analysis.RunCommand, "F5", Glyph("\uE768", 14));
         both(AnalysisTools, "Display", "Analysis results", "Results", analysis.ResultsCommand, "\uE9D2");
+        both(AnalysisTools, "Display", "Result Tables...", "Result tables", analysis.TablesCommand, "\uE9F9", "Shift+F12");
         var unlock = Tool(AnalysisTools, "Unlock", analysis.UnlockCommand, Glyph("\uE72E"));
         unlock.ToolTip = "The model is locked by its results. Unlock it to edit.";
         unlock.SetBinding(VisibilityProperty, new System.Windows.Data.Binding("Analysis.IsLocked") { Converter = (System.Windows.Data.IValueConverter)FindResource("Shown") });

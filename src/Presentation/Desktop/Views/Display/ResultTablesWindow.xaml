@@ -1,0 +1,28 @@
+<Window x:Class="Structural.Hosts.Desktop.ResultTablesWindow" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="{Binding Title}" Width="1060" Height="640" MinWidth="620" MinHeight="360" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ FontFamily="Segoe UI" FontSize="13" Background="{DynamicResource Pane}" Foreground="{DynamicResource Ink}" TextElement.Foreground="{DynamicResource Ink}">
+ <DockPanel Margin="14">
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="False">
+   <TextBlock Text="Case" VerticalAlignment="Center" Margin="0,0,8,0"/>
+   <ComboBox x:Name="SourceList" Width="200" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" DisplayMemberPath="Text"
+    AutomationProperties.Name="Case or combination" AutomationProperties.AutomationId="Tables.Source"/>
+   <TextBlock Text="Table" VerticalAlignment="Center" Margin="16,0,8,0"/>
+   <ComboBox Width="230" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" DisplayMemberPath="Text" AutomationProperties.Name="Table" AutomationProperties.AutomationId="Tables.Kind"/>
+   <TextBlock Text="Filter" VerticalAlignment="Center" Margin="16,0,8,0"/>
+   <TextBox Width="140" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=200}" ToolTip="Story, label or element" AutomationProperties.Name="Filter" AutomationProperties.AutomationId="Tables.Filter"/>
+  </DockPanel>
+  <TextBlock DockPanel.Dock="Top" Text="{Binding Stale}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="True">
+   <Button DockPanel.Dock="Right" Content="Close" IsCancel="True" Click="CloseClick" MinWidth="80" Margin="8,0,0,0"/>
+   <Button DockPanel.Dock="Right" Content="_Export CSV..." Command="{Binding ExportCommand}" Margin="8,0,0,0"/>
+   <Button DockPanel.Dock="Right" Content="Deformed _Shape..." Command="{Binding ShapeCommand}" Margin="8,0,0,0"/>
+   <StackPanel>
+    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="Tables.Message"/>
+    <TextBlock x:Name="SkippedText" Text="{Binding Skipped}" TextWrapping="Wrap" FontSize="12" Opacity="0.8"/>
+   </StackPanel>
+  </DockPanel>
+  <DataGrid x:Name="Grid" ItemsSource="{Binding Rows}" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserSortColumns="False"
+   HeadersVisibility="Column" RowHeight="26" FontSize="12" GridLinesVisibility="Horizontal" EnableRowVirtualization="True" SelectionUnit="FullRow"
+   AutomationProperties.Name="Results" AutomationProperties.AutomationId="Tables.Grid"/>
+ </DockPanel>
+</Window>

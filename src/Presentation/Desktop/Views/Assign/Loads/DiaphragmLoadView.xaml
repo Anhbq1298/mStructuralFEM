@@ -1,0 +1,16 @@
+<UserControl x:Class="Structural.Hosts.Desktop.DiaphragmLoadView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <StackPanel>
+  <ContentControl Content="{Binding Pattern}" Focusable="False"/>
+  <ContentControl Content="{Binding Mode}" Focusable="False"/>
+  <ContentControl Content="{Binding Diaphragm}" Focusable="False"/>
+  <ContentControl Content="{Binding Story}" Focusable="False"/>
+  <ContentControl Content="{Binding ForceX}" Focusable="False"/>
+  <ContentControl Content="{Binding ForceY}" Focusable="False"/>
+  <ContentControl Content="{Binding Moment}" Focusable="False"/>
+  <ContentControl Content="{Binding Point}" Focusable="False"/>
+  <ContentControl Content="{Binding X}" Focusable="False"/>
+  <ContentControl Content="{Binding Y}" Focusable="False"/>
+  <TextBlock Text="On this diaphragm now" Style="{DynamicResource Section}"/>
+  <TextBlock Text="{Binding Current}" TextWrapping="Wrap" FontSize="12"/>
+ </StackPanel>
+</UserControl>

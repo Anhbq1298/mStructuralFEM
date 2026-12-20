@@ -37,6 +37,7 @@ public static class CaseFactory
         string? problem = options switch
         {
             { Method: not ModalMethod.Eigen } => "uses Ritz vectors",
+            { MaximumModes: > 32 } => "asks for more than 32 modes",
             { ShiftHz: not 0 } => "has a frequency shift",
             { CutoffHz: not 0 } => "has a cutoff frequency",
             _ => null

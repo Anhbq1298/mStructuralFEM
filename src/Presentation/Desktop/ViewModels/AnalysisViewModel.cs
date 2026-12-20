@@ -11,7 +11,9 @@ internal sealed class AnalysisViewModel : ObservableObject
 {
     private const string NoResult = "No analysis for this revision";
     private static readonly string[] GravityStudies = ["Gravity", "Gravity + 6 modes", "P-Delta + 6 modes"];
+    private const string All = "All cases and combinations";
     private readonly DocumentViewModel document;
+    private readonly FormContext context;
     private readonly OperationViewModel operation;
     private readonly IBuildingSolver solver;
     private readonly IEditorWindows windows;
@@ -22,11 +24,13 @@ internal sealed class AnalysisViewModel : ObservableObject
     public AnalysisViewModel(DocumentViewModel document, OperationViewModel operation, FormContext context, IBuildingSolver solver, IEditorWindows windows)
     {
         this.document = document;
+        this.context = context;
         this.operation = operation;
         this.solver = solver;
         this.windows = windows;
         RunCommand = new AsyncRelayCommand(Run, () => operation.IsIdle && HasElements);
         ResultsCommand = new RelayCommand(ShowResults, () => operation.IsIdle && HasResults);
+        TablesCommand = new RelayCommand(ShowTables, () => operation.IsIdle && HasResults);
         UnlockCommand = new RelayCommand(Unlock, () => IsLocked);
         CheckCommand = new AsyncRelayCommand(Check, () => operation.IsIdle);
         MeshReportCommand = new AsyncRelayCommand(MeshReport, () => operation.IsIdle);
@@ -38,6 +42,7 @@ internal sealed class AnalysisViewModel : ObservableObject
     public string[] Cases { get; private set; } = GravityStudies;
     public IAsyncRelayCommand RunCommand { get; }
     public IRelayCommand ResultsCommand { get; }
+    public IRelayCommand TablesCommand { get; }
     public IRelayCommand UnlockCommand { get; }
     public IAsyncRelayCommand CheckCommand { get; }
     public IAsyncRelayCommand MeshReportCommand { get; }
@@ -65,12 +70,12 @@ internal sealed class AnalysisViewModel : ObservableObject
         private set => SetProperty(ref summary, value);
     }
 
-    /// <summary>Lists the linear static cases of the model after the gravity studies.</summary>
+    /// <summary>Lists the linear static and modal cases of the model after the gravity studies, and one entry for all of them.</summary>
     public void Refresh()
     {
         names = document.Model.WithNames().Definitions.Cases is { IsDefault: false } cases
-            ? [.. cases.Where(c => c.Options is LinearStaticOptions).Select(c => c.Name)] : [];
-        string[] items = [.. GravityStudies, .. names.Select(n => "Case " + n)];
+            ? [.. cases.Where(c => c.Options is LinearStaticOptions or ModalOptions).Select(c => c.Name)] : [];
+        string[] items = [.. GravityStudies, .. names.Select(n => "Case " + n), .. names.Length > 0 ? [All] : Array.Empty<string>()];
         if (!Cases.SequenceEqual(items))
         {
             Cases = items;
@@ -88,8 +93,11 @@ internal sealed class AnalysisViewModel : ObservableObject
         int index = Array.IndexOf(Cases, selected);
         var analyze = document.Api.Analyze;
         if (index < GravityStudies.Length) await analyze.RunGravity(solver, index == 0 ? 0 : 6, index == 2, token);
+        else if (index == GravityStudies.Length + names.Length) await analyze.RunAll(solver, token);
         else await analyze.RunCase(solver, names[index - GravityStudies.Length], token);
-        operation.Status = "Preview complete. Open Results to inspect reactions and participating mass.";
+        int skipped = document.Session.Output?.Run.Skipped.Length ?? 0;
+        operation.Status = "Preview complete. Open Results for the shape or Result Tables for the numbers." +
+            (skipped == 0 ? "" : $" {skipped} cases cannot run yet. The tables say why.");
     });
 
     private Task Check() => operation.Run(async token =>
@@ -121,6 +129,11 @@ internal sealed class AnalysisViewModel : ObservableObject
         }
     }
 
+    private void ShowTables()
+    {
+        if (HasResults) windows.OpenTables(new(document.Api.Results.Tables(), document, context.Units, windows));
+    }
+
     private void ShowState()
     {
         Summary = document.Session.Output?.Study.Result is { } result
@@ -129,6 +142,7 @@ internal sealed class AnalysisViewModel : ObservableObject
         OnPropertyChanged(nameof(HasResults));
         OnPropertyChanged(nameof(RunHint));
         RunCommand.NotifyCanExecuteChanged();
+        TablesCommand.NotifyCanExecuteChanged();
         ResultsCommand.NotifyCanExecuteChanged();
         CheckCommand.NotifyCanExecuteChanged();
         MeshReportCommand.NotifyCanExecuteChanged();

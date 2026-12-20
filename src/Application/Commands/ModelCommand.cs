@@ -36,6 +36,21 @@ public abstract record ModelCommand : IModelCommand
     public ValidationResult Validate(PhysicalModel document, CancellationToken token = default) =>
         Prepare(document, token).Validation;
 
+    /// <summary>Makes the change without checking the whole model. Only a batch that checks its last state may use it.</summary>
+    internal PhysicalModel ApplyUnchecked(PhysicalModel document, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        try
+        {
+            if (document.Imported != null) throw new InvalidDataException("Imported topology is locked. Regenerate the source preparation.");
+            return Change(document);
+        }
+        catch (InvalidDataException error)
+        {
+            throw new InvalidDataException(new ValidationResult([new("MS1300", Severity.Error, new("Command", Name, Id: Target), error.Message)]).Diagnostics[0].ToString(), error);
+        }
+    }
+
     public PhysicalModel Apply(PhysicalModel document, CancellationToken token = default)
     {
         var (candidate, validation) = Prepare(document, token);

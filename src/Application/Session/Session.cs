@@ -71,11 +71,7 @@ public sealed class Session
         {
             throw new InvalidDataException("MS1300 Imported topology is locked.");
         }
-        var candidate = snapshot;
-        foreach (var command in commands)
-        {
-            candidate = registry.Apply(candidate, command, token);
-        }
+        var candidate = registry.Apply(snapshot, commands, token);
         lock (gate)
         {
             token.ThrowIfCancellationRequested();

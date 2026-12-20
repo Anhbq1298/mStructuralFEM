@@ -171,7 +171,7 @@ public sealed class EditorViewModelChecks : IDisposable
         var dead = editor.Document.Model.Definitions.LoadPatterns[0].Id;
         Assert.Null(await editor.Document.Submit([new DefineLoadCase(new("G", new(), [new PatternCaseLoad(dead, 2)], new LinearStaticOptions()))]));
         Assert.Null(await editor.Document.Submit([new RenameDefinition(DefinitionKind.LoadCase, "G", "Twice dead")]));
-        Assert.Equal("Case Twice dead", editor.Analysis.Cases.Last());
+        Assert.Equal("Case Twice dead", editor.Analysis.Cases[^2]);
         Assert.False(editor.Analysis.ResultsCommand.CanExecute(null));
         editor.Analysis.Selected = "Gravity";
         await editor.Analysis.Run();
@@ -192,6 +192,70 @@ public sealed class EditorViewModelChecks : IDisposable
         await editor.Selection.DeleteCommand.ExecuteAsync(null);
         Assert.DoesNotContain(editor.Document.Model.Frames, f => f.Id == frame.Id);
         Assert.False(editor.Analysis.HasResults);
+    }
+
+    [Fact]
+    public async Task TablesShowEveryCaseAndSayWhenTheyAreOld()
+    {
+        using var editor = await Open(Sample());
+        var dead = editor.Document.Model.Definitions.LoadPatterns[0].Id;
+        Assert.DoesNotContain("All cases and combinations", editor.Analysis.Cases);
+        Assert.Null(await editor.Document.Submit([
+            new DefineLoadCase(new("G", new(), [new PatternCaseLoad(dead, 1)], new LinearStaticOptions())),
+            new DefineLoadCase(new("M", new(), [], new ModalOptions(3))),
+            new DefineLoadCase(new("B", new(), [new PatternCaseLoad(dead, 1)], new BucklingOptions(1, 1e-6))),
+            new DefineCombination(new("ULS", CombinationKind.LinearAdd, [new("G", 1.35)])),
+            new DefineCombination(new("ENV", CombinationKind.Envelope, [new("G", 1), new("ULS", 1, true)]))]));
+        editor.Analysis.Selected = editor.Analysis.Cases[^1];
+        Assert.False(editor.Analysis.TablesCommand.CanExecute(null));
+        await editor.Analysis.Run();
+        Assert.Contains("1 cases cannot run", editor.Operation.Status);
+        editor.Analysis.TablesCommand.Execute(null);
+        using var tables = windows.Tables.Single();
+        await tables.Loading;
+        Assert.Equal(["G", "M", "Combination ULS", "Combination ENV"], tables.Sources.Select(s => s.Text));
+        Assert.Contains("Case B", tables.Skipped);
+        int fz = tables.Headers.ToList().IndexOf("FZ (kN)");
+        double weight = editor.Document.Session.Output!.Study.Result.Base[2];
+        Assert.Equal(weight / 1000, double.Parse(tables.Rows.Single()[fz]), 1e-2);
+
+        tables.Source = tables.Sources[2];
+        await tables.Loading;
+        Assert.Equal(1.35 * weight / 1000, double.Parse(tables.Rows.Single()[fz]), 1e-2);
+        await tables.ShapeCommand.ExecuteAsync(null);
+        Assert.Single(windows.Studies);
+        tables.Source = tables.Sources[3];
+        await tables.Loading;
+        Assert.Equal(["Max", "Min"], tables.Rows.Select(r => r[0]));
+        await tables.ShapeCommand.ExecuteAsync(null);
+        Assert.Single(windows.Studies);
+        Assert.Contains("not one shape", tables.Message);
+
+        tables.Kind = tables.Kinds.Single(k => k.Text == "Frame Forces");
+        await tables.Loading;
+        int every = tables.Rows.Count;
+        tables.Filter = editor.Document.Model.Frames[0].Label;
+        Assert.InRange(tables.Rows.Count, 1, every - 1);
+        windows.File = Path.Combine(folder, "forces.csv");
+        await tables.ExportCommand.ExecuteAsync(null);
+        var lines = File.ReadAllLines(windows.File);
+        Assert.Equal(every + 1, lines.Length);
+        Assert.StartsWith("Story,Frame,Element,Station (m),Step,P (kN)", lines[0]);
+        editor.Units.Current = UnitDisplayService.Sets[1];
+        Assert.Contains("P (N)", tables.Headers);
+
+        // The modal case has only its own table.
+        tables.Filter = "";
+        tables.Source = tables.Sources[1];
+        await tables.Loading;
+        Assert.Equal(3, tables.Rows.Count);
+        Assert.Single(tables.Kinds);
+
+        Assert.Equal("", tables.Stale);
+        editor.Analysis.UnlockCommand.Execute(null);
+        Assert.Null(await editor.Document.Submit([new DefineLoadPattern(new(new("NEW"), LoadPatternType.Live, 0))]));
+        Assert.NotEqual("", tables.Stale);
+        Assert.Equal(3, tables.Rows.Count);
     }
 
     [Fact]

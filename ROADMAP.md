@@ -14,10 +14,13 @@ The refactor follows [todo/MASTER_PROMPT.md](todo/MASTER_PROMPT.md). Only these 
 | MP-P2 Files and I/O | Partial. Version 3 files, E2K export and reported import done. Grids done. Reading checked against one model saved by ETABS 22.7. Pass-through, most load records, API, MCP and pipe hosts open. No exported file has been opened in ETABS 22 |
 | MP-P3 Geometry editing | Partial. Commands, checks, filters, forms and window selection done. Shells of any outline and openings done |
 | MP-P4 Modelling helpers | Partial. Replicate, extrude, grid drawing, template, stack and similar-story queries and forms done. Snaps, the template form and the ETABS comparison open |
-| MP-P5 Loads, cases and combinations | Partial. Data, validation, commands, files and confirmed text records and main forms done. Diaphragm load forms and the ETABS check open. Linear static cases run with every assigned load. All cases and combinations run from the API, not yet from the editor |
+| MP-P5 Loads, cases and combinations | Partial. Data, validation, commands, files and confirmed text records and main forms done. Spectrum, buckling and nonlinear case forms and the ETABS check open. All linear static and modal cases and the combinations run from the editor with every assigned load |
 | MP-P6 Forms and viewer | Partial. Define, Edit, Draw, Select and Assign forms, model lock, multiple selection, colour-by and support symbols done. Information forms, template and snap forms, lateral load forms, icons and most previews open |
 | MP-P7 Compiler and meshing | Partial. Quad element, automatic mesh, reordered factor, settings form and report done. [ADR-014](docs/Architecture/ADR-014-Meshing.md) has two points for the owner. Settings per object, refinement, equal-displacement constraints and the gmsh comparison open |
-| MP-P8 to MP-P12 | Planned |
+| MP-P8 Linear solver | Partial. Solver split, element contract, compiled loads and linear static cases on one factor done. Directional shell modifiers, ill-conditioning report and PARDISO decision open |
+| MP-P9 Results | Partial. Reaction, displacement, drift, frame, shell and modal tables with CSV done. Story forces, diagrams, contours and the ETABS comparison open |
+| MP-P10 Modal, P-Delta, buckling and spectrum | Partial. Eigen modal cases and P-Delta based on mass run. The rest open |
+| MP-P11 and MP-P12 | Planned |
 
 ## Review of 2026-12
 

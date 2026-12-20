@@ -31,6 +31,10 @@ internal sealed class FakeWindows : IEditorWindows
 
     public void OpenStudy(Study study, string title, bool modal) => Studies.Add(title);
 
+    public List<ResultTablesViewModel> Tables { get; } = [];
+
+    public void OpenTables(ResultTablesViewModel tables) => Tables.Add(tables);
+
     public bool ShowFrame(FrameInformationViewModel frame)
     {
         Frames.Add(frame.Identity);

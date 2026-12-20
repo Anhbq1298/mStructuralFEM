@@ -39,5 +39,7 @@ internal sealed class EditorWindows(PhysicalEditor owner, IBuildingSolver? solve
         else window.Show();
     }
 
+    public void OpenTables(ResultTablesViewModel tables) => new ResultTablesWindow(owner, tables).Show();
+
     public bool ShowFrame(FrameInformationViewModel frame) => new FrameInformationWindow(owner, frame).ShowDialog() == true;
 }

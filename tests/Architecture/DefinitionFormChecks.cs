@@ -152,6 +152,71 @@ public sealed class DefinitionFormChecks
     }
 
     [Fact]
+    public async Task ModalCaseNeedsNoLoadsAndKeepsItsOtherOptions()
+    {
+        var context = Open();
+        var form = new LoadCaseEditorViewModel(context, null, null);
+        form.Name.Text = "MODAL";
+        Assert.NotNull(form.Blocked);
+        form.Kind.Selected = form.Kind.Options[1];
+        Assert.Null(form.Blocked);
+        form.Modes.Text = "2.5";
+        Assert.NotNull(form.Blocked);
+        form.Modes.Text = "12";
+        await Commit(form);
+        var made = context.Model.Definitions.Cases.Single();
+        Assert.Empty(made.Loads);
+        Assert.Equal(new ModalOptions(12), made.Options);
+        context.Session.Execute(new DefineLoadCase(made with { Options = new ModalOptions(12, 8, Tolerance: 1e-7) }));
+        Assert.Null(LoadCaseEditorViewModel.Refuse(context.Model, "MODAL"));
+        var again = new LoadCaseEditorViewModel(context, "MODAL", "MODAL");
+        Assert.True(again.IsModal);
+        again.Modes.Text = "4";
+        await Commit(again);
+        Assert.Equal(new ModalOptions(4, 4, Tolerance: 1e-7), context.Model.Definitions.Cases.Single().Options);
+        context.Session.Execute(new DefineLoadCase(made with { Options = new ModalOptions(4, Method: ModalMethod.Ritz) }));
+        Assert.NotNull(LoadCaseEditorViewModel.Refuse(context.Model, "MODAL"));
+    }
+
+    [Fact]
+    public async Task DiaphragmLoadEditsOnlyItsOwnStoryAndPattern()
+    {
+        var context = new FormContext(new Session(BuildingTemplate.Create([6], [4], 2, 3)), new(new WeakReferenceMessenger()), new());
+        context.Session.Execute([new DefineDiaphragm(new("D1", DiaphragmRigidity.Rigid)), new DefineLoadPattern(new(new("WIND"), LoadPatternType.Wind, 0))]);
+        using (var early = new DiaphragmLoadViewModel(context)) Assert.Empty(early.Story.Options);
+        // Joints join a new diaphragm together, though its first joint alone would not be valid.
+        context.Selection.Set(context.Model.Points.Where(p => p.Position.Z > 0).Select(p => p.Id));
+        var joints = new PointDiaphragmViewModel(context);
+        joints.Diaphragm.Selected = joints.Diaphragm.Options.Single(o => Equals(o.Value, "D1"));
+        await Commit(joints);
+        var one = new AssignPointDiaphragm(context.Model.Points.First(p => p.Diaphragm == null).Id, "Lonely");
+        var kept = context.Model;
+        Assert.Throws<InvalidDataException>(() => context.Session.Execute(one));
+        Assert.Same(kept, context.Model);
+        using var form = new DiaphragmLoadViewModel(context);
+        form.Pattern.Selected = form.Pattern.Options.Single(o => o.Text.StartsWith("WIND"));
+        Assert.Equal("Enter a force or moment.", form.Blocked);
+        form.ForceX.Text = "12.5";
+        Assert.False(form.X.IsEnabled);
+        Assert.True(await form.Commit(), form.Message);
+        form.Story.Selected = form.Story.Options[1];
+        Assert.Equal("None.", form.Current);
+        form.Point.Selected = form.Point.Options[2];
+        form.X.Text = "3";
+        form.Y.Text = "2";
+        Assert.True(await form.Commit(), form.Message);
+        Assert.Contains("12.5", form.Current);
+        var loads = context.Model.Loads!.Diaphragm;
+        Assert.Equal(2, loads.Length);
+        Assert.Equal((12500, DiaphragmLoadPoint.CentreOfMass, 0), (loads[0].FX, loads[0].Point, loads[0].X));
+        Assert.Equal((DiaphragmLoadPoint.User, 3, 2), (loads[1].Point, loads[1].X, loads[1].Y));
+        form.Mode.Selected = form.Mode.Options[2];
+        Assert.Null(form.Blocked);
+        Assert.True(await form.Commit(), form.Message);
+        Assert.Equal(loads[0], Assert.Single(context.Model.Loads!.Diaphragm));
+    }
+
+    [Fact]
     public async Task MassSourceAndPDeltaKeepOnlyWhatApplies()
     {
         var context = Open();
@@ -205,13 +270,13 @@ public sealed class DefinitionFormChecks
     public void ACaseTheEditorCannotHoldIsRefused()
     {
         var context = Open();
-        context.Session.Execute(new DefineLoadCase(new("Modes", new(), [], new ModalOptions(6))));
+        context.Session.Execute(new DefineLoadCase(new("Modes", new(), [], new ModalOptions(6, Method: ModalMethod.Ritz))));
         using var manager = new DefinitionManagerViewModel(context, DefinitionFamilies.LoadCases);
         bool opened = false;
         manager.FormRequested += _ => opened = true;
         manager.ModifyCommand.Execute(null);
         Assert.False(opened);
-        Assert.Contains("linear static", manager.Message);
+        Assert.Contains("eigenvector", manager.Message);
         manager.AddCommand.Execute(null);
         Assert.True(opened);
     }

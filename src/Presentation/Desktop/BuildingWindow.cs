@@ -32,7 +32,7 @@ public sealed partial class BuildingWindow : Window
             DockPanel.SetDock(item, side);
             root.Children.Add(item);
         }
-        Place(new TextBlock { Text = name + "    /    " + (study.StoryPDelta ? "Mass-based P-Delta" : "Linear gravity"), FontSize = 21, FontWeight = FontWeights.SemiBold }, Dock.Top);
+        Place(new TextBlock { Text = name + "    /    " + (study.StoryPDelta ? "Mass-based P-Delta" : "Linear elastic"), FontSize = 21, FontWeight = FontWeights.SemiBold }, Dock.Top);
         Place(new TextBlock { Text = $"{study.Model.Nodes.Length} joints     ·     {study.Model.Frames.Length} frames     ·     {(study.Model.Quads.IsDefaultOrEmpty ? $"{study.Model.Panels.Length} triangles" : $"{study.Model.Quads.Length} quads")}     ·     {r.MassKg.Sum():N2} kg     ·     Base FZ   {r.Base[2] / 1000:N3} kN", Margin = new(0, 6, 0, 18) }, Dock.Top);
         if (study.Model.Input is { } prepared)
             Place(new TextBlock { Text = $"Resolved model   /   {prepared.Objects.Length:N0} physical objects    /    {prepared.Equations.Count(x => x >= 0):N0} equations    /    Diagonal correction {prepared.DiagonalRatio:G3}", Margin = new(0, 0, 0, 8) }, Dock.Top);
@@ -109,7 +109,7 @@ public sealed partial class BuildingWindow : Window
         int index = modes.SelectedIndex;
         var mode = index < 0 ? null : study.Result.Modes[index];
         var displacement = mode?.Shape ?? study.Result.U;
-        caption.Text = mode == null ? "Gravity displacement" : $"Mode {index + 1}     /     {mode.Period:F6} s";
+        caption.Text = mode == null ? "Displacement" : $"Mode {index + 1}     /     {mode.Period:F6} s";
         var model = study.Model;
         Point Project(V3 p) => new(.85 * p.X - .55 * p.Y, .24 * p.X + .37 * p.Y - p.Z);
         var pts = model.Nodes.Select(j => Project(j.Position)).ToArray();

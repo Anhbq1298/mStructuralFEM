@@ -60,7 +60,7 @@ internal static class DefinitionFamilies
     public static DefinitionFamily LoadCases { get; } = new(DefinitionKind.LoadCase, "Cases that an analysis can run.",
         (c, m) => All(m.Definitions.Cases).Select(x => (x.Options.GetType().Name.Replace("Options", "") +
             (x.Stiffness.Source == StiffnessSource.PresetPDelta ? ", preset P-Delta" : ""))),
-        Editor("LoadCaseEditor", "Linear Static Case", () => new LoadCaseEditorView(), (c, n, s) => new LoadCaseEditorViewModel(c, n, s), 440))
+        Editor("LoadCaseEditor", "Load Case", () => new LoadCaseEditorView(), (c, n, s) => new LoadCaseEditorViewModel(c, n, s), 440))
     { Refuse = LoadCaseEditorViewModel.Refuse };
 
     public static DefinitionFamily Combinations { get; } = new(DefinitionKind.Combination, "Combinations of cases and of other combinations.",

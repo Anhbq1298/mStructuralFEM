@@ -1,7 +1,11 @@
 <UserControl x:Class="Structural.Hosts.Desktop.LoadCaseEditorView" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="clr-namespace:Structural.Hosts.Desktop">
+ <UserControl.Resources><BooleanToVisibilityConverter x:Key="ShownWhen"/></UserControl.Resources>
  <StackPanel>
   <ContentControl Content="{Binding Name}" Focusable="False"/>
+  <ContentControl Content="{Binding Kind}" Focusable="False"/>
   <ContentControl Content="{Binding Stiffness}" Focusable="False"/>
+  <ContentControl Content="{Binding Modes}" Focusable="False" Visibility="{Binding IsModal, Converter={StaticResource ShownWhen}}"/>
+  <StackPanel Visibility="{Binding IsStatic, Converter={StaticResource ShownWhen}}">
   <TextBlock Text="Loads applied" Style="{DynamicResource Section}"/>
   <DockPanel Margin="0,4,0,4"><TextBlock DockPanel.Dock="Right" Text="Scale factor" Width="140"/><TextBlock Text="Name"/></DockPanel>
   <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
@@ -10,5 +14,6 @@
      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel>
    </DataTemplate></ItemsControl.ItemTemplate>
   </ItemsControl>
+  </StackPanel>
  </StackPanel>
 </UserControl>

@@ -20,6 +20,9 @@ internal interface IEditorWindows
 
     void OpenStudy(Study study, string title, bool modal);
 
+    /// <summary>Shows result tables beside the editor. The window disposes them when it closes.</summary>
+    void OpenTables(ResultTablesViewModel tables);
+
     /// <summary>Returns true when the user wants to edit the frame.</summary>
     bool ShowFrame(FrameInformationViewModel frame);
 }
