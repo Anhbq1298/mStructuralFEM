@@ -23,7 +23,7 @@ internal sealed class DrawingViewModel(DocumentViewModel document, OperationView
 
     public void PermissionsChanged()
     {
-        if (document.Session.Locked || document.NeedsRefresh || document.IsImported) Stop();
+        if (document.Session.Locked || document.NeedsRefresh || document.IsImported || operation.IsBusy && operation.CanInspect) Stop();
         OnPropertyChanged(nameof(CanDraw));
     }
     public bool IsActive => tool > 0;

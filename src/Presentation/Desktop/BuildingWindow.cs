@@ -11,11 +11,14 @@ public sealed partial class BuildingWindow : Window
 {
     readonly Canvas plot = new() { ClipToBounds = true };
     readonly Study study;
+    readonly StudyResultsViewModel results;
     readonly DataGrid modes = new() { AutoGenerateColumns = true, IsReadOnly = true, CanUserSortColumns = false, SelectionMode = DataGridSelectionMode.Single, HeadersVisibility = DataGridHeadersVisibility.Column };
     readonly TextBlock caption = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new(16) };
     public BuildingWindow(Study analysis, string name)
     {
         study = analysis;
+        results = new(study);
+        members = new(study);
         SetResourceReference(BackgroundProperty, "ApplicationBackgroundBrush");
         SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
         var r = study.Result;
@@ -87,7 +90,7 @@ public sealed partial class BuildingWindow : Window
             tables.RowDefinitions[0].Height = new GridLength(0);
         }
         Table($"Participating mass    /    UX {r.Modes.Sum(m => m.Participation[0]):F2}%      UY {r.Modes.Sum(m => m.Participation[1]):F2}%      RZ {r.Modes.Sum(m => m.Participation[2]):F2}%", modes, 0);
-        modes.ItemsSource = r.Modes.Select((m, i) => new { Mode = i + 1, Seconds = m.Period.ToString("F7"), Hz = (1 / m.Period).ToString("F3"), UX_pct = m.Participation[0].ToString("F4"), UY_pct = m.Participation[1].ToString("F4"), RZ_pct = m.Participation[2].ToString("F4") }).ToList();
+        modes.ItemsSource = results.Modes;
         var reactions = new DataGrid { IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column };
         System.Windows.Automation.AutomationProperties.SetAutomationId(reactions, "Results.Reactions");
         Table("Support reactions   /   kN and kN·m", reactions, 1);
@@ -105,10 +108,11 @@ public sealed partial class BuildingWindow : Window
             return;
         }
         plot.Children.Clear();
-        int index = modes.SelectedIndex;
+        results.Select(modes.SelectedIndex);
+        int index = results.SelectedIndex;
         var mode = index < 0 ? null : study.Result.Modes[index];
         var displacement = mode?.Shape ?? study.Result.U;
-        caption.Text = mode == null ? "Displacement" : $"Mode {index + 1}     /     {mode.Period:F6} s";
+        caption.Text = results.Caption;
         var model = study.Model;
         Point Project(V3 p) => new(.85 * p.X - .55 * p.Y, .24 * p.X + .37 * p.Y - p.Z);
         var pts = model.Nodes.Select(j => Project(j.Position)).ToArray();

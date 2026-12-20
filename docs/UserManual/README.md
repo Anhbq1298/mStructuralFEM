@@ -49,6 +49,8 @@ Export without analysis using `dotnet run --project src/App/Cli -- --members loc
 
 ## Physical model editor
 
+You can pan, zoom and inspect objects during analysis. Starting a run cancels an unfinished drawing. Choose a new analysis case if the selected case was removed. Result shapes show the source snapshot in the title.
+
 Use the File menu.
 
 - **Examples > Three-story building** opens the synthetic three-story example with its existing definitions.
@@ -60,7 +62,7 @@ Select a row or pick an object in the view. Filter by label, story or type. Drag
 1. Choose **Point**, give it a unique label on its story, enter global X, Y and Z in the display units, set any translation and rotation locks and apply. The story does not set the Z coordinate.
 2. Choose **Frame** and pick I and J in order. For **Floor** or **Wall**, pick three or four corners around the perimeter. You can also select the point labels and stories from the property fields. Leave L at Triangle for a three-corner area. Choose the object story and a compatible section, enter a label and apply. Esc returns to selection. The chosen model must already define the required section family.
 3. Select a frame to edit its section, design role, local axis angle, stiffness multipliers or frame assignments described below. Select an area to assign a shell section and uniform membrane and bending modifiers. A membrane has no bending stiffness. Apply validates the whole submission. Changing selection discards unapplied values.
-4. Use **Undo** or **Redo** for a whole applied edit. Ctrl+Z and Ctrl+Y operate on document history outside text fields. Delete incident objects before deleting a connected point. A failed submission leaves the document, history and existing results intact. Delete acts on the highlighted objects. Delete, Undo and Redo are off while results lock the model.
+4. Use **Undo** or **Redo** for a whole applied edit. Ctrl+Z and Ctrl+Y operate on document history outside text fields. Delete incident objects before deleting a connected point. A failed submission leaves the document, history and existing results intact. Delete acts on the highlighted objects. Clearing the selection leaves the inspected row visible. Editing or undoing another change keeps the selection empty. If an edit was applied but the view failed to update, choose **Retry refresh**. This reloads the current model without repeating the edit. Delete, Undo and Redo are off while results lock the model.
 5. Choose gravity only, gravity with six modes, story-mass P-Delta with six modes, or a linear static case of the model. Gravity runs use the self-weight and assigned loads of the gravity pattern. Frame self-weight acts along the frame. **Run** analyzes the current revision. **Results** opens a snapshot of that analysis. Editing or navigating history invalidates it. Use gravity only for a model without six independent mass directions.
 6. **Save as** writes the current file version. E2K sources remain unchanged. Closing a changed model asks whether to save, discard or cancel.
 

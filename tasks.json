@@ -1056,5 +1056,33 @@
     ],
     "acceptanceCriteria": "A 4 m cantilever with KZ 2000 kN/m and 10 kN shows support and spring reactions that sum to 10 kN. Two typed stations give two in both forms and automatic gives nine. Rows of 10 kN and 55/3 kN m hold on 4 m and 6 m beams within 1e-8 N and N m. No recovery copy is left after Save or Close.",
     "knownLimitations": "The close sequence was tested through the ViewModel, not with a slow disk and a real window. Explorer refresh time was not profiled."
+  },
+  {
+    "id": "Review-MVVM-Followup",
+    "title": "Editor correctness, ownership and interaction",
+    "dependencies": [
+      "Review-MVVM"
+    ],
+    "status": "partial",
+    "implemented": [
+      "MV-01 to MV-05 and MV-14. Selection, result requests, reset dependencies, lock, refresh retry and case identity",
+      "MV-06, MV-07, MV-10 and MV-11. Host composition, subscription cleanup and typed definition requests",
+      "MV-08, MV-09, MV-12 and MV-13. Inspection during analysis, viewport display state, result projections and Release sampling"
+    ],
+    "relatedFiles": [
+      "docs/Architecture/ADR-017-EditorViewModels.md",
+      "docs/Verification/EditorMVVM.md",
+      "src/Presentation/Desktop",
+      "src/Rendering/Viewport"
+    ],
+    "requiredTests": [
+      "EditorRuleChecks",
+      "EditorViewModelChecks",
+      "FormChecks",
+      "DefinitionFormChecks",
+      "LayerRules"
+    ],
+    "acceptanceCriteria": "Preserve ordered picks, one history entry per batch and snapshot provenance. Cancel obsolete work. Check both themes and the regression files.",
+    "knownLimitations": "Manual keyboard matrix, isolated UI-thread and result-filter profiling remain open. BuildingWindow still owns WPF selection events."
   }
 ]

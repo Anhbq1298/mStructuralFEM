@@ -27,10 +27,7 @@ internal sealed class EditorViewModel : IDisposable
         Drawing = new(Document, Operation);
         Context.LockChanged += Drawing.PermissionsChanged;
         Drawing.Refresh();
-        Drawing.ToolChanged += () =>
-        {
-            if (Selection.Current == null && Properties.Content is null or PropertyNotes) Properties.ShowGuidance(Drawing.Hint);
-        };
+        Drawing.ToolChanged += ShowHint;
         Analysis = new(Document, Operation, Context, solver, windows);
         Files = new(Document, Analysis, Operation, files, studies, windows);
         Messages.Register<EditorViewModel, SelectionChanged>(this, static (editor, message) => editor.Select(message.Id));
@@ -74,7 +71,7 @@ internal sealed class EditorViewModel : IDisposable
     /// <summary>Shows everything known about a frame.</summary>
     public void Inspect(ObjectId id)
     {
-        if (Operation.IsBusy) return;
+        if (!Operation.CanInspect) return;
         Choose(id);
         if (Selection.Current is not FrameObject frame) return;
         var info = new FrameInformationViewModel(Document.Model, frame, Properties.Source(id), Explorer.Find(id)!.Kind, Explorer.Lengths[id]);
@@ -122,12 +119,18 @@ internal sealed class EditorViewModel : IDisposable
             : Properties.Notice ?? "Select an object to edit. Drag to orbit, Shift-drag to pan, wheel to zoom. Preview results.";
     }
 
+    private void ShowHint()
+    {
+        if (Selection.Current == null && Properties.Content is null or PropertyNotes) Properties.ShowGuidance(Drawing.Hint);
+    }
+
     private bool disposed;
 
     public void Dispose()
     {
         if (disposed) return;
         disposed = true;
+        Drawing.ToolChanged -= ShowHint;
         Selection.Dispose();
         Analysis.Dispose();
         Messages.UnregisterAll(Chosen);

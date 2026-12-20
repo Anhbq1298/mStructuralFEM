@@ -57,6 +57,13 @@ public sealed class EditorRuleChecks : IDisposable
         var model = Cantilevers();
         var api = new StructuralModel(new Session(model));
         var output = (await api.Analyze.RunCase(new BuildingAnalysis(), "L"))!;
+        var members = new MemberResultsViewModel(output.Study);
+        Assert.Equal(2, members.Visible.Length);
+        members.Select(members.Categories[0], "no matching member");
+        Assert.Empty(members.Visible);
+        var results = new StudyResultsViewModel(output.Study);
+        Assert.Equal("Displacement", results.Caption);
+        Assert.Throws<ArgumentOutOfRangeException>(() => results.Select(0));
         var rows = ReactionRow.Of(output.Study);
         // B is free and held by a spring. C is fixed without any reaction. D has neither.
         Assert.Equal(["A", "B", "C"], rows.Select(r => r.Joint.Split(" / ")[0]).Order());
@@ -166,6 +173,59 @@ public sealed class EditorRuleChecks : IDisposable
     }
 
     [Fact]
+    public async Task AnalysisAllowsInspectionButRejectsConcurrentWork()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+        var solver = new MeddlingSolver
+        {
+            Meanwhile = () =>
+            {
+                Interlocked.Increment(ref calls);
+                entered.TrySetResult();
+                release.Task.Wait(Limit);
+            }
+        };
+        using var editor = await Open(Cantilevers(), solver);
+        editor.Analysis.Selected = "Case L";
+        editor.Drawing.ToolIndex = 2;
+        await editor.Drawing.Pick(new(1, 2, 0));
+        var run = editor.Analysis.Run();
+        try
+        {
+            await entered.Task.WaitAsync(Limit);
+            Assert.True(editor.Operation.CanInspect);
+            Assert.False(editor.Drawing.IsActive);
+            Assert.Null(editor.Drawing.First);
+            var plan = new Structural.Hosts.Viewport.ViewportViewModel { Plan = true };
+            var other = new Structural.Hosts.Viewport.ViewportViewModel();
+            plan.Wheel(120);
+            plan.Drag(new(35, 42), true);
+            var size = new System.Windows.Size(640, 480);
+            var point = new V3(4, 3, 0);
+            Assert.Equal(point, plan.Snap(plan.Screen(point, size), size));
+            Assert.NotEqual(other.Zoom, plan.Zoom);
+            Assert.Equal(1, other.Zoom);
+            var frame = editor.Document.Model.Frames[1];
+            editor.Choose(frame.Id);
+            Assert.Equal(frame.Id, editor.Selection.Current!.Id);
+            Assert.False(editor.Selection.DeleteCommand.CanExecute(null));
+            Assert.NotNull(await editor.Document.Submit([new DefineGroup(new("Busy"))]));
+            await editor.Analysis.Run();
+            Assert.Equal(1, calls);
+            editor.Operation.Cancel();
+        }
+        finally
+        {
+            release.TrySetResult();
+            await run;
+        }
+        Assert.Null(editor.Document.Session.Output);
+        Assert.False(editor.Document.Session.History.CanUndo);
+    }
+
+    [Fact]
     public async Task EditorsWithSharedIdsOwnIndependentSubscriptions()
     {
         var model = Cantilevers();
@@ -195,13 +255,21 @@ public sealed class EditorRuleChecks : IDisposable
         var doc = editor.Document;
         var refresh = doc.Refresh;
         doc.Refresh = (_, _) => throw new InvalidOperationException();
-        Assert.Equal(DocumentViewModel.RefreshWarning, await doc.Submit([new DefineGroup(new("Once"))]));
+        editor.Choose(doc.Model.Frames[0].Id);
+        using var form = new FrameDistributedLoadViewModel(editor.Context);
+        form.Mode.Selected = form.Mode.Options[0];
+        form.Uniform.Text = "12";
+        Assert.False(await form.Commit());
+        Assert.Equal(DocumentViewModel.RefreshWarning, form.Message);
+        Assert.Equal(12000d, Assert.Single(doc.Model.Loads!.FrameDistributed).Start);
+        Assert.False(await form.Commit());
         var version = doc.Model.Version;
         Assert.True(doc.IsDirty);
         Assert.False(editor.Drawing.CanDraw);
         doc.Refresh = refresh;
         await doc.RetryCommand.ExecuteAsync(null);
         Assert.Equal(version, doc.Model.Version);
+        Assert.Single(doc.Model.Loads!.FrameDistributed);
         Assert.True(doc.CanEdit);
         await doc.UndoCommand.ExecuteAsync(null);
         Assert.False(doc.Session.History.CanUndo);

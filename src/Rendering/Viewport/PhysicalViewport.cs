@@ -15,7 +15,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
     private Point start;
     private Point last;
     private PhysicalModel model = null!;
-    private ColorMode colorBy;
+    public ViewportDisplay Display { get; } = new();
     private ObjectColors? colors;
 
     public PhysicalModel Model
@@ -28,16 +28,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
         }
     }
 
-    public ColorMode ColorBy
-    {
-        get => colorBy;
-        set
-        {
-            colorBy = value;
-            colors = null;
-            InvalidateVisual();
-        }
-    }
+    public ColorMode ColorBy { get => Display.ColorBy; set => Display.ColorBy = value; }
     public ViewportViewModel Camera { get; } = new();
     public ObjectId? Selected { get; private set; }
     public void ShowInspection(ObjectId? id) => Selected = id;
@@ -45,10 +36,10 @@ public sealed partial class PhysicalViewport : FrameworkElement
     private Rect? window;
     public bool Dark { get; }
     public Action<ObjectId>? Inspect { get; set; }
-    public StoryId? Level { get; set; }
-    public bool ShowJoints { get; set; } = true;
-    public bool ShowGrid { get; set; } = true;
-    public bool ShowDimensions { get; set; }
+    public StoryId? Level { get => Display.Level; set => Display.Level = value; }
+    public bool ShowJoints { get => Display.ShowJoints; set => Display.ShowJoints = value; }
+    public bool ShowGrid { get => Display.ShowGrid; set => Display.ShowGrid = value; }
+    public bool ShowDimensions { get => Display.ShowDimensions; set => Display.ShowDimensions = value; }
     public IReadOnlyDictionary<ObjectId, double> FrameLengths { get; set; } = new Dictionary<ObjectId, double>();
     public Action<ObjectId>? PickCorner { get; set; }
     public List<ObjectId> Draft { get; } = [];
@@ -60,12 +51,26 @@ public sealed partial class PhysicalViewport : FrameworkElement
         InvalidateVisual();
     }
 
+    private void DisplayChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ColorBy)) colors = null;
+        InvalidateVisual();
+    }
+
+    public void Detach()
+    {
+        Display.PropertyChanged -= DisplayChanged;
+        Selection.Changed -= InvalidateVisual;
+        messenger.UnregisterAll(this);
+    }
+
     public PhysicalViewport(PhysicalModel model, IMessenger bus, bool dark, SelectionService? selection = null)
     {
         Model = model;
         messenger = bus;
         Dark = dark;
         Selection = selection ?? new(bus);
+        Display.PropertyChanged += DisplayChanged;
         Selection.Changed += InvalidateVisual;
         ClipToBounds = true;
         Focusable = true;

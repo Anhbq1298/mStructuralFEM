@@ -17,5 +17,7 @@ An interactive session sets LockAfterAnalysis. A finished analysis then blocks e
 ## Selection
 SelectionService in Viewport holds the selected IDs. Click replaces the selection and Ctrl-click adds or removes one object. Ctrl-drag selects with a window: to the right takes objects inside it, to the left also those it touches. Plain drag still orbits or pans, unlike ETABS.
 
+Reset restores field storage before recomputing dependent units, rows and enabled state. Removed fields detach their edit handlers. The shared dialog summary and visibility use XAML bindings. A form without an input starts keyboard traversal at Help.
+
 ## Banned symbols
 XAML that names project types makes WPF compile a temporary project. The existing Desktop exemption now covers that name, and the one file WPF generates is exempt.

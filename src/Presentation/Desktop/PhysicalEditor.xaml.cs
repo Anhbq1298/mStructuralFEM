@@ -36,18 +36,22 @@ public sealed partial class PhysicalEditor : Window
         dialogs = new(this, editor.Context, () => Resources);
         ConfigureMenus();
         editor.Refreshed += ShowModel;
-        editor.Drawing.PropertyChanged += (_, _) => ShowDrawing();
-        editor.Properties.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(PropertiesViewModel.Content)) ShowProperties();
-        };
+        editor.Drawing.PropertyChanged += DrawingChanged;
+        editor.Properties.PropertyChanged += PropertiesChanged;
         ShowDrawing();
         // A blank model opens ready to draw frames.
         if (editor.Document.Model.Points.IsEmpty && editor.Drawing.HasLevels) editor.Drawing.ToolIndex = 2;
         if (recovery != null) StartAutosave();
         Loaded += async (_, _) => await editor.Load();
         Closing += ConfirmClose;
-        Closed += (_, _) => editor.Dispose();
+        Closed += (_, _) =>
+        {
+            viewport.Detach();
+            editor.Drawing.PropertyChanged -= DrawingChanged;
+            editor.Properties.PropertyChanged -= PropertiesChanged;
+            editor.Refreshed -= ShowModel;
+            editor.Dispose();
+        };
         PreviewKeyDown += HandleKey;
     }
 
@@ -145,6 +149,13 @@ public sealed partial class PhysicalEditor : Window
         viewport.Model = editor.Document.Model;
         viewport.FrameLengths = editor.Explorer.Lengths;
         viewport.InvalidateVisual();
+    }
+
+    private void DrawingChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => ShowDrawing();
+
+    private void PropertiesChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PropertiesViewModel.Content)) ShowProperties();
     }
 
     private void ShowDrawing()

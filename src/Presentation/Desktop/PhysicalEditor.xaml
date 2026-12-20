@@ -92,7 +92,7 @@
     </StackPanel>
    </DockPanel>
   </Border>
-  <Grid x:Name="Body" Grid.Row="2" IsEnabled="{Binding Operation.IsIdle}">
+  <Grid x:Name="Body" Grid.Row="2" IsEnabled="{Binding Operation.CanInspect}">
    <Grid.ColumnDefinitions>
     <ColumnDefinition Width="40"/><ColumnDefinition x:Name="ExplorerWidth" Width="288" MinWidth="248" MaxWidth="520"/>
     <ColumnDefinition Width="4"/><ColumnDefinition Width="*"/>

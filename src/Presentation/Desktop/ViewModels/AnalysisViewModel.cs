@@ -113,7 +113,7 @@ internal sealed class AnalysisViewModel : ObservableObject, IDisposable
             operation.Status = document.NeedsRefresh ? DocumentViewModel.RefreshWarning : RunHint;
             return;
         }
-        operation.Status = "Running preview analysis?";
+        operation.Status = "Running preview analysis\u2026";
         Summary = NoResult;
         var analyze = document.Api.Analyze;
         var run = choice.Mode switch
@@ -133,7 +133,7 @@ internal sealed class AnalysisViewModel : ObservableObject, IDisposable
         int skipped = output.Run.Skipped.Length;
         operation.Status = "Preview complete. Open Results for the shape or Result Tables for the numbers." +
             (skipped == 0 ? "" : $" {skipped} cases cannot run yet. The tables say why.");
-    });
+    }, analysis: true);
 
     private Task Check() => operation.Run(async token =>
     {

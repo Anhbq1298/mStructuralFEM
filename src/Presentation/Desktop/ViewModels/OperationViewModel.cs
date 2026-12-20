@@ -13,6 +13,8 @@ internal sealed class OperationViewModel : ObservableObject
 
     /// <summary>An operation started or ended. Raised on the thread that called Run.</summary>
     public event Action? Changed;
+    private bool analyzing;
+    public bool CanInspect => IsIdle || analyzing;
     public bool IsBusy => running != null;
     public bool IsIdle => running == null;
     public IRelayCommand CancelCommand { get; }
@@ -25,10 +27,14 @@ internal sealed class OperationViewModel : ObservableObject
 
     public void Cancel() => running?.Cancel();
 
-    /// <summary>Does nothing when another operation runs. A failure ends in the status line.</summary>
-    public async Task Run(Func<CancellationToken, Task> action)
+    public async Task Run(Func<CancellationToken, Task> action, bool analysis = false)
     {
-        if (running != null) return;
+        if (running != null)
+        {
+            Status = "Wait until the current operation ends.";
+            return;
+        }
+        analyzing = analysis;
         using var source = new CancellationTokenSource();
         running = source;
         Announce();
@@ -47,6 +53,7 @@ internal sealed class OperationViewModel : ObservableObject
         finally
         {
             running = null;
+            analyzing = false;
             Announce();
         }
     }
@@ -65,6 +72,7 @@ internal sealed class OperationViewModel : ObservableObject
 
     private void Announce()
     {
+        OnPropertyChanged(nameof(CanInspect));
         OnPropertyChanged(nameof(IsBusy));
         OnPropertyChanged(nameof(IsIdle));
         Changed?.Invoke();
