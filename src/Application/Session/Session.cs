@@ -128,25 +128,39 @@ public sealed class Session
         Output = null;
     }
 
-    public async Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, int modes, bool storyPDelta,
-        CancellationToken token = default)
-    {
-        return await AnalyzeAsync(solver, model => CaseFactory.Study(model, modes, storyPDelta ? Tangent.StoryMass : Tangent.Elastic), token);
-    }
+    public Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, int modes, bool storyPDelta, CancellationToken token = default) =>
+        AnalyzeAsync(solver, model => CaseFactory.Study(model, modes, storyPDelta ? Tangent.StoryMass : Tangent.Elastic), token);
 
     public Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, IAnalysisCase analysis, CancellationToken token = default) =>
         AnalyzeAsync(solver, _ => analysis, token);
 
     /// <summary>Runs a load case of the document by its displayed name.</summary>
-    public Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, string caseName, CancellationToken token = default)
-    {
-        var cases = Document.WithNames().Definitions.Cases;
-        var definition = cases.IsDefault ? null : cases.FirstOrDefault(c => c.Name == caseName);
-        return definition == null ? throw new KeyNotFoundException($"Unknown load case {caseName}.")
-            : AnalyzeAsync(solver, model => CaseFactory.Static(model, definition), token);
-    }
+    public Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, string caseName, CancellationToken token = default) =>
+        RunCases(solver, caseName, token);
 
-    private async Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, Func<Building, IAnalysisCase> choose, CancellationToken token)
+    /// <summary>Runs every load case of the document that the solver supports. Combinations can then be read from the run.</summary>
+    public Task<VersionedStudy?> AnalyzeAllAsync(IBuildingSolver solver, CancellationToken token = default) => RunCases(solver, null, token);
+
+    private Task<VersionedStudy?> RunCases(IBuildingSolver solver, string? only, CancellationToken token) => Analyze((snapshot, mesh) =>
+    {
+        var run = CaseRunner.Run(mesh, snapshot.WithNames().Definitions, solver, only, token);
+        var first = run.Cases[0];
+        return new(snapshot.Version, new(mesh, first.Result, first.Stiffness == Tangent.StoryMass)) { Run = run, CaseName = first.Name, HasStaticStations = first.IsStatic };
+    }, token);
+
+    private Task<VersionedStudy?> AnalyzeAsync(IBuildingSolver solver, Func<Building, IAnalysisCase> choose, CancellationToken token) => Analyze((snapshot, mesh) =>
+    {
+        var analysis = choose(mesh);
+        var study = StudyQuery.Run(mesh, analysis, solver, token);
+        return new(snapshot.Version, study)
+        {
+            Run = new(mesh, [new(analysis.Name, study.Result, study.StoryPDelta ? Tangent.StoryMass : Tangent.Elastic)], [], []),
+            CaseName = analysis.Name,
+            HasStaticStations = analysis is LinearStaticCase or PDeltaCase
+        };
+    }, token);
+
+    private async Task<VersionedStudy?> Analyze(Func<PhysicalModel, Building, VersionedStudy> run, CancellationToken token)
     {
         PhysicalModel snapshot;
         long start;
@@ -158,13 +172,7 @@ public sealed class Session
             current = ++request;
             Output = null;
         }
-        var (study, analysis) = await Task.Run(() =>
-        {
-            var mesh = Meshing.Build(snapshot, token);
-            var selected = choose(mesh);
-            return (StudyQuery.Run(mesh, selected, solver, token), selected);
-        }, token).ConfigureAwait(false);
-        VersionedStudy output;
+        var output = await Task.Run(() => run(snapshot, Meshing.Build(snapshot, token)), token).ConfigureAwait(false);
         lock (gate)
         {
             token.ThrowIfCancellationRequested();
@@ -172,12 +180,7 @@ public sealed class Session
             {
                 return null;
             }
-            Output = new(snapshot.Version, study)
-            {
-                CaseName = analysis.Name,
-                HasStaticStations = analysis is LinearStaticCase or PDeltaCase
-            };
-            output = Output;
+            Output = output;
             Locked = LockAfterAnalysis;
         }
         if (LockAfterAnalysis) LockChanged?.Invoke();

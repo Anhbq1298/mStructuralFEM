@@ -24,14 +24,44 @@ public static class CaseFactory
         };
     }
 
-    /// <summary>Turns a linear static case of the model into a request. Self-weight and assigned loads of its patterns are added up.</summary>
-    public static IAnalysisCase Static(Building model, LoadCaseDefinition definition)
+    /// <summary>Turns a case of the model into an analysis. Definitions use the same names as the compiled model.</summary>
+    public static IAnalysisCase Create(Building model, Definitions definitions, LoadCaseDefinition definition) => definition.Options switch
     {
-        if (definition.Options is not LinearStaticOptions || definition.Stiffness.Source != StiffnessSource.Unstressed ||
-            definition.Loads.Any(l => l is not PatternCaseLoad))
+        LinearStaticOptions => Static(model, definition, definitions.PDelta),
+        ModalOptions modal => Modal(definition, modal, definitions.PDelta),
+        _ => throw new NotSupportedException($"MS1603 Case {definition.Name} cannot run yet. Linear static and modal cases can.")
+    };
+
+    private static ModalCase Modal(LoadCaseDefinition definition, ModalOptions options, PDeltaOptions? preset)
+    {
+        string? problem = options switch
+        {
+            { Method: not ModalMethod.Eigen } => "uses Ritz vectors",
+            { ShiftHz: not 0 } => "has a frequency shift",
+            { CutoffHz: not 0 } => "has a cutoff frequency",
+            _ => null
+        };
+        if (problem != null) throw new NotSupportedException($"MS1603 Case {definition.Name} {problem}, which cannot run yet.");
+        return new(definition.Name, options.MaximumModes) { Gravity = 0, Stiffness = Stiffness(definition, preset) };
+    }
+
+    private static Tangent Stiffness(LoadCaseDefinition definition, PDeltaOptions? preset) => (definition.Stiffness.Source, preset?.Method) switch
+    {
+        (StiffnessSource.Unstressed, _) or (StiffnessSource.PresetPDelta, PDeltaMethod.None) => Tangent.Elastic,
+        (StiffnessSource.PresetPDelta, PDeltaMethod.NonIterativeMass) => Tangent.StoryMass,
+        (StiffnessSource.PresetPDelta, null) => throw new NotSupportedException($"MS1603 Case {definition.Name} uses P-Delta settings that the model does not define."),
+        (StiffnessSource.PresetPDelta, _) => throw new NotSupportedException($"MS1603 Case {definition.Name} uses iterative P-Delta, which cannot run yet. The method based on mass can."),
+        _ => throw new NotSupportedException($"MS1603 Case {definition.Name} starts from the end of another case, which cannot run yet.")
+    };
+
+    /// <summary>Turns a linear static case of the model into a request. Self-weight and assigned loads of its patterns are added up.</summary>
+    public static IAnalysisCase Static(Building model, LoadCaseDefinition definition, PDeltaOptions? preset = null)
+    {
+        if (definition.Options is not LinearStaticOptions || definition.Loads.Any(l => l is not PatternCaseLoad))
         {
             throw new NotSupportedException($"MS1603 Case {definition.Name} cannot run yet. Linear static cases with load patterns can.");
         }
+        var stiffness = Stiffness(definition, preset);
         var patterns = (model.Patterns.IsDefault ? [] : model.Patterns).ToDictionary(p => p.Pattern);
         double weight = 0;
         var loads = new SortedDictionary<int, double[]>();
@@ -56,6 +86,7 @@ public static class CaseFactory
         return new LinearStaticCase(definition.Name, weight == 0 ? 0 : weight / own,
             [.. loads.Select(x => new JointLoad(x.Key, x.Value[0], x.Value[1], x.Value[2], x.Value[3], x.Value[4], x.Value[5]))])
         {
+            Stiffness = stiffness,
             Frames = frames.ToImmutable(),
             Movements = movements.ToImmutable()
         };

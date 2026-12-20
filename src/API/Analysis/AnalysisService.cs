@@ -12,7 +12,10 @@ public sealed class AnalysisService(Session session)
     public Task<VersionedStudy?> RunGravity(IBuildingSolver solver, int modes, bool storyPDelta, CancellationToken token = default) =>
         session.AnalyzeAsync(solver, modes, storyPDelta, token);
 
-    /// <summary>Runs a load case of the model by name. Linear static cases are supported.</summary>
+    /// <summary>Runs every linear static and modal case of the model. The run lists the cases it skipped and reads the combinations.</summary>
+    public Task<VersionedStudy?> RunAll(IBuildingSolver solver, CancellationToken token = default) => session.AnalyzeAllAsync(solver, token);
+
+    /// <summary>Runs a load case of the model by name. Linear static and modal cases are supported.</summary>
     public Task<VersionedStudy?> RunCase(IBuildingSolver solver, string name, CancellationToken token = default) =>
         session.AnalyzeAsync(solver, name, token);
 }

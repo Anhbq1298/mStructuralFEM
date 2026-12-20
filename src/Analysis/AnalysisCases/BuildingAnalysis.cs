@@ -2,6 +2,7 @@ using Structural.Analysis.Elements;
 using Structural.Analysis.Results;
 using Structural.Core.Domain;
 using Structural.Core.Numerics;
+using System.Collections.Immutable;
 
 namespace Structural.Analysis.AnalysisCases;
 
@@ -18,20 +19,34 @@ public sealed class BuildingAnalysis(ElementCatalog catalog) : IBuildingSolver
         Solve(building, new AnalysisRequest(modes, storyPDelta ? Tangent.StoryMass : Tangent.Elastic,
             stability ? StabilityCheck.StorySway : StabilityCheck.None), token);
 
-    public BuildingResult Solve(Building building, AnalysisRequest request, CancellationToken token = default)
+    public BuildingResult Solve(Building building, AnalysisRequest request, CancellationToken token = default) => SolveAll(building, [request], token)[0];
+
+    /// <summary>One assembly and one factor of the elastic stiffness serve every request.</summary>
+    public ImmutableArray<BuildingResult> SolveAll(Building building, ImmutableArray<AnalysisRequest> requests, CancellationToken token = default)
+    {
+        foreach (var request in requests) Check(request);
+        token.ThrowIfCancellationRequested();
+        var system = SystemAssembler.Build(building, catalog, token);
+        // Models without an automatic mesh keep the given order, so their stored results do not change.
+        ILinearFactor elastic = building.Quads.IsDefaultOrEmpty ? system.Stiffness.Factorize(token) : system.Stiffness.FactorizeReduced(0, token);
+        return [.. requests.Select(r => Solve(system, elastic, r, token))];
+    }
+
+    private static void Check(AnalysisRequest request)
     {
         if (!Enum.IsDefined(request.Stiffness) || !Enum.IsDefined(request.Stability) || !double.IsFinite(request.Gravity) || request.Modes < 0)
         {
             throw new InvalidDataException("MS1603 Invalid analysis request.");
         }
+    }
+
+    private static BuildingResult Solve(StructuralSystem system, ILinearFactor elastic, AnalysisRequest request, CancellationToken token)
+    {
         token.ThrowIfCancellationRequested();
         bool softened = request.Stiffness == Tangent.StoryMass;
         bool sway = request.Stability == StabilityCheck.StorySway;
-        var system = SystemAssembler.Build(building, catalog, token);
         double[] weights = [.. system.Weights.Select(w => w * request.Gravity)];
         var applied = LoadAssembler.Build(system, weights, request, token);
-        // Models without an automatic mesh keep the given order, so their stored results do not change.
-        ILinearFactor elastic = building.Quads.IsDefaultOrEmpty ? system.Stiffness.Factorize(token) : system.Stiffness.FactorizeReduced(0, token);
         var drifts = softened || sway ? StoryDrifts.Build(system) : [];
         ILinearFactor factor = softened ? new DriftFactor(elastic, system.Dofs.Size, [.. drifts.Select(d => system.Dofs.Row(d.Dofs, d.Weights, d.Root))], token) : elastic;
 
