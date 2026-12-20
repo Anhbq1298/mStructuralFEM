@@ -116,7 +116,7 @@ internal sealed class EditorViewModel : IDisposable
         }
         Refreshed?.Invoke();
         Operation.Status = Drawing.IsActive ? Drawing.Hint
-            : Properties.Notice ?? "Select an object to edit. Drag to orbit, Shift-drag to pan, wheel to zoom. Preview results.";
+            : Properties.Notice ?? "Drag right to enclose, left to cross. Ctrl adds. Shift-drag pans. Middle-drag orbits in 3D. Preview results.";
     }
 
     private void ShowHint()

@@ -12,7 +12,7 @@ Choose a level and snap increment in metres. Point takes one click. Frame takes 
 
 The drawing command creates missing joints and reuses unambiguous joints within 1e-9 m on the same story. It does not split crossings or mesh intersections. One undo removes the whole new member and its new joints. Review assigned sections in Properties. New joints start free. Specify supports and review analysis assumptions before running the preview. Empty documents can be saved and reopened without analysis.
 
-Use .NET 10 Desktop Runtime on Windows. Run mStructural.Desktop.exe from the Release folder with all neighboring libraries. Drag to orbit, Shift-drag to pan, wheel to zoom.
+Use .NET 10 Desktop Runtime on Windows. Run mStructural.Desktop.exe from the Release folder with all neighboring libraries. In Select mode, left-drag selects, middle-drag navigates and the wheel zooms.
 
 ## Trusses
 
@@ -59,7 +59,7 @@ Use the File menu.
 - **Open** accepts a version 2 .mstructural document or the supported E2K text profile. [Migrate version 1 files](../Verification/PhysicalV2.md) before editing. Imported subdivisions and prepared models open locked.
 - **New Model** starts without geometry. Review its sections before analysis.
 
-Select a row or pick an object in the view. Filter by label, story or type. Drag to orbit, Shift-drag to pan and use the wheel to zoom. Fit resets pan and zoom. Plan projects the whole model onto XY, so choose coincident points by story in the dropdowns.
+Select a row or pick an object in the view. Filter by label, story or type. Press Esc to leave a plan drawing tool first. In Select mode, drag the left mouse button to the right for a solid box that selects only fully enclosed objects. Drag to the left for a dashed crossing box that also selects intersected objects. Hold Ctrl when starting the drag to add to the selection. Esc cancels the box. Shift-drag pans. Middle-drag or Alt-drag orbits in 3D and pans in plan. The wheel zooms. Fit resets pan and zoom. Plan projects the whole model onto XY, so choose coincident points by story in the dropdowns.
 
 1. Choose **Point**, give it a unique label on its story, enter global X, Y and Z in the display units, set any translation and rotation locks and apply. The story does not set the Z coordinate.
 2. Choose **Frame** and pick I and J in order. For **Floor** or **Wall**, pick three or four corners around the perimeter. You can also select the point labels and stories from the property fields. Leave L at Triangle for a three-corner area. Choose the object story and a compatible section, enter a label and apply. Esc returns to selection. The chosen model must already define the required section family.

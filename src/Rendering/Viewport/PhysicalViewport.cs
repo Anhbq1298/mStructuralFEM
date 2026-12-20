@@ -12,8 +12,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
 {
     private readonly IMessenger messenger;
     private readonly List<(ObjectId Id, Geometry Shape)> hits = [];
-    private Point start;
-    private Point last;
+    private ViewportDrag? drag;
     private PhysicalModel model = null!;
     public ViewportDisplay Display { get; } = new();
     private ObjectColors? colors;
@@ -33,7 +32,6 @@ public sealed partial class PhysicalViewport : FrameworkElement
     public ObjectId? Selected { get; private set; }
     public void ShowInspection(ObjectId? id) => Selected = id;
     public SelectionService Selection { get; }
-    private Rect? window;
     public bool Dark { get; private set; }
 
     public void SetTheme(bool dark)
@@ -119,55 +117,35 @@ public sealed partial class PhysicalViewport : FrameworkElement
             hover = null;
             InvalidateVisual();
         };
-        MouseLeftButtonDown += (_, e) =>
+        MouseDown += (_, e) =>
         {
-            start = e.GetPosition(this);
-            last = start;
-            CaptureMouse();
+            if (drag != null || e.ChangedButton is not (MouseButton.Left or MouseButton.Middle)) return;
+            Focus();
+            if (!CaptureMouse()) return;
+            drag = new(e.GetPosition(this), e.ChangedButton, Keyboard.Modifiers, PlanPick == null && PickCorner == null);
+            e.Handled = true;
         };
         MouseMove += (_, e) =>
         {
-            if (!IsMouseCaptured)
-            {
-                return;
-            }
-            var p = e.GetPosition(this);
-            if (Choosing)
-            {
-                window = new(start, p);
-                InvalidateVisual();
-            }
-            else if ((p - start).Length >= 4)
-            {
-                Camera.Drag(p - last, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
-                InvalidateVisual();
-            }
-            last = p;
+            if (drag == null) return;
+            drag.Move(e.GetPosition(this), Camera);
+            if (drag.Moved) InvalidateVisual();
         };
-        MouseLeftButtonUp += (_, e) =>
+        MouseUp += (_, e) =>
         {
+            if (drag is not { } gesture || gesture.Button != e.ChangedButton) return;
+            var point = e.GetPosition(this);
+            gesture.Move(point, Camera);
             ReleaseMouseCapture();
-            var p = e.GetPosition(this);
-            bool moved = (p - start).Length >= 4;
-            if (window is { } box && moved) Selection.Add(InWindow(box, p.X < start.X));
-            window = null;
-            if (!moved) Pick(p, Choosing);
+            e.Handled = true;
+            if (!gesture.Moved && gesture.Button == MouseButton.Left) Pick(point, gesture.Extend);
+            else if (gesture.Moved && gesture.IsWindow) gesture.Select(Selection, hits);
+        };
+        LostMouseCapture += (_, _) =>
+        {
+            drag = null;
             InvalidateVisual();
         };
-    }
-
-    // Ctrl extends the selection, unless a drawing or corner pick is running.
-    private bool Choosing => Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && PlanPick == null && PickCorner == null;
-
-    // Dragging right takes objects wholly inside the window. Dragging left also takes those it touches.
-    internal IEnumerable<ObjectId> InWindow(Rect box, bool crossing)
-    {
-        var area = new RectangleGeometry(box);
-        return hits.Where(hit => crossing
-            ? area.FillContainsWithDetail(hit.Shape) != IntersectionDetail.Empty || hit.Shape is LineGeometry line &&
-                area.StrokeContainsWithDetail(new Pen(Brushes.Black, 1), line) != IntersectionDetail.Empty ||
-                hit.Shape is LineGeometry && hit.Shape.StrokeContainsWithDetail(new Pen(Brushes.Black, 1), area) != IntersectionDetail.Empty
-            : box.Contains(hit.Shape.Bounds)).Select(hit => hit.Id).ToArray();
     }
 
     public void Pick(Point point, bool extend = false)
@@ -343,7 +321,7 @@ public sealed partial class PhysicalViewport : FrameworkElement
             }
             if (colors.Legend.Count > 18) Label($"and {colors.Legend.Count - 18} more", new(36, 40 + 18 * 18), foreground, 11);
         }
-        if (window is { } choosing) dc.DrawRectangle(null, guide, choosing);
+
         Label(Camera.Plan ? $"XY   /   PLAN    {(level is { } shown ? Model.Definitions.NameOf(shown) : "")}" : "XYZ   /   ORTHOGRAPHIC", new(18, 15), foreground);
         if (Camera.Plan && Camera.GridEnabled)
         {
@@ -352,6 +330,16 @@ public sealed partial class PhysicalViewport : FrameworkElement
         else if (points.Count == 0)
         {
             Label("Add a point to start the model", new(24, 72), foreground, 16);
+        }
+        if (drag is { IsWindow: true, Moved: true } box)
+        {
+            var brush = box.Crossing ? Resource("Support") : accent;
+            var outline = new Pen(brush, 1.5);
+            if (box.Crossing) outline.DashStyle = DashStyles.Dash;
+            dc.PushOpacity(0.13);
+            dc.DrawRectangle(brush, null, box.Bounds);
+            dc.Pop();
+            dc.DrawRectangle(null, outline, box.Bounds);
         }
     }
 }

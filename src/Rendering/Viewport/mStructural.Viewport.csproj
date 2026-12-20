@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Architecture" />
     <ProjectReference Include="../../Domain/mStructural.Model.csproj" />
     <ProjectReference Include="../../Analysis/Results/mStructural.Results.csproj" />
     <PackageReference Include="CommunityToolkit.Mvvm" />

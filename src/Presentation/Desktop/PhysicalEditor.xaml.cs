@@ -113,6 +113,12 @@ public sealed partial class PhysicalEditor : Window
 
     private void HandleKey(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && viewport.IsMouseCaptured)
+        {
+            viewport.ReleaseMouseCapture();
+            e.Handled = true;
+            return;
+        }
         if (editor.Operation.IsBusy) return;
         bool typing = e.OriginalSource is TextBox;
         ICommand? command = (e.Key, Keyboard.Modifiers) switch

@@ -90,7 +90,7 @@ internal sealed class DrawingViewModel(DocumentViewModel document, OperationView
         "Column" => "Click to draw a column from the active level up one story.",
         "Floor" => "Click two opposite corners of a rectangular floor.",
         "Wall" => "Click the start and end of a wall. It extends up one story.",
-        _ => "Select an object to edit. Drag to pan in plan or orbit in 3D. Wheel to zoom."
+        _ => "Drag right to enclose, left to cross. Shift-drag pans. Middle-drag orbits in 3D."
     };
 
     public void Stop()

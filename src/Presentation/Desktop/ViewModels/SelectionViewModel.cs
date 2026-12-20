@@ -76,6 +76,6 @@ internal sealed class SelectionViewModel : ObservableObject, IDisposable
     private void ShowSelection()
     {
         DeleteCommand.NotifyCanExecuteChanged();
-        if (service.Ids.Length > 1) operation.Status = $"{service.Ids.Length} objects selected. Ctrl-click adds or removes one. Ctrl-drag selects with a window.";
+        if (service.Ids.Length > 1) operation.Status = $"{service.Ids.Length} objects selected. Ctrl-click adds or removes one. Ctrl-drag adds a window.";
     }
 }

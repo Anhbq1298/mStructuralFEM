@@ -1110,5 +1110,29 @@
     ],
     "acceptanceCriteria": "Use 28 DIP single-line controls and 26 DIP result rows at standard scaling. Verify legibility in both themes and on mixed-DPI monitors.",
     "knownLimitations": "Higher-resolution raster captures do not validate Windows per-monitor DPI transitions. Explorer docking supports left and right within the editor. Existing code-built windows still own some layout dimensions."
+  },
+  {
+    "id": "UI-DragSelection",
+    "title": "Directional selection with plain left drag",
+    "dependencies": [
+      "MP-P6"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Left-drag replaces selected IDs. Rightward encloses and leftward crosses. Ctrl adds.",
+      "Shift pans, middle or Alt navigates, Esc cancels."
+    ],
+    "relatedFiles": [
+      "src/Rendering/Viewport/ViewportDrag.cs",
+      "src/Rendering/Viewport/PhysicalViewport.cs",
+      "docs/Architecture/ADR-013-Forms.md"
+    ],
+    "requiredTests": [
+      "ViewportDragChecks",
+      "BlankExercise",
+      "SampleExercise"
+    ],
+    "acceptanceCriteria": "A 10 by 10 DIP window encloses one joint. Crossing also picks one beam and one area. Compare ordered IDs and unchanged camera exactly.",
+    "knownLimitations": "The selection window acts on projected hit geometry in Select mode. The startup frame tool still uses drawing clicks until Esc."
   }
 ]

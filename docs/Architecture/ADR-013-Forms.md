@@ -15,7 +15,7 @@ Forms show values in display units. Commands receive SI. Absolute distances alon
 An interactive session sets LockAfterAnalysis. A finished analysis then blocks edits, undo and redo with MS1302 until Unlock. Unlock keeps the results. The next edit makes them stale. The session checks the lock when an edit starts and again when it commits, so an open form cannot pass it. The CLI and the API keep the old behaviour by default.
 
 ## Selection
-SelectionService in Viewport holds the selected IDs. Click replaces the selection and Ctrl-click adds or removes one object. Ctrl-drag selects with a window: to the right takes objects inside it, to the left also those it touches. Plain drag still orbits or pans, unlike ETABS.
+SelectionService in Viewport holds the selected IDs. Click replaces the selection and Ctrl-click adds or removes one object. In Select mode, drag the left mouse button to the right for a solid box that selects only fully enclosed objects. Drag to the left for a dashed crossing box that also selects intersected objects. Hold Ctrl when starting the drag to add to the selection. Esc cancels the box. Shift-drag pans. Middle-drag or Alt-drag orbits in 3D and pans in plan. The wheel zooms. A plain window replaces the picked IDs without replacing the inspected row. A drag during drawing or a corner pick retains the navigation gesture.
 
 Reset restores field storage before recomputing dependent units, rows and enabled state. Removed fields detach their edit handlers. The shared dialog summary and visibility use XAML bindings. A form without an input starts keyboard traversal at Help.
 
