@@ -57,7 +57,7 @@ internal sealed class FrameInformationViewModel
         }
         else
         {
-            Row("Output stations", settings.Stations?.Count ?? 2);
+            Row("Output stations", settings.Stations is { } stations ? stations.Count : "Automatic");
             Row("Axis angle (rad)", factors.Angle);
         }
         Row("Native groups", frame.Groups.Length == 0 ? "None" : string.Join(", ", frame.Groups.Select(g => model.Definitions.NameOf(DefinitionKind.Group, g))));

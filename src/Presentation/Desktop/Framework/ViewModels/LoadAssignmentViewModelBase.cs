@@ -55,10 +55,6 @@ internal abstract class LoadAssignmentViewModelBase<T> : AssignmentViewModelBase
 
     protected override IEnumerable<IModelCommand> For(T target) => [];
 
-    /// <summary>The first command uses the chosen action. The others add to it.</summary>
-    protected static ImmutableArray<IModelCommand> Sequence<TRow>(IReadOnlyList<TRow> rows, LoadEditMode mode, Func<TRow, LoadEditMode, IModelCommand> make) =>
-        [.. rows.Select((row, i) => make(row, i == 0 ? mode : LoadEditMode.Add))];
-
     private void ShowCurrent()
     {
         var ids = Targets.Select(t => t.Id).ToHashSet();

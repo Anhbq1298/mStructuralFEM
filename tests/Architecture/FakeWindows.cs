@@ -1,4 +1,6 @@
 using Structural.Analysis.Results;
+using Structural.Application.Interop;
+using Structural.Core.Domain;
 using Structural.Hosts.Desktop;
 
 namespace Architecture;
@@ -21,12 +23,12 @@ internal sealed class FakeWindows : IEditorWindows
 
     public void Report(string title, string text) => Reports.Add((title, text));
 
-    public void Open(FormDescriptor form) { }
+    public void AskNewModel(Action<PhysicalModel> create) => create(BlankModel.Create());
 
     public (DocumentViewModel Document, IEditorWindows Windows) OpenEditor(EditorStart start)
     {
         Opened.Add(start);
-        return (new DocumentViewModel(start, new OperationViewModel(), this), this);
+        return (new DocumentViewModel(start, new OperationViewModel(), this, new(new ModelStore())), this);
     }
 
     public void OpenStudy(Study study, string title, bool modal) => Studies.Add(title);

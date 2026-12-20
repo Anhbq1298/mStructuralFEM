@@ -1,10 +1,11 @@
 using Structural.Core.Diagnostics;
 using Structural.Application.Commands;
 using Structural.Core.Domain;
+using System.Collections.Immutable;
 
 namespace Structural.Hosts.Desktop;
 
-/// <summary>Direction, force or moment, and distances along frames. Absolute distances are converted for each frame.</summary>
+/// <summary>Direction, force or moment, and distances along frames. The load commands convert absolute distances for each frame.</summary>
 internal abstract class FrameLoadViewModelBase : LoadAssignmentViewModelBase<FrameObject>
 {
     private readonly Dimension force;
@@ -53,18 +54,18 @@ internal abstract class FrameLoadViewModelBase : LoadAssignmentViewModelBase<Fra
         OnPropertyChanged(nameof(Rows));
     }
 
-    protected Dictionary<ObjectId, double> Lengths()
-    {
-        var points = Context.Model.Points.ToDictionary(p => p.Id);
-        return Targets.ToDictionary(f => f.Id, f => f.Length(points));
-    }
+    protected ImmutableArray<ObjectId> TargetIds => [.. Targets.Select(t => t.Id)];
+
+    /// <summary>The filled rows in SI. Distances are as typed, in metres or as a fraction.</summary>
+    protected ImmutableArray<LoadOrdinate> Ordinates => [.. Rows.Where(r => r.IsUsed).Select(r => new LoadOrdinate(r.Distance.Value!.Value, r.Value.Value!.Value))];
 
     protected string? RowError()
     {
         if (Rows.Any(r => r.IsHalf)) return "Give each row a distance and a load, or leave both blank.";
         if (!IsAbsolute || Targets.IsEmpty) return null;
-        double shortest = Lengths().Values.Min();
-        return Rows.Any(r => r.IsUsed && r.Distance.Value > shortest * (1 + 1e-12))
+        var points = Context.Model.Points.ToDictionary(p => p.Id);
+        double shortest = Targets.Min(f => f.Length(points));
+        return Rows.Any(r => r.IsUsed && !FrameRowsCommand.Fits(r.Distance.Value!.Value, shortest))
             ? $"A distance is longer than the shortest selected frame, {Context.Units.Format(shortest, Dimension.Distance)} {Context.Units.Symbol(Dimension.Distance)}." : null;
     }
 

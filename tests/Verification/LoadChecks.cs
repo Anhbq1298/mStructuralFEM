@@ -115,6 +115,66 @@ public sealed class LoadChecks
         Assert.Equal(0, (m - expectedMoment).Length(), 1e-6);
     }
 
+    /// <summary>2 kN/m over the first metre, rising to 6 kN/m at 3 m. By hand 2*1 + (2+6)/2*2 = 10 kN,
+    /// and about end I 2*1*0.5 + 2*2*2 + 4*2/2*(1+4/3) = 55/3 kN m, on the 6 m and on the 4 m beam.</summary>
+    [Fact]
+    public void RowsInMetresGiveTheSameForceOnEveryLength()
+    {
+        var model = Bay();
+        var points = model.Points.ToDictionary(p => p.Id);
+        FrameObject[] beams = [.. model.Frames.Where(f => f.Label[0] == 'B')];
+        Assert.Equal([4d, 6d], beams.Select(b => b.Length(points)).Distinct().Order());
+        ImmutableArray<ObjectId> ids = [.. beams.Select(b => b.Id)];
+        var dead = model.Definitions.LoadPatterns[0].Id;
+        model = Run(model, new AssignFrameDistributedLoad(ids, dead, LoadEditMode.Add, LoadDirection.Gravity, 7, 7),
+            new AssignFrameDistributedLoad(ids, Live, LoadEditMode.Add, LoadDirection.Gravity, 8, 8),
+            new AssignFrameDistributedLoad(ids, Live, LoadEditMode.Add, LoadDirection.Local1, 9, 9, Moment: true),
+            new AssignFrameConcentratedLoad(ids, Live, LoadEditMode.Add, LoadDirection.Gravity, 11));
+        ImmutableArray<LoadOrdinate> rows = [new(0, 2000), new(1, 2000), new(3, 6000)];
+        var loaded = Run(model, new AssignFrameLoadProfile(ids, Live, LoadEditMode.Replace, LoadDirection.Gravity, 0, rows, true));
+        foreach (var beam in beams)
+        {
+            double length = beam.Length(points);
+            double force = 0;
+            double moment = 0;
+            var loads = loaded.Loads!.FrameDistributed.Where(l => l.Target == beam.Id && l.Pattern == Live && !l.Moment).ToArray();
+            Assert.Equal(2, loads.Length);
+            foreach (var l in loads)
+            {
+                double span = (l.To - l.From) * length;
+                force += (l.Start + l.End) / 2 * span;
+                moment += l.Start * span * (l.From * length + span / 2) + (l.End - l.Start) * span / 2 * (l.From * length + span * 2 / 3);
+            }
+            Assert.Equal(10000, force, 1e-8);
+            Assert.Equal(55000 / 3d, moment, 1e-8);
+        }
+        // The other pattern, the moments and the concentrated loads stay, also after a delete.
+        var left = Run(loaded, new AssignFrameLoadProfile(ids, Live, LoadEditMode.Delete, default, 0, []));
+        foreach (var m in new[] { loaded, left })
+        {
+            Assert.Equal((4, 4, 4), (m.Loads!.FrameDistributed.Count(l => l.Pattern == dead), m.Loads.FrameDistributed.Count(l => l.Moment), m.Loads.FrameConcentrated.Length));
+        }
+        Assert.DoesNotContain(left.Loads!.FrameDistributed, l => l.Pattern == Live && !l.Moment);
+
+        void Rejected(string reason, IModelCommand command)
+        {
+            var session = new Session(model);
+            Assert.Contains(reason, Assert.Throws<InvalidDataException>(() => session.Execute(command)).Message);
+            Assert.Same(model, session.Document);
+            Assert.False(session.History.CanUndo);
+        }
+        AssignFrameLoadProfile Profile(params ImmutableArray<LoadOrdinate> at) => new(ids, Live, LoadEditMode.Replace, LoadDirection.Gravity, 0, at, true);
+        // 5 m is on the long beams only.
+        Rejected("outside", Profile(new(0, 1), new(5, 1)));
+        Rejected("outside", Profile(new(-1, 1), new(1, 1)));
+        Rejected("increasing", Profile(new(1, 1), new(1, 2)));
+        Rejected("increasing", Profile(new(0, 1), new(double.NaN, 2)));
+        Rejected("two rows", Profile(new LoadOrdinate(1, 1)));
+        Rejected("Enter a load", Profile());
+        Rejected("outside", new AssignFrameLoadPoints(ids, Live, LoadEditMode.Add, LoadDirection.Gravity, [new(1.5, 1)]));
+        Rejected("MS1206", new AssignFrameLoadPoints(ids, Live, LoadEditMode.Add, LoadDirection.Gravity, [new(0.5, double.NaN)]));
+    }
+
     [Fact]
     public void ReplaceAndDeleteStayInTheirScope()
     {

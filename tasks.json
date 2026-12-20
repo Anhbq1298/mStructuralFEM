@@ -1019,5 +1019,42 @@
     ],
     "acceptanceCriteria": "Beam-column formulas within 3e-4. The Euler load separates stable from unstable within 0.5%.",
     "knownLimitations": "ADR-019 lists them. No comparison with ETABS."
+  },
+  {
+    "id": "Review-SharedRules",
+    "title": "One owner for rules shared by forms, results and files",
+    "dependencies": [
+      "Review-MVVM",
+      "MP-P9-Tables"
+    ],
+    "status": "complete",
+    "implemented": [
+      "Results window lists joints held by springs, with the rows of the result tables",
+      "Automatic or fixed output stations in both frame forms",
+      "Rows of frame loads placed by one command for forms and API",
+      "File rules in Application and one recovery write at a time",
+      "Delete, undo and redo follow the selection and the lock",
+      "Dropped runs are not reported as complete",
+      "Tests that ViewModels name no views and that guides name existing paths"
+    ],
+    "relatedFiles": [
+      "src/Application/Results/ResultTables.cs",
+      "src/Application/Files/RecoveryWriter.cs",
+      "src/Application/Files/ModelDocuments.cs",
+      "src/Application/Commands/Loads/FrameRowsCommand.cs",
+      "src/Presentation/Desktop/Views/Display/ReactionRow.cs",
+      "src/Presentation/Desktop/Views/Assign/Frame/StationFields.cs",
+      "src/Presentation/Desktop/ViewModels/SelectionViewModel.cs",
+      "tests/Architecture/EditorRuleChecks.cs",
+      "docs/Architecture/ADR-017-EditorViewModels.md"
+    ],
+    "requiredTests": [
+      "EditorRuleChecks",
+      "FormChecks",
+      "LoadChecks",
+      "LayerRules"
+    ],
+    "acceptanceCriteria": "A 4 m cantilever with KZ 2000 kN/m and 10 kN shows support and spring reactions that sum to 10 kN. Two typed stations give two in both forms and automatic gives nine. Rows of 10 kN and 55/3 kN m hold on 4 m and 6 m beams within 1e-8 N and N m. No recovery copy is left after Save or Close.",
+    "knownLimitations": "The close sequence was tested through the ViewModel, not with a slow disk and a real window. Explorer refresh time was not profiled."
   }
 ]

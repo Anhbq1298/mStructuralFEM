@@ -92,10 +92,15 @@ internal sealed class AnalysisViewModel : ObservableObject
         Summary = NoResult;
         int index = Array.IndexOf(Cases, selected);
         var analyze = document.Api.Analyze;
-        if (index < GravityStudies.Length) await analyze.RunGravity(solver, index == 0 ? 0 : 6, index == 2, token);
-        else if (index == GravityStudies.Length + names.Length) await analyze.RunAll(solver, token);
-        else await analyze.RunCase(solver, names[index - GravityStudies.Length], token);
-        int skipped = document.Session.Output?.Run.Skipped.Length ?? 0;
+        var run = index < GravityStudies.Length ? analyze.RunGravity(solver, index == 0 ? 0 : 6, index == 2, token)
+            : index == GravityStudies.Length + names.Length ? analyze.RunAll(solver, token)
+            : analyze.RunCase(solver, names[index - GravityStudies.Length], token);
+        if (await run is not { } output)
+        {
+            operation.Status = "The model changed or another run started, so these results were dropped. Run again.";
+            return;
+        }
+        int skipped = output.Run.Skipped.Length;
         operation.Status = "Preview complete. Open Results for the shape or Result Tables for the numbers." +
             (skipped == 0 ? "" : $" {skipped} cases cannot run yet. The tables say why.");
     });

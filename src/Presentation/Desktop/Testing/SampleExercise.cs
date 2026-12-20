@@ -97,7 +97,9 @@ internal sealed class SampleExercise(PhysicalEditor window, string file) : Edito
         Control<TextBox>("P at I").Text = "";
         Control<TextBox>("P at J").Text = "";
         Control<TextBox>("M2 at J").Text = "3000";
-        Control<TextBox>("Output stations").Text = "5";
+        Require(!Control<TextBox>("Number of stations").IsEnabled, "The automatic number of stations can be typed.");
+        Control<ComboBox>("Output stations").SelectedIndex = 1;
+        Control<TextBox>("Number of stations").Text = "5";
         var factor = Control<TextBox>("Bending I33");
         factor.Text = "-1";
         Require(!Control<Button>("Property.Apply").IsEnabled, "A negative factor can be applied.");
@@ -117,7 +119,7 @@ internal sealed class SampleExercise(PhysicalEditor window, string file) : Edito
         var session = Editor.Document.Session;
         Require(!Editor.Document.IsDirty && session.Output?.Version == initial.Version, "Editor solve or history failed: " + Status);
         var unlock = Window.AnalysisTools.Children.OfType<Button>().Single(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Unlock");
-        Require(session.Locked && unlock.IsVisible && !Control<TextBox>("Output stations").IsEnabled &&
+        Require(session.Locked && unlock.IsVisible && !Control<ComboBox>("Output stations").IsEnabled &&
             await Editor.Document.Submit([new DeleteMember(initial.Frames[0].Id)]) != null, "Results did not lock the model.");
         Click(unlock);
         Require(!session.Locked && session.Output != null && !unlock.IsVisible, "Unlock failed or lost the results.");

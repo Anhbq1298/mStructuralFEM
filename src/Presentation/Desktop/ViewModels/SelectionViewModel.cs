@@ -16,17 +16,18 @@ internal sealed class SelectionViewModel : ObservableObject
     private readonly SelectionService service;
     private IStructuralObject? current;
 
-    public SelectionViewModel(DocumentViewModel document, OperationViewModel operation, SelectionService service)
+    public SelectionViewModel(DocumentViewModel document, OperationViewModel operation, FormContext context)
     {
         this.document = document;
         this.operation = operation;
-        this.service = service;
-        DeleteCommand = new AsyncRelayCommand(Delete, () => operation.IsIdle && Current != null && !document.IsImported);
+        service = context.Selection;
+        DeleteCommand = new AsyncRelayCommand(Delete, () => operation.IsIdle && context.LockReason == null && !service.Ids.IsEmpty);
         AllCommand = new RelayCommand(() => service.Set(document.Model.Objects().Select(o => o.Id)));
         ClearCommand = new RelayCommand(() => service.Set([]));
         StackCommand = new RelayCommand(() => service.Set(service.Ids.SelectMany(id => ObjectStack.Below(document.Model, id).Prepend(id))));
         operation.Changed += DeleteCommand.NotifyCanExecuteChanged;
-        service.Changed += ShowCount;
+        context.LockChanged += DeleteCommand.NotifyCanExecuteChanged;
+        service.Changed += ShowSelection;
     }
 
     public IAsyncRelayCommand DeleteCommand { get; }
@@ -34,6 +35,7 @@ internal sealed class SelectionViewModel : ObservableObject
     public IRelayCommand ClearCommand { get; }
     public IRelayCommand StackCommand { get; }
 
+    /// <summary>The inspected object. It may differ from the selected objects, which DeleteCommand acts on.</summary>
     public IStructuralObject? Current
     {
         get => current;
@@ -42,7 +44,6 @@ internal sealed class SelectionViewModel : ObservableObject
             current = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsFrame));
-            DeleteCommand.NotifyCanExecuteChanged();
         }
     }
 
@@ -60,13 +61,13 @@ internal sealed class SelectionViewModel : ObservableObject
     private Task Delete()
     {
         var chosen = service.Ids.ToHashSet();
-        if (chosen.Count == 0) return Task.CompletedTask;
         var points = document.Model.Points.Where(p => chosen.Contains(p.Id)).Select(p => p.Id).ToArray();
         return document.Submit([.. chosen.Except(points).Select(id => new DeleteMember(id)), .. points.Select(id => new DeletePoint(id))]);
     }
 
-    private void ShowCount()
+    private void ShowSelection()
     {
+        DeleteCommand.NotifyCanExecuteChanged();
         if (service.Ids.Length > 1) operation.Status = $"{service.Ids.Length} objects selected. Ctrl-click adds or removes one. Ctrl-drag selects with a window.";
     }
 }

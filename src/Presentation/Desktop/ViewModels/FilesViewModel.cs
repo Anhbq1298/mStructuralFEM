@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using Structural.Analysis.AnalysisCases;
-using Structural.Application.Interop;
-using Structural.Application.Interop.E2k;
+using Structural.Application.Files;
 using Structural.Application.Queries;
 using Structural.Application.Sessions;
 using Structural.Core.Domain;
@@ -16,32 +15,32 @@ internal sealed class FilesViewModel
     private readonly DocumentViewModel document;
     private readonly AnalysisViewModel analysis;
     private readonly OperationViewModel operation;
-    private readonly IBuildingSolver solver;
+    private readonly ModelDocuments files;
+    private readonly StudyQuery studies;
     private readonly IEditorWindows windows;
 
-    public FilesViewModel(DocumentViewModel document, AnalysisViewModel analysis, OperationViewModel operation, IBuildingSolver solver, IEditorWindows windows)
+    public FilesViewModel(DocumentViewModel document, AnalysisViewModel analysis, OperationViewModel operation, ModelDocuments files, StudyQuery studies, IEditorWindows windows)
     {
         this.document = document;
         this.analysis = analysis;
         this.operation = operation;
-        this.solver = solver;
+        this.files = files;
+        this.studies = studies;
         this.windows = windows;
         AsyncRelayCommand Command(Func<Task> action) => new(action, () => operation.IsIdle);
-        NewModel = new("NewModel", "New Model", "", () => new NewModelView(), c => new NewModelViewModel(c, m => windows.OpenEditor(Start(m, "Untitled"))), true, 340);
-        NewCommand = new RelayCommand(() => windows.Open(NewModel), () => operation.IsIdle);
-        OpenCommand = Command(() => windows.AskOpen(ModelFiles.Filter) is { } file ? Open(file) : Task.CompletedTask);
+        NewCommand = new RelayCommand(() => windows.AskNewModel(m => windows.OpenEditor(Start(new(m, "Untitled", null)))), () => operation.IsIdle);
+        OpenCommand = Command(() => windows.AskOpen(files.Filter) is { } file ? Open(file) : Task.CompletedTask);
         ImportCommand = Command(() => windows.AskOpen(Text) is { } file ? Import(file) : Task.CompletedTask);
         ExportCommand = Command(() => windows.AskSave(Text, ".e2k") is { } file ? Export(file) : Task.CompletedTask);
-        StudyCommand = Command(() => windows.AskOpen(ModelFiles.Filter) is { } file ? Study(file) : Task.CompletedTask);
+        StudyCommand = Command(() => windows.AskOpen(files.Filter) is { } file ? Study(file) : Task.CompletedTask);
         BuildingExampleCommand = Command(() => Open(Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k")));
-        TrussExampleCommand = new RelayCommand(() => windows.OpenEditor(Start(TrussModel.Example(), "Space truss")), () => operation.IsIdle);
+        TrussExampleCommand = new RelayCommand(() => windows.OpenEditor(Start(new(TrussModel.Example(), "Space truss", null))), () => operation.IsIdle);
         operation.Changed += () =>
         {
             foreach (var command in new IRelayCommand[] { NewCommand, OpenCommand, ImportCommand, ExportCommand, StudyCommand, BuildingExampleCommand, TrussExampleCommand }) command.NotifyCanExecuteChanged();
         };
     }
 
-    public FormDescriptor NewModel { get; }
     public IRelayCommand NewCommand { get; }
     public IRelayCommand OpenCommand { get; }
     public IRelayCommand ImportCommand { get; }
@@ -50,13 +49,13 @@ internal sealed class FilesViewModel
     public IRelayCommand BuildingExampleCommand { get; }
     public IRelayCommand TrussExampleCommand { get; }
 
-    private static EditorStart Start(PhysicalModel model, string name, string? destination = null, CancellationToken token = default) =>
-        new(new Session(model, token: token) { LockAfterAnalysis = true }, name, destination);
+    private static EditorStart Start(OpenedModel opened, CancellationToken token = default) =>
+        new(new Session(opened.Model, token: token) { LockAfterAnalysis = true }, opened.Name, opened.Destination);
 
-    /// <summary>Opens a file in a new window. Only a native file is saved back in place.</summary>
+    /// <summary>Opens a file in a new window.</summary>
     public Task Open(string file) => operation.Run(async token =>
     {
-        var start = await Task.Run(() => Start(ModelFiles.Read(file, token), Path.GetFileName(file), ModelFiles.IsNative(file) ? file : null, token), token);
+        var start = await Task.Run(() => Start(files.Open(file, token), token), token);
         token.ThrowIfCancellationRequested();
         windows.OpenEditor(start);
     });
@@ -65,28 +64,26 @@ internal sealed class FilesViewModel
     {
         var (start, report) = await Task.Run(() =>
         {
-            var import = E2kImporter.Import(File.ReadLines(file), token);
-            return (Start(import.Model, Path.GetFileName(file), token: token), import.Report);
+            var (opened, report) = files.Import(file, token);
+            return (Start(opened, token), report);
         }, token);
         token.ThrowIfCancellationRequested();
-        windows.OpenEditor(start).Windows.Report("Import report", report.ToString());
+        windows.OpenEditor(start).Windows.Report("Import report", report);
     });
 
     public Task Export(string file) => operation.Run(async token =>
     {
         var model = document.Model;
-        var export = await Task.Run(() => E2kExporter.Export(model, token: token), token);
-        await File.WriteAllTextAsync(file, export.Text, token);
-        await File.WriteAllTextAsync(Path.ChangeExtension(file, ".export.txt"), export.Report.ToString(), token);
+        string report = await Task.Run(() => files.Export(file, model, token), token);
         operation.Status = "Exported " + file;
-        windows.Report("Export report", export.Report.ToString());
+        windows.Report("Export report", report);
     });
 
     /// <summary>Solves a file without editing it. Prepared version 1 files can be used only this way.</summary>
     public Task Study(string file) => operation.Run(async token =>
     {
         bool drift = analysis.IsStoryPDelta;
-        var study = await Task.Run(() => new StudyQuery(new BuildingReader(), solver).Read(file,
+        var study = await Task.Run(() => studies.Read(file,
             model => CaseFactory.Study(model, 6, drift ? Tangent.StoryMass : Tangent.Elastic), token), token);
         windows.OpenStudy(study, Path.GetFileName(file), false);
     });

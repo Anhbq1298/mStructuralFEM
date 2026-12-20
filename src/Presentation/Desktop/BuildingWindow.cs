@@ -91,8 +91,7 @@ public sealed partial class BuildingWindow : Window
         var reactions = new DataGrid { IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column };
         System.Windows.Automation.AutomationProperties.SetAutomationId(reactions, "Results.Reactions");
         Table("Support reactions   /   kN and kN·m", reactions, 1);
-        string Format(double x) => (x / 1000).ToString("F6");
-        reactions.ItemsSource = study.Model.Nodes.Select((node, i) => (node, i)).Where(t => t.node.Restraints != 0).Select(t => new { Joint = t.node.Point + " / " + t.node.Story, FX = Format(r.Reactions[t.i * 6]), FY = Format(r.Reactions[t.i * 6 + 1]), FZ = Format(r.Reactions[t.i * 6 + 2]), MX = Format(r.Reactions[t.i * 6 + 3]), MY = Format(r.Reactions[t.i * 6 + 4]), MZ = Format(r.Reactions[t.i * 6 + 5]) }).ToList();
+        reactions.ItemsSource = ReactionRow.Of(study);
         System.Windows.Automation.AutomationProperties.SetAutomationId(modes, "Results.Modes");
         System.Windows.Automation.AutomationProperties.SetAutomationId(plot, "Results.Plot");
         plot.SizeChanged += (_, _) => Draw();
