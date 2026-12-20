@@ -49,7 +49,7 @@ Partial means that at least one workflow exists and scope remains.
 | Loads and cases | Partial | Case registry, combinations and mass settings. Expand case types. |
 | Files and history | Partial | Versioned files and undo history. Add editable tables. |
 | Meshing | Partial | Meshing and physical links. Extend opening and connectivity support. |
-| Linear analysis | Partial | Sparse linear analysis. Add springs and distributed frame weight. |
+| Linear analysis | Partial | Sparse linear analysis. Add line and area springs. |
 | Results | Partial | Reactions, modes, element recovery and static frame force API. Extend contours. |
 | ETABS 22 exchange | Partial | ETABS text inspection and synthetic verification. External solver validation pending. |
 | Dynamics | Partial | Modal and response spectrum previews. Extend benchmarks. |

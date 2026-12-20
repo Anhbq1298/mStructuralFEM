@@ -8,7 +8,7 @@ internal sealed class DiaphragmMap
     private readonly (int Index, double Scale)[][] rows;
     public int Size { get; }
 
-    public DiaphragmMap(Building model, int[] equations, double[] mass, CancellationToken token)
+    public DiaphragmMap(Building model, int[] equations, double[] inertia, CancellationToken token)
     {
         if (model.Input?.StabilizedDofs.Length > 0)
         {
@@ -27,9 +27,12 @@ internal sealed class DiaphragmMap
                 throw new InvalidDataException("MS1601 Invalid rigid diaphragm.");
             }
             V3 Pos(int id) => model.Nodes[id].Position;
-            double total = ids.Sum(id => mass[id]);
-            double Center(int axis) => total > 0 ? ids.Sum(id => Pos(id)[axis] * mass[id]) / total :
-                ids.Average(id => Pos(id)[axis]);
+            // The centre along X comes from the mass that moves along Y, and the other way round, so that the mass matrix stays diagonal.
+            double Center(int axis)
+            {
+                double total = ids.Sum(id => inertia[6 * id + 1 - axis]);
+                return total > 0 ? ids.Sum(id => Pos(id)[axis] * inertia[6 * id + 1 - axis]) / total : ids.Average(id => Pos(id)[axis]);
+            }
             double x = Center(0), y = Center(1);
             if (ids.All(id => (Pos(id) - Pos(ids[0])).Length() <= 1e-10))
             {
@@ -88,17 +91,19 @@ internal sealed class DiaphragmMap
     public (int, double)[] Drift(int[] ids, double[] values, double scale) =>
         ids.SelectMany((id, i) => rows[id].Select(t => (t.Index, scale * values[i] * t.Scale))).ToArray();
 
-    public void Mass(Building model, double[] mass, double[] diagonal, double[][] influence, double cx, double cy)
+    public void Mass(Building model, double[] inertia, double[] diagonal, double[][] influence, double cx, double cy)
     {
         for (int d = 0; d < rows.Length; d++)
         {
             int axis = d % 6;
-            if (axis > 1 || rows[d].Length == 0) continue;
+            if (rows[d].Length == 0) continue;
             int node = d / 6;
             foreach (var term in rows[d])
             {
-                diagonal[term.Index] += mass[node] * term.Scale * term.Scale;
+                diagonal[term.Index] += inertia[d] * term.Scale * term.Scale;
             }
+            if (axis == 5) influence[2][rows[d][0].Index] = 1;
+            if (axis > 1) continue;
             int index = rows[d][0].Index;
             influence[axis][index] = 1;
             var point = model.Nodes[node].Position;

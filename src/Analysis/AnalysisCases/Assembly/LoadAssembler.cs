@@ -19,7 +19,7 @@ internal static class LoadAssembler
             double[] values = [load.Fx, load.Fy, load.Fz, load.Mx, load.My, load.Mz];
             for (int axis = 0; axis < 6; axis++) applied[6 * load.Node + axis] += values[axis];
         }
-        FrameLoad[] carried = request.Gravity == 0 ? [] : [.. building.WeightSpans.Select(l => l.Scale(request.Gravity))];
+        FrameLoad[] carried = request.Gravity == 0 ? [] : [.. building.OwnSpans.Concat(building.WeightSpans).Select(l => l.Scale(request.Gravity))];
         // The nodal weights already hold these loads as simple spans.
         foreach (var load in carried)
         {

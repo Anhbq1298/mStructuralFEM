@@ -12,12 +12,13 @@ public sealed class ElementCatalog
 
     public static ElementCatalog Default { get; } = From(ElementRegistry.Default);
 
-    /// <summary>The frame, truss, triangle and quad elements with the given formulations.</summary>
+    /// <summary>The frame, truss, triangle, quad and spring elements with the given formulations.</summary>
     public static ElementCatalog From(ElementRegistry formulations) => new ElementCatalog(ImmutableDictionary<Type, Func<IAnalyticalElement, Func<int, V3>, IElement>>.Empty)
         .With<Frame>((f, at) => f.Behavior == FrameBehavior.Truss ? new TrussElement(f, at(f.J) - at(f.I))
             : new FrameElement(f, at(f.J) - at(f.I), formulations.Frame))
         .With<WallTriangle>((p, at) => new TriangleElement(p, at(p.J) - at(p.I), at(p.K) - at(p.I), formulations.For(p)))
-        .With<ShellQuad>((q, at) => new QuadElement(q, [at(q.I), at(q.J), at(q.K), at(q.L)], formulations.Quad));
+        .With<ShellQuad>((q, at) => new QuadElement(q, [at(q.I), at(q.J), at(q.K), at(q.L)], formulations.Quad))
+        .With<JointSpring>((s, _) => new SpringElement(s));
 
     /// <summary>A copy that also makes elements from records of type T, or makes them in a new way.</summary>
     public ElementCatalog With<T>(Func<T, Func<int, V3>, IElement> factory) where T : IAnalyticalElement =>

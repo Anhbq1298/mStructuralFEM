@@ -6,14 +6,17 @@ namespace Structural.Analysis.AnalysisCases;
 
 /// <summary>Assembled stiffness and mass of one model, before any load.</summary>
 internal sealed class StructuralSystem(Building building, ElementPart[] parts, DofMap dofs, Sparse stiffness, double[] mass,
-    double[] weights, double[] correction)
+    double[] inertia, double[] weights, double[] correction)
 {
     public Building Building => building;
     public IReadOnlyList<ElementPart> Parts => parts;
     public DofMap Dofs => dofs;
     public Sparse Stiffness => stiffness;
-    /// <summary>Lateral mass of each node in kg.</summary>
+    /// <summary>Lateral mass of each node in kg, without added joint mass. Its weight drives story P-Delta.</summary>
     public double[] Mass => mass;
+    /// <summary>Mass of every degree of freedom in kg and kg m2, with added joint mass.</summary>
+    public double[] Inertia => inertia;
+
     /// <summary>Downward weight of each node in N, for one g.</summary>
     public double[] Weights => weights;
 

@@ -48,6 +48,7 @@ public sealed class BuildingAnalysis(ElementCatalog catalog) : IBuildingSolver
         return new(weights.Sum(), [.. system.Mass], [.. solution.Displacement], [.. solution.Reactions], [.. solution.Base], solution.Residual, modes, actions,
             sway ? SwayStability.Solve(system.Dofs, drifts, elastic, token) : null)
         {
+            Inertia = [.. system.Inertia],
             Store = new(FrameForceRecovery.Stations(system, actions, applied, token), ShellForceRecovery.Forces(system, solution.Displacement, token))
         };
     }

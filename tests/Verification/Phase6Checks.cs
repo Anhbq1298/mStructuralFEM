@@ -232,6 +232,8 @@ public sealed class Phase6Checks(ITestOutputHelper log)
         Near("Load per m", -load, mesh.WeightSpans.Single(l => l.Frame == 0).Start.Z);
         Near("Base gravity", 19200 + (twoWay ? 12 : 8) * 1440, result.Base[2]);
         Near("Mass", result.WeightN / 9.80665, result.MassKg.Sum());
+        // The beam adds its own 1440 N/m.
+        load += 1440;
         Near("Hogging", -load * 16 / 12, result.Store.Frames[0].M3);
         Near("Sagging", load * 16 / 24, result.Store.Frames[1].M3);
         Near("Midspan shear", 0, result.Store.Frames[1].V2);

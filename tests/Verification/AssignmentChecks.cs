@@ -215,7 +215,7 @@ public sealed class AssignmentChecks(ITestOutputHelper log)
         var model = Meshing.Build(BuildingText.ParsePhysical(File.ReadLines(Path.Combine(AppContext.BaseDirectory, "ThreeStory.e2k"))));
         var result = new BuildingAnalysis(ElementRegistry.Default with { Frame = probe }).Solve(model, 0);
         Assert.Equal(model.Frames.Length, probe.Calls);
-        Assert.Equal(2 * model.Frames.Length, result.Store.Frames.Length);
+        Assert.Equal(9 * model.Frames.Length, result.Store.Frames.Length);
         Assert.Equal(model.Panels.Length, result.Store.Shells.Length);
         Assert.All(result.Store.Shells, row => Assert.Equal(MemberFamily.Shell, row.Owner.Family));
         Assert.Contains(result.Store.Shells.GroupBy(row => row.Owner), group => group.Count() > 1);

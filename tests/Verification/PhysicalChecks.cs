@@ -92,7 +92,9 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
             Assert.Equal(source.Nodes.ToArray(), study.Model.Nodes.ToArray());
             Assert.Equal(source.Frames.ToArray(), study.Model.Frames.ToArray());
             Assert.Equal(source.Panels.ToArray(), study.Model.Panels.ToArray());
-            var actual = study.Result;
+            // Version 1 holds frame weight at the joints only. Without the spans both solve the same system.
+            var actual = solver.Solve(study.Model with { OwnSpans = [] }, 6, storyPDelta: pDelta);
+            foreach (var (a, b) in expected.Base.Take(3).Zip(study.Result.Base)) Close(a, b, 1e-6, 1e-9);
             Assert.Equal(expected.Reactions.Length, actual.Reactions.Length);
             foreach (var (a, b) in expected.Reactions.Zip(actual.Reactions))
             {
@@ -120,7 +122,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
     [Fact]
     public void SplitFrameRetainsOnePhysicalOwnerAndOrderedSegmentFactors()
     {
-        var beam = Meshing.Build(Beam());
+        var beam = Meshing.Build(Beam()) with { OwnSpans = [] };
         var original = beam.Frames.Single();
         var member = beam.Members.Single();
         var split = beam with
@@ -132,7 +134,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
         };
         var migrated = PhysicalMigration.FromVersionOne(split);
         Assert.Single(migrated.Frames);
-        var rebuilt = Meshing.Build(migrated);
+        var rebuilt = Meshing.Build(migrated) with { OwnSpans = [] };
         Assert.Equal(split.Frames.ToArray(), rebuilt.Frames.ToArray());
         Assert.Equal(2, Assert.Single(MemberCatalog.Classify(rebuilt)).Elements);
         var solver = new BuildingAnalysis();
@@ -272,7 +274,7 @@ public sealed class PhysicalChecks(ITestOutputHelper log)
                 LoadPatterns = [definitions.LoadPatterns.Single() with { SelfWeightMultiplier = 0.5 }]
             }
         };
-        var mesh = Meshing.Build(modified);
+        var mesh = Meshing.Build(modified) with { OwnSpans = [] };
         var result = new BuildingAnalysis().Solve(mesh, 0);
         Close(160, result.MassKg.Sum(), 1e-10, 1e-12);
         Close(960, result.WeightN, 1e-10, 1e-12);

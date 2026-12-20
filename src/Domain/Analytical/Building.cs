@@ -18,6 +18,12 @@ public record Building(ImmutableArray<FloorNode> Nodes, ImmutableArray<Frame> Fr
     [System.Text.Json.Serialization.JsonIgnore]
     public ImmutableArray<PatternLoads> Patterns { get; init; } = [];
 
+    /// <summary>Mass beside the lateral mass of the elements.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ImmutableArray<JointMass> JointMasses { get; init; } = [];
+    /// <summary>Own weight of frames along their length, for one unit of gravity. The nodal weights hold it like WeightSpans.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ImmutableArray<FrameLoad> OwnSpans { get; init; } = [];
     /// <summary>Floor weight on frames for one unit of gravity. The nodal weights hold the same loads as if each span were simply supported.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ImmutableArray<FrameLoad> WeightSpans { get; init; } = [];

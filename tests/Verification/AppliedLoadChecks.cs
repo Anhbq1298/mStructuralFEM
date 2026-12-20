@@ -438,4 +438,83 @@ public sealed class AppliedLoadChecks
         // The invariant and a hand value of Mohr's circle at 30 degrees.
         Assert.Equal(15 + -5 * 0.5 + 3 * Math.Sqrt(0.75), forces.Turn(30).F11, 1e-12);
     }
+
+    [Fact]
+    public void FrameWeightBendsTheFrame()
+    {
+        // 0.3 by 0.5 m of 25 kN/m3 is 3.75 kN/m on 6 m. Pinned ends give wL2/8 whatever the mesh is.
+        foreach (double size in new[] { 10d, 1.5 })
+        {
+            var model = Bay(size).Build();
+            var beam = model.Frames[4];
+            model = model with { Frames = model.Frames.SetItem(4, beam with { Assignments = new(new(new(M3: 0), new(M3: 0))) }) };
+            var result = new BuildingAnalysis().Solve(Meshing.Build(model), 0);
+            Assert.Equal(3750 * 36 / 8d, result.Store.Frames.Where(r => r.Object == beam.Id).Max(r => r.M3), 1e-5);
+            Assert.Equal(3750 * (4 * 3 + 20), result.Base[2], 1e-5);
+        }
+    }
+
+    private static PhysicalModel Cantilever(Func<PointObject, PointObject> tip)
+    {
+        var built = new MeshModel(10);
+        built.Joint(default, Restraint.Fixed);
+        var model = Patterned(built.Line(default, new(4, 0, 0)).Build());
+        return model with
+        {
+            Points = model.Points.SetItem(1, tip(model.Points[1])),
+            Frames = [model.Frames[0] with { MassModifier = 0, WeightModifier = 0, Factors = new(ShearY: 1e9, ShearZ: 1e9) }]
+        };
+    }
+
+    private const double Minor = E * 0.5 * 0.3 * 0.3 * 0.3 / 12;
+    private const double Major = E * 0.3 * 0.5 * 0.5 * 0.5 / 12;
+
+    [Fact]
+    public void JointSpringsShareTheLoadAndReportTheirReaction()
+    {
+        const double k = 2e6, p = 10000;
+        var model = Cantilever(t => t with { Springs = new(KZ: k) });
+        model = With(model, new AssignPointForce([model.Points[1].Id], Live, LoadEditMode.Add, new(0, 0, -p)));
+        var result = Run(model, Live, out _);
+        double down = p / (k + 3 * Major / 64);
+        Assert.Equal(-down, result.U[8], 1e-10);
+        Assert.Equal(k * down, result.Reactions[8], 1e-5);
+        Balanced(LoadResultant.Of(model), result);
+        Assert.Contains("prepared", Assert.Throws<InvalidDataException>(() => Meshing.Build(Prepared(model))).Message);
+    }
+
+    private static PhysicalModel Prepared(PhysicalModel model)
+    {
+        var plain = Meshing.Build(model with { Points = [.. model.Points.Select(p => p with { Springs = null })] }) with { OwnSpans = [] };
+        var migrated = Structural.Application.Interop.PhysicalMigration.FromVersionOne(plain);
+        return migrated with { Points = migrated.Points.SetItem(1, migrated.Points[1] with { Springs = new(KZ: 1) }) };
+    }
+
+    [Fact]
+    public void AddedJointMassVibratesInEveryDirection()
+    {
+        var model = Cantilever(t => t with { Mass = new(MY: 300, MZ: 700) });
+        var modes = new BuildingAnalysis().Solve(Meshing.Build(model), 2).Modes;
+        double[] expected = [2 * Math.PI * Math.Sqrt(300 * 64 / (3 * Minor)), 2 * Math.PI * Math.Sqrt(700 * 64 / (3 * Major))];
+        Assert.All(expected.OrderDescending().Zip(modes), x => Assert.Equal(x.First, x.Second.Period, 1e-7));
+        Assert.Equal(100, modes.Sum(m => m.Participation[1]), 1e-6);
+        Assert.Equal(0, modes.Sum(m => m.Participation[0]), 1e-9);
+    }
+
+    [Fact]
+    public void AddedMassOnARigidFloorKeepsModesOrthogonal()
+    {
+        var model = Bay(10).Build();
+        model = With(model with
+        {
+            Points = [.. model.Points.Select((p, i) => p.Position.Z > 0 ? p with { Diaphragm = "D1", Mass = i == 2 ? new(MX: 9000, MY: 4000, IZ: 2500) : null } : p)]
+        }, new DefineDiaphragm(new("D1")));
+        var result = new BuildingAnalysis().Solve(Meshing.Build(model), 3);
+        foreach (var a in result.Modes)
+        foreach (var b in result.Modes)
+        {
+            Assert.Equal(ReferenceEquals(a, b) ? 1 : 0, result.Inertia.Select((m, i) => m * a.Shape[i] * b.Shape[i]).Sum(), 1e-8);
+        }
+        Assert.All(Enumerable.Range(0, 3), d => Assert.Equal(100, result.Modes.Sum(m => m.Participation[d]), 1e-6));
+    }
 }

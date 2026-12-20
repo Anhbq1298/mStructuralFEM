@@ -11,7 +11,7 @@ internal static class ModalProcedure
     {
         if (count == 0) return [];
         var dofs = system.Dofs;
-        var (diagonal, influence) = dofs.Mass(system.Building, system.Mass, Centre(system, 0), Centre(system, 1));
+        var (diagonal, influence) = dofs.Mass(system.Building, system.Inertia, Centre(system, 0), Centre(system, 1));
         double Dot(double[] a, double[] b) => a.Select((v, i) => v * b[i] * diagonal[i]).Sum();
         Mode Recover(Eigenpair e)
         {
@@ -39,8 +39,9 @@ internal static class ModalProcedure
         for (int i = 0; i < system.Mass.Length; i++)
         {
             if (!system.Dofs.IsActive(6 * i + 1 - axis)) continue;
-            sum += system.Mass[i] * system.Position(i)[axis];
-            total += system.Mass[i];
+            double mass = system.Inertia[6 * i + 1 - axis];
+            sum += mass * system.Position(i)[axis];
+            total += mass;
         }
         return total == 0 ? 0 : sum / total;
     }

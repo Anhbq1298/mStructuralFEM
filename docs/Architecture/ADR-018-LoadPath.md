@@ -14,17 +14,18 @@ The model stored every load of MP-P5, but only self-weight and joint forces were
 - **Diaphragms.** A force at the mass centre, the geometric centre or a point is shared by the mass of every joint and mesh node of the floor. The moment is taken about the mass centre. No mass, or a moment with all mass at one point, stops the run with MS1601. Parts that act on a support are listed in the mesh report.
 - **Movements** need a restraint in the same direction. Mesh nodes on a supported edge move on a straight line between its joints.
 - **Mass source.** The downward loads of its patterns add lateral mass before diaphragm loads are shared.
+- **Frame weight** acts along the frame. The nodal weights stay as they were, and the assembler adds the difference between fixed ends and simple spans. This changes joint rotations and member moments of models with physical objects. Total weight and mass stay the same. Version 1 files and prepared models keep their weight at the joints, so their outputs do not change.
+- **Joint springs** are ground elements. Their forces count as reactions. **Added joint mass** acts in all six directions of the modes. It has no weight, so it adds nothing to story P-Delta or to the shares of diaphragm loads. The reference point of a rigid floor follows the total mass, separately along X and Y, which keeps the mass matrix diagonal.
 - `FloorRules` now only finds rigid floors. A membrane floor without beams can be saved and stops at the analysis.
 
 ## Evidence
-`AppliedLoadChecks` compares reactions with resultants that a separate Gauss integration finds from the objects, to 1e-9 relative for force and 1e-8 for moment. It covers direct and meshed models, eccentric and turned beams, walls as supports, skew floors and both diaphragm types. One element with springs, releases, offsets and eccentric insertion moves its ends as a chain of four elements does, to 1e-9. Closed forms cover point, triangular and uniform loads, propped and settled beams.
+`AppliedLoadChecks` compares reactions with resultants that a separate Gauss integration finds from the objects, to 1e-9 relative for force and 1e-8 for moment. It covers direct and meshed models, eccentric and turned beams, walls as supports, skew floors and both diaphragm types. One element with springs, releases, offsets and eccentric insertion moves its ends as a chain of four elements does, to 1e-9. Closed forms cover point, triangular and uniform loads, propped and settled beams, beams under their own weight, sprung and vibrating cantilevers.
 
 One private building model saved by ETABS 22.7 compiled and solved with 13163 nodes. Compiled and assigned vertical loads agree within 0.1 kN of 162122 kN. Its semi-rigid diaphragms were set to rigid for that run. The results were not compared with ETABS.
 
 The outputs of `scripts/regression.ps1` did not change.
 
 ## Limits
-- Frame self-weight still acts at the joints. Member moments do not include it.
 - Frame stations are 9 for a loaded element unless the user sets them. Each point load adds two.
 - A semi-rigid diaphragm on a membrane floor has no stiffness to use, because membrane floors are not meshed. It is rejected.
 - Loads between the joints of a truss member are rejected.

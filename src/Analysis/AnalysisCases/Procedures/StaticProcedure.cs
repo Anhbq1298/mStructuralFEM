@@ -1,3 +1,4 @@
+using Structural.Analysis.Elements;
 using Structural.Core.Domain;
 using Structural.Core.Numerics;
 
@@ -32,8 +33,13 @@ internal static class StaticProcedure
         {
             int d = i % 6;
             if (system.Dofs.IsActive(i) || (nodes[i / 6].Restraints & (1 << d)) == 0) reactions[i] = 0;
-            total[d] += reactions[i];
         }
+        foreach (var part in system.Parts.Where(p => p.Element is IGroundElement))
+        {
+            for (int i = 0; i < part.Dofs.Length; i++)
+            for (int j = 0; j < part.Dofs.Length; j++) reactions[part.Dofs[i]] -= part.Stiffness[i, j] * displacement[part.Dofs[j]];
+        }
+        for (int i = 0; i < reactions.Length; i++) total[i % 6] += reactions[i];
         for (int j = 0; j < nodes.Length; j++)
         {
             var moment = nodes[j].Position.Cross(new(reactions[6 * j], reactions[6 * j + 1], reactions[6 * j + 2]));

@@ -31,7 +31,7 @@ internal static class FrameForceRecovery
         var lines = ElementOwners.Of(model).Frames;
         IFrameResultElement[] frames = [.. system.Parts.Select(p => p.Element).OfType<IFrameResultElement>()];
         // Every case lists the same stations, so that combinations can add them row by row.
-        var points = model.Patterns.SelectMany(p => p.Frames).Concat(model.WeightSpans)
+        var points = model.Patterns.SelectMany(p => p.Frames).Concat(model.OwnSpans).Concat(model.WeightSpans)
             .ToLookup(l => l.Frame, l => l.IsPoint ? l.From : (double?)null);
         V3 Pos(int index) => model.Nodes[index].Position;
         var stations = ImmutableArray.CreateBuilder<FrameStation>();

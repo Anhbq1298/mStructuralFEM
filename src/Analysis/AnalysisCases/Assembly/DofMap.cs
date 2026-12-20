@@ -20,9 +20,9 @@ internal sealed class DofMap
     public int Size { get; }
 
     /// <param name="equations">Equation of each degree of freedom, or -1.</param>
-    /// <param name="mass">Mass of each node, which places the centre of each rigid floor.</param>
-    public static DofMap Create(Building building, int[] equations, double[] mass, CancellationToken token) =>
-        new(equations, building.Diaphragms.IsDefaultOrEmpty ? null : new(building, equations, mass, token));
+    /// <param name="inertia">Mass of each degree of freedom, which places the centre of each rigid floor.</param>
+    public static DofMap Create(Building building, int[] equations, double[] inertia, CancellationToken token) =>
+        new(equations, building.Diaphragms.IsDefaultOrEmpty ? null : new(building, equations, inertia, token));
 
     public static DofMap Create(int[] equations) => new(equations, null);
 
@@ -78,21 +78,23 @@ internal sealed class DofMap
         [.. ids.Select((id, i) => (equations[id], values[i] * scale)).Where(x => x.Item1 >= 0)];
 
     /// <summary>Diagonal mass, and unit movements along X and Y and about Z through (cx, cy).</summary>
-    public (double[] Diagonal, double[][] Influence) Mass(Building building, double[] mass, double cx, double cy)
+    public (double[] Diagonal, double[][] Influence) Mass(Building building, double[] inertia, double cx, double cy)
     {
         var diagonal = new double[Size];
         double[][] influence = [new double[Size], new double[Size], new double[Size]];
         if (floors != null)
         {
-            floors.Mass(building, mass, diagonal, influence, cx, cy);
+            floors.Mass(building, inertia, diagonal, influence, cx, cy);
             return (diagonal, influence);
         }
         for (int i = 0; i < equations.Length; i++)
         {
             int r = equations[i], d = i % 6, j = i / 6;
-            if (r < 0 || d > 1) continue;
+            if (r < 0) continue;
+            diagonal[r] = inertia[i];
+            if (d == 5) influence[2][r] = 1;
+            if (d > 1) continue;
             var p = building.Nodes[j].Position;
-            diagonal[r] = mass[j];
             influence[d][r] = 1;
             influence[2][r] = d == 0 ? cy - p.Y : p.X - cx;
         }

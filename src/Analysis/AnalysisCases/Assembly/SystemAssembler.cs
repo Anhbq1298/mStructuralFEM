@@ -32,7 +32,15 @@ internal static class SystemAssembler
             foreach (int node in element.Nodes) weights[node] += weight / element.Nodes.Count;
         }
         double[] mass = prepared != null ? [.. prepared.Mass] : [.. weights.Select(w => w / SiUnits.StandardGravity)];
-        var dofs = DofMap.Create(building, equations, mass, token);
+        // Lateral mass moves along X and Y only. Added mass can act in every direction.
+        var inertia = new double[6 * nodes.Length];
+        for (int i = 0; i < nodes.Length; i++) inertia[6 * i] = inertia[6 * i + 1] = mass[i];
+        foreach (var (node, added) in building.JointMasses)
+        {
+            var values = added.Components();
+            for (int c = 0; c < 6; c++) inertia[6 * node + c] += values[c];
+        }
+        var dofs = DofMap.Create(building, equations, inertia, token);
         var k = new Sparse(dofs.Size);
         foreach (var part in parts)
         {
@@ -50,6 +58,6 @@ internal static class SystemAssembler
             }
             weights = [.. prepared.GravityZ.Select(f => -f)];
         }
-        return new(building, [.. parts], dofs, k, mass, weights, correction);
+        return new(building, [.. parts], dofs, k, mass, inertia, weights, correction);
     }
 }

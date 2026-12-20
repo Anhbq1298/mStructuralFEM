@@ -35,6 +35,10 @@ public static class Meshing
         var panels = ImmutableArray.CreateBuilder<WallTriangle>();
         var quads = ImmutableArray.CreateBuilder<ShellQuad>();
         var links = ImmutableArray.CreateBuilder<PhysicalObject>();
+        var own = ImmutableArray.CreateBuilder<FrameLoad>();
+        var spans = ImmutableArray.CreateBuilder<FrameLoad>();
+        ImmutableArray<JointSpring> springs = [.. model.Points.Select((p, i) => (p, i)).Where(x => x.p.Springs != null && x.p.Springs.Components().Any(k => k != 0))
+            .Select(x => new JointSpring($"{x.p.Label}@{x.p.Story.Value}/spring", x.i, x.p.Springs!))];
         var mass = new double[nodes.Length];
         var loads = new double[nodes.Length];
         var passing = model.Areas.Where(a => a.Role == AreaRole.Floor && LoadCompiler.Transfers(model, a, shells[a.Section])).Select(a => a.Id).ToHashSet();
@@ -92,7 +96,11 @@ public static class Meshing
             });
             material = Scale(material, (owner.MassModifier ?? 1) * (section.Modifiers?.Mass ?? 1),
                 (owner.WeightModifier ?? 1) * (section.Modifiers?.Weight ?? 1));
-            Lump(material, rectangle.Width * rectangle.Depth * (nodes[j].Position - nodes[i].Position).Length(), i, j);
+            double length = (nodes[j].Position - nodes[i].Position).Length(), area = rectangle.Width * rectangle.Depth;
+            Lump(material, area * length, i, j);
+            // The nodes hold the weight as a simple span. This entry adds the fixed ends. A bar has none.
+            var line = new V3(0, 0, -area * material.WeightDensity * gravity);
+            if (imported?.Input == null && section.Behavior != FrameBehavior.Truss && line.Z != 0) own.Add(new(frames.Count - 1, 0, length, line, line));
         }
 
         void Triangle(AreaObject owner, string label, ObjectId first, ObjectId second, ObjectId third)
@@ -244,7 +252,6 @@ public static class Meshing
         }
 
         var compiler = new LoadCompiler(model, relations, token);
-        var spans = ImmutableArray.CreateBuilder<FrameLoad>();
         foreach (var floor in model.Areas.Where(a => passing.Contains(a.Id)))
         {
             var section = shells[floor.Section];
@@ -284,6 +291,7 @@ public static class Meshing
             foreach (var f in frames.Where(f => f.Behavior != FrameBehavior.Truss)) turning[f.I] = turning[f.J] = true;
             foreach (var p in panels) turning[p.I] = turning[p.J] = turning[p.K] = true;
             foreach (var q in quads.Where(q => q.Bending > 0)) turning[q.I] = turning[q.J] = turning[q.K] = turning[q.L] = true;
+            foreach (var s in springs.Where(s => s.Stiffness.Components().Skip(3).Any(k => k > 0))) turning[s.Node] = true;
             var normals = new Dictionary<int, V3>();
             var held = diaphragms.SelectMany(d => d.Nodes).Concat(Enumerable.Range(0, nodes.Length).Where(i => (nodes[i].Restraints & 3) == 3)).ToHashSet();
             var loose = new Dictionary<int, string>();
@@ -307,7 +315,10 @@ public static class Meshing
             Diaphragms = [.. diaphragms.Select(d => new RigidDiaphragm(d.Name, [.. d.Nodes]))],
             Quads = quads.ToImmutable(),
             Patterns = compiler.Build(),
-            WeightSpans = spans.ToImmutable()
+            WeightSpans = spans.ToImmutable(),
+            OwnSpans = own.ToImmutable(),
+            Others = [.. springs],
+            JointMasses = [.. model.Points.Select((p, i) => (p, i)).Where(x => x.p.Mass != null).Select(x => new JointMass(x.i, x.p.Mass!))]
         };
         SnapshotValidation.Validate(building, token).ThrowIfInvalid();
         return (building, mesh == null ? null : mesh.Report with { Notes = [.. mesh.Report.Notes, .. compiler.Notes] });

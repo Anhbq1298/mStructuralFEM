@@ -33,12 +33,14 @@ public static class ResponseSpectrum
             if (!double.IsFinite(v)) throw new ArithmeticException("Nonfinite modal combination.");
             return v;
         }
+        // Results made without a solver hold the lateral mass only.
+        double Mass(int node, int axis) => result.Inertia.IsDefaultOrEmpty ? result.MassKg[node] : result.Inertia[6 * node + axis];
         DirectionPeak Peak(int axis)
         {
             var actions = new double[n]; var factors = new double[n];
             for (int i = 0; i < n; i++)
             {
-                var mode = modes[i]; double gamma = result.MassKg.Select((m, j) => m * mode.Shape[6 * j + axis]).Sum();
+                var mode = modes[i]; double gamma = Enumerable.Range(0, result.MassKg.Length).Sum(j => Mass(j, axis) * mode.Shape[6 * j + axis]);
                 double acceleration = Sa(mode.Period) * input.Scale;
                 actions[i] = gamma * gamma * acceleration;
                 factors[i] = gamma * acceleration * Math.Pow(mode.Period / (2 * Math.PI), 2);

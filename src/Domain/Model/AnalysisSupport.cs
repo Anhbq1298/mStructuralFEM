@@ -10,10 +10,12 @@ public static class AnalysisSupport
         var bag = new DiagnosticBag();
         void Reject(IStructuralObject item, string message) =>
             bag.Error("MS1203", new(item.GetType().Name, item.Label, item.Story.Value, item.Id), message);
-        foreach (var point in model.Points)
+        if (model.Imported?.Input != null)
         {
-            if (point.Springs != null) Reject(point, "Joint springs are not analysed yet.");
-            if (point.Mass != null) Reject(point, "Added joint mass is not analysed yet.");
+            foreach (var point in model.Points.Where(p => p.Springs != null || p.Mass != null))
+            {
+                Reject(point, "A prepared model has its own equations and mass, so it takes no joint springs or added mass.");
+            }
         }
         var bars = model.Definitions.FrameSections.Where(s => s.Behavior == FrameBehavior.Truss).Select(s => s.Id).ToHashSet();
         foreach (var bar in model.Frames.Where(f => bars.Contains(f.Section)))
